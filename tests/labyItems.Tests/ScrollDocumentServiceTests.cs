@@ -60,8 +60,9 @@ public sealed class ScrollDocumentServiceTests : ServiceTestBase
         MapFont("Mana_Glyphs_handwritten_style.ttf");
         MapFont("Spirit_Runes.ttf");
         MapFont("Ogham.ttf");
-        MapFont("OpenSans-Regular.ttf");
-        MapFont("OpenSans-Semibold.ttf");
+        MapFont("LibreCaslonText-Regular.ttf");
+        MapFont("LibreCaslonText-Bold.ttf");
+        MapFont("LibreCaslonText-Italic.ttf");
         return;
 
         void MapFont(string fileName)

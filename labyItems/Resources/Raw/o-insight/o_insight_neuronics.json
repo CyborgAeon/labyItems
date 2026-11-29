@@ -211,7 +211,7 @@
     "name": "Detonate touch",
     "asPer": "$spell.Shatter (Touch)",
     "description": "Causes one normal object of less than 27 cubic feet to explode apart, in a way similar to a Shatter spell.",
-    "range": "20'",
+    "range": "Touch",
     "duration": "Instant"
   },
   {

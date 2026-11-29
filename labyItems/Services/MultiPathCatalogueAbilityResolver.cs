@@ -11,7 +11,9 @@ internal static class MultiPathCatalogueAbilityResolver
         foreach (var ability in abilities)
         {
             if (index.AbilityReferences.TryGetValue(ability.AbilityRef, out var canonical)
-                && string.Equals(ability.AbilityRef, canonical.Key, StringComparison.Ordinal))
+                && canonical.Key is { Length: > 0 }
+                && (ability.AbilityRef.StartsWith("ability.", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(ability.AbilityRef, canonical.Key, StringComparison.Ordinal)))
             {
                 ability.BindCanonicalText(canonical);
             }

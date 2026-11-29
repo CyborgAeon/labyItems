@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Runtime.CompilerServices;
 using System.Windows.Input;
 
 namespace labyItems.Pages.Characters.ViewModels;
@@ -8,8 +7,9 @@ public sealed class ChoiceSetOptionCellVm : INotifyPropertyChanged
 {
     private bool _isSelected;
 
-    public ChoiceSetOptionCellVm(string label, int row, int column, int columnSpan, Action select)
+    public ChoiceSetOptionCellVm(string key, string label, int row, int column, int columnSpan, Action select)
     {
+        Key = key;
         Label = label;
         Row = row;
         Column = column;
@@ -19,6 +19,7 @@ public sealed class ChoiceSetOptionCellVm : INotifyPropertyChanged
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
+    public string Key { get; }
     public string Label { get; }
     public int Row { get; }
     public int Column { get; }

@@ -47,9 +47,19 @@ public sealed class AbilityAvailabilityService : IAbilityAvailabilityService
 
         var peopleTypes = ResolvePeopleTypesForRace(races, raceName, draft);
         var raceTags = ResolveRaceTagsForRace(races, raceName);
+        var isFullElf = MultiRaceInnateResolver.IsCompletedFullElf(draft);
+        if (isFullElf)
+            raceTags = raceTags.Where(tag => NormalizeRuleField(tag) != "halfspirit")
+                .Append("Spiritless").Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
         var specialisationTokens = ResolveSpecialisationTokens(draft);
-        var manaColours = ResolveManaColours(draft);
+        var path = draft?.Path is { IsActive: true } selection ? selection : null;
+        var manaColours = path?.Colour is { } pathColour ? [pathColour.ToString()] : ResolveManaColours(draft);
         var priestStyles = ResolvePriestStyles(className, classRecord, secondClasses, classes);
+        var effectiveBrackets = ResolveEffectiveBrackets(anyClassBrackets, path);
+        var isManaUser = effectiveBrackets.Contains("wizard") || NormalizeRuleField(path?.FromBracket ?? "") == "wizard"
+            || classRecord?.Powerbase?.Any(power => NormalizeRuleField(power) is "magic" or "mana") == true;
+        var canAcquireNeuronics = CanAcquireNeuronics(draft, classes, races);
+
 
         var alignmentOrder = draft?.Alignment?.Order.ToString() ?? string.Empty;
         var alignmentMoral = draft?.Alignment?.Moral.ToString() ?? string.Empty;
@@ -85,10 +95,24 @@ public sealed class AbilityAvailabilityService : IAbilityAvailabilityService
                 "class" or "classes" or "sourceclass" or "sourceclasses" or "firstclass" or "firstclasses" or "originalclass" or "originalclasses" => ToSingleValue(className),
                 "secondclass" or "secondclasses" => secondClasses,
                 "anyclass" or "anyclasses" => anyClasses,
+                "completedmulticlass" or "completedmulticlasses" => ResolveCompletedMultiClasses(draft),
+                "ownedability" or "ownedabilities" => ResolveOwnedAbilities(draft),
                 "bracket" or "brackets" or "firstclassbracket" or "firstclassbrackets" => firstClassBrackets,
                 "secondclassbracket" or "secondclassbrackets" => secondClassBrackets,
                 "anyclassbracket" or "anyclassbrackets" => anyClassBrackets,
-                "race" or "races" or "baserace" or "baseraces" => ToSingleValue(raceName),
+                "anyeffectivebracket" or "anyeffectivebrackets" or "effectivebracket" or "effectivebrackets" => effectiveBrackets,
+                "haspath" => [(path != null).ToString()],
+                "pathcolour" or "pathcolor" => ToSingleValue(path?.Colour?.ToString()),
+                "pathalignment" => ToSingleValue(path?.Alignment?.ToString()),
+                "ismanauser" => [isManaUser.ToString()],
+                "hasmagicalpower" => [(isManaUser || isFullElf || RaceHasMagicalPower(races, raceName)
+                    || MultiRaceInnateResolver.HasPurchasedFullElfInnates(draft)).ToString()],
+                "canacquireneuronics" => [canAcquireNeuronics.ToString()],
+                "multiracelevel" => [(draft?.MultiRaceLevel ?? 0).ToString()],
+                "hasselectedchoice" => ResolveSelectedChoices(draft, rule?.SpecialisationKey),
+                "race" or "races" or "baserace" or "baseraces" or "originalrace" => ToSingleValue(raceName),
+                "effectiverace" => ToSingleValue(isFullElf ? "Elf" : raceName),
+                "haspurchasedfullelfinnates" => [MultiRaceInnateResolver.HasPurchasedFullElfInnates(draft).ToString()],
                 "peopletype" or "peopletypes" => peopleTypes,
                 "racetag" or "racetags" => raceTags,
                 "specialisation" or "specialisations" or "specialization" or "specializations" => specialisationValues,
@@ -105,7 +129,65 @@ public sealed class AbilityAvailabilityService : IAbilityAvailabilityService
         return RuleTreeEvaluator.Evaluate(list, ResolveValues, NormalizeRuleField);
     }
 
-    private static CharacterClassRecord? ResolveClassRecord(
+    private static IEnumerable<string> ResolveOwnedAbilities(CharacterDraft? draft)
+    {
+        if (draft == null)
+            return [];
+
+        return (draft.AdvancementAbilities ?? []).Concat((draft.Abilities ?? [])
+            .Where(ability => ability?.GrantInstanceId == null && ability != null)
+            .SelectMany(ability => new[] { ability.AbilityKey, ability.Name })
+            .OfType<string>());
+    }
+
+    private static bool RaceHasMagicalPower(IReadOnlyDictionary<string, PeopleRecord> races, string raceName)
+        => races.FirstOrDefault(pair => NormalizeRuleField(pair.Key) == NormalizeRuleField(raceName)).Value
+            ?.HasMagicalPower == true;
+
+    internal static IReadOnlySet<string> ResolveAcquiredBrackets(
+        CharacterDraft draft, IReadOnlyDictionary<string, CharacterClassRecord> classes)
+    {
+        var className = (draft.Class ?? string.Empty).Trim();
+        var record = ResolveClassRecord(classes, className);
+        var first = record != null ? ExpandClassBrackets(record.Brackets) : InferBracketsFromClassName(className);
+        return first.Concat(ResolveSecondClassBrackets(ResolveSecondClasses(draft), classes))
+            .Select(NormalizeRuleField)
+            .Where(bracket => bracket.Length > 0)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+    }
+
+    internal static IReadOnlyCollection<string> ResolveEffectiveBrackets(
+        IEnumerable<string> acquired, CharacterPathSelection? path)
+    {
+        var brackets = acquired.Select(NormalizeRuleField).Where(bracket => bracket.Length > 0)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (path is not { IsActive: true })
+            return brackets;
+
+        brackets.Add(NormalizeRuleField(path.ToBracket));
+        if (path.Level < 6)
+            brackets.Remove(NormalizeRuleField(path.FromBracket));
+        else
+            brackets.Add(NormalizeRuleField(path.FromBracket));
+
+        return brackets;
+    }
+
+    internal static bool CanAcquireNeuronics(
+        CharacterDraft? draft, IReadOnlyDictionary<string, CharacterClassRecord> classes,
+        IReadOnlyDictionary<string, PeopleRecord> races)
+    {
+        var raceName = draft?.Race?.Trim() ?? string.Empty;
+        var race = races.FirstOrDefault(pair => pair.Key.Equals(raceName, StringComparison.OrdinalIgnoreCase)).Value;
+        return race?.CanAcquireNeuronics != false && !HasNeuronicRestriction(race?.Tags)
+            && !HasNeuronicRestriction(ResolveClassRecord(classes, draft?.Class?.Trim() ?? string.Empty)?.Tags)
+            && !ResolveSecondClasses(draft).Any(name => HasNeuronicRestriction(ResolveClassRecord(classes, name)?.Tags));
+    }
+
+    private static bool HasNeuronicRestriction(IEnumerable<string>? tags)
+        => tags?.Any(tag => NormalizeRuleField(tag) is "cannotacquireneuronics" or "noneuronics") == true;
+
+    internal static CharacterClassRecord? ResolveClassRecord(
         IReadOnlyDictionary<string, CharacterClassRecord> classes,
         string className)
     {
@@ -163,6 +245,10 @@ public sealed class AbilityAvailabilityService : IAbilityAvailabilityService
 
         return set.ToList();
     }
+
+    private static IEnumerable<string> ResolveCompletedMultiClasses(CharacterDraft? draft)
+        => draft?.MultiClassLevels?.Where(pair => pair.Value >= 6 && !string.IsNullOrWhiteSpace(pair.Key))
+            .Select(pair => pair.Key.Trim()) ?? [];
 
     private static IReadOnlyList<string> ResolveSecondClassBrackets(
         IReadOnlyList<string> secondClasses,
@@ -406,6 +492,20 @@ public sealed class AbilityAvailabilityService : IAbilityAvailabilityService
         return set.ToList();
     }
 
+    private static IReadOnlyList<string> ResolveSelectedChoices(CharacterDraft? draft, string? choiceSetId)
+    {
+        if (draft == null)
+            return [];
+
+        var normalized = NormalizeRuleField(choiceSetId);
+        return draft.SpecialisationSelections.Concat(draft.MultiClassChoiceSelections ?? [])
+            .Concat(draft.MultiRaceChoiceSelections ?? [])
+            .Where(pair => normalized.Length == 0 || MatchesSpecialisationKey(pair.Key, normalized))
+            .Select(pair => pair.Value)
+            .Where(choice => !string.IsNullOrWhiteSpace(choice))
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+    }
+
     private static IReadOnlyList<string> ResolveSpecialisationTokensByKey(
         CharacterDraft? draft,
         string? specialisationKey,
@@ -474,7 +574,7 @@ public sealed class AbilityAvailabilityService : IAbilityAvailabilityService
         return raw[(separator + 2)..].Trim();
     }
 
-    private static IReadOnlyList<string> ResolveManaColours(CharacterDraft? draft)
+    internal static IReadOnlyList<string> ResolveManaColours(CharacterDraft? draft)
     {
         var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
@@ -671,7 +771,7 @@ public sealed class AbilityAvailabilityService : IAbilityAvailabilityService
                 || token.StartsWith("Barbarian", StringComparison.OrdinalIgnoreCase));
     }
 
-    private static IEnumerable<string> ToSingleValue(string value)
+    private static IEnumerable<string> ToSingleValue(string? value)
         => string.IsNullOrWhiteSpace(value) ? Array.Empty<string>() : new[] { value.Trim() };
 
     private static string NormalizeClassKey(string? raw)

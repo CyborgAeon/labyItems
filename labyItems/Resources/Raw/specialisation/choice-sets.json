@@ -1,6 +1,64 @@
 {
-  "$schemaVersion": 1,
+  "$schemaVersion": 2,
   "choiceSets": {
+    "choice.mc.focal-mage.primary-focus": {
+      "Key": "choice.mc.focal-mage.primary-focus",
+      "Title": "Primary Magical Focus",
+      "Required": true,
+      "Mode": "Single",
+      "StrategyIds": [
+        "section:choice"
+      ],
+      "Options": [
+        {
+          "Key": "Weapon",
+          "Label": "Weapon",
+          "Grants": [
+            {
+              "AbilityRef": "ability.mc.focal-mage.primary-weapon"
+            }
+          ]
+        },
+        {
+          "Key": "Non-weapon",
+          "Label": "Non-weapon",
+          "Grants": [
+            {
+              "AbilityRef": "ability.mc.focal-mage.primary-held"
+            }
+          ]
+        }
+      ]
+    },
+    "choice.mc.focal-mage.secondary-focus": {
+      "Key": "choice.mc.focal-mage.secondary-focus",
+      "Title": "Secondary Magical Focus",
+      "Required": true,
+      "Mode": "Single",
+      "StrategyIds": [
+        "section:choice"
+      ],
+      "Options": [
+        {
+          "Key": "Block",
+          "Label": "Block",
+          "Grants": [
+            {
+              "AbilityRef": "ability.mc.focal-mage.secondary-block"
+            }
+          ]
+        },
+        {
+          "Key": "Damage",
+          "Label": "Damage",
+          "Grants": [
+            {
+              "AbilityRef": "ability.mc.focal-mage.secondary-damage"
+            }
+          ]
+        }
+      ]
+    },
     "choice.1st-weapon-mastery.primary": {
       "Key": "choice.1st-weapon-mastery.primary",
       "Title": "1st Weapon Mastery",
@@ -2506,11 +2564,19 @@
           "Grants": [
             {
               "AbilityRef": "ability.body-of-light",
-              "Level": 2
+              "Level": 2,
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 1
+              }
             },
             {
               "AbilityRef": "ability.light-ranged",
-              "Level": 3
+              "Level": 3,
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 2
+              }
             },
             {
               "AbilityRef": "ability.1-dac",
@@ -2524,15 +2590,27 @@
           "Grants": [
             {
               "AbilityRef": "ability.body-of-darkness",
-              "Level": 2
+              "Level": 2,
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 1
+              }
             },
             {
               "AbilityRef": "ability.darkness-ranged",
-              "Level": 3
+              "Level": 3,
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 2
+              }
             },
             {
               "AbilityRef": "ability.shadow-shift",
-              "Level": 6
+              "Level": 6,
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 4
+              }
             }
           ]
         },
@@ -2542,15 +2620,27 @@
           "Grants": [
             {
               "AbilityRef": "ability.body-of-air",
-              "Level": 2
+              "Level": 2,
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 1
+              }
             },
             {
               "AbilityRef": "ability.jump-self",
-              "Level": 3
+              "Level": 3,
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 2
+              }
             },
             {
               "AbilityRef": "ability.walk-on-air-self",
-              "Level": 6
+              "Level": 6,
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 2
+              }
             }
           ]
         },
@@ -2560,15 +2650,27 @@
           "Grants": [
             {
               "AbilityRef": "ability.body-of-stone",
-              "Level": 1
+              "Level": 2,
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 1
+              }
             },
             {
               "AbilityRef": "ability.chameleon",
-              "Level": 3
+              "Level": 3,
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 2
+              }
             },
             {
               "AbilityRef": "ability.talk-to-earth",
-              "Level": 6
+              "Level": 6,
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 2
+              }
             }
           ]
         },
@@ -2578,11 +2680,19 @@
           "Grants": [
             {
               "AbilityRef": "ability.body-of-fire",
-              "Level": 2
+              "Level": 2,
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 1
+              }
             },
             {
               "AbilityRef": "ability.shock",
-              "Level": 3
+              "Level": 3,
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 2
+              }
             },
             {
               "AbilityRef": "ability.permanent-walk-through-fire",
@@ -2596,11 +2706,19 @@
           "Grants": [
             {
               "AbilityRef": "ability.detect-fluid",
-              "Level": 2
+              "Level": 2,
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 1
+              }
             },
             {
               "AbilityRef": "ability.body-of-water",
-              "Level": 2
+              "Level": 2,
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 1
+              }
             },
             {
               "AbilityRef": "ability.unimpeded-by-water",
@@ -2608,11 +2726,19 @@
             },
             {
               "AbilityRef": "ability.rust-ranged",
-              "Level": 3
+              "Level": 3,
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 2
+              }
             },
             {
               "AbilityRef": "ability.walk-on-through-water-self",
-              "Level": 5
+              "Level": 5,
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 2
+              }
             },
             {
               "AbilityRef": "ability.vanish",
@@ -2626,15 +2752,27 @@
           "Grants": [
             {
               "AbilityRef": "ability.body-of-twilight",
-              "Level": 2
+              "Level": 2,
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 1
+              }
             },
             {
               "AbilityRef": "ability.detect-magic",
-              "Level": 2
+              "Level": 2,
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 1
+              }
             },
             {
               "AbilityRef": "ability.twilight-self",
-              "Level": 3
+              "Level": 3,
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 2
+              }
             },
             {
               "AbilityRef": "ability.silence",
@@ -2652,15 +2790,19 @@
             },
             {
               "AbilityRef": "ability.shield-self",
-              "Level": 3
-            },
-            {
-              "AbilityRef": "ability.spell-shield",
-              "Level": 4
+              "Level": 3,
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 1
+              }
             },
             {
               "AbilityRef": "ability.strengthen-self",
-              "Level": 6
+              "Level": 6,
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 2
+              }
             }
           ]
         },
@@ -2682,11 +2824,11 @@
             },
             {
               "AbilityRef": "ability.ivory-warrior",
-              "Level": 3
-            },
-            {
-              "AbilityRef": "ability.spell-shield",
-              "Level": 4
+              "Level": 3,
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 4
+              }
             },
             {
               "AbilityRef": "ability.mobility",
@@ -2704,11 +2846,19 @@
             },
             {
               "AbilityRef": "ability.tell-strength",
-              "Level": 3
+              "Level": 3,
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 1
+              }
             },
             {
               "AbilityRef": "ability.inquiry",
-              "Level": 6
+              "Level": 6,
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 2
+              }
             }
           ]
         },
@@ -2721,15 +2871,27 @@
               "Level": 2,
               "Overrides": {
                 "Effect": "This reveals to the wizard the resistance level of the target with respect to Bronze magic. The response is the number of stackable runes that would need to be cast on the target in order for a stackable spell to work.\n1 stackable rune: 4th level \n2 stackable runes: 5th level \n3 stackable runes: 6th level \n4 stackable runes: 7th level \n5 stackable runes: 8th level \neach additional rune is +1 level \nFor example, Tell Strength on a 5th level player character would result in the response being `2 stackable runes'.\nVerbal: By the Drake reveal thine strength"
+              },
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 1
               }
             },
             {
               "AbilityRef": "ability.limb-thrall-8",
-              "Level": 4
+              "Level": 4,
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 4
+              }
             },
             {
               "AbilityRef": "ability.shudder",
-              "Level": 6
+              "Level": 6,
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 2
+              }
             }
           ]
         },
@@ -2743,15 +2905,27 @@
             },
             {
               "AbilityRef": "ability.pain",
-              "Level": 3
+              "Level": 3,
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 2
+              }
             },
             {
               "AbilityRef": "ability.spell-shield",
-              "Level": 4
+              "Level": 4,
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 4
+              }
             },
             {
               "AbilityRef": "ability.pass-unknown",
-              "Level": 6
+              "Level": 6,
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 4
+              }
             }
           ]
         },
@@ -2761,19 +2935,35 @@
           "Grants": [
             {
               "AbilityRef": "ability.body-of-wood",
-              "Level": 2
+              "Level": 2,
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 1
+              }
             },
             {
               "AbilityRef": "ability.warp-ranged",
-              "Level": 3
+              "Level": 3,
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 2
+              }
             },
             {
               "AbilityRef": "ability.entangle",
-              "Level": 4
+              "Level": 4,
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 2
+              }
             },
             {
               "AbilityRef": "ability.talk-to-plant",
-              "Level": 6
+              "Level": 6,
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 1
+              }
             }
           ]
         },
@@ -5607,108 +5797,299 @@
           "Label": "Any 1st Standard Spell Innate",
           "Grants": [
             {
-              "AbilityRef": "ability.mr.elder-fey.minor.any-1st-standard-spell-innate"
+              "StrategyId": "SpellOfLevel:1",
+              "Type": "Innate",
+              "SelectionRules": [
+                {
+                  "Field": "IsAdvanced",
+                  "Operator": "In",
+                  "Value": [
+                    "False"
+                  ]
+                }
+              ],
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 1
+              },
+              "AdditionalPurchase": {
+                "Cost": 10,
+                "MaxAvailable": "*",
+                "AvailableFromLevel": 6
+              },
+              "RestrictToPath": true
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
-          }
+            "Category": "Magical",
+            "Source": "Races, printed p. 83, Elder Fey"
+          },
+          "Description": "Any 1st level standard spell innate x1/level (10, ∞)."
         },
         {
           "Key": "Any 2nd Standard Spell Innate",
           "Label": "Any 2nd Standard Spell Innate",
           "Grants": [
             {
-              "AbilityRef": "ability.mr.elder-fey.minor.any-2nd-standard-spell-innate"
+              "StrategyId": "SpellOfLevel:2",
+              "Type": "Innate",
+              "SelectionRules": [
+                {
+                  "Field": "IsAdvanced",
+                  "Operator": "In",
+                  "Value": [
+                    "False"
+                  ]
+                }
+              ],
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 2
+              },
+              "AdditionalPurchase": {
+                "Cost": 20,
+                "MaxAvailable": "*",
+                "AvailableFromLevel": 6
+              },
+              "RestrictToPath": true
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
-          }
+            "Category": "Magical",
+            "Source": "Races, printed p. 83, Elder Fey"
+          },
+          "Description": "Any 2nd level standard spell innate x1/2 levels (20, ∞)."
         },
         {
           "Key": "Any 3rd Standard Spell Innate",
           "Label": "Any 3rd Standard Spell Innate",
           "Grants": [
             {
-              "AbilityRef": "ability.mr.elder-fey.minor.any-3rd-standard-spell-innate"
+              "StrategyId": "SpellOfLevel:3",
+              "Type": "Innate",
+              "SelectionRules": [
+                {
+                  "Field": "IsAdvanced",
+                  "Operator": "In",
+                  "Value": [
+                    "False"
+                  ]
+                }
+              ],
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 3
+              },
+              "AdditionalPurchase": {
+                "Cost": 30,
+                "MaxAvailable": "*",
+                "AvailableFromLevel": 6
+              },
+              "RestrictToPath": true
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
-          }
+            "Category": "Magical",
+            "Source": "Races, printed p. 83, Elder Fey"
+          },
+          "Description": "Any 3rd level standard spell innate x1/3 levels (30, ∞)."
         },
         {
           "Key": "Any 0 Mana Cantrip At Will",
           "Label": "Any 0 Mana Cantrip At Will",
           "Grants": [
             {
-              "AbilityRef": "ability.mr.elder-fey.minor.any-0-mana-cantrip-at-will"
+              "StrategyId": "SpellOfLevel:0",
+              "Type": "AtWill",
+              "SelectionRules": [
+                {
+                  "Field": "IsAdvanced",
+                  "Operator": "In",
+                  "Value": [
+                    "False"
+                  ]
+                },
+                {
+                  "Field": "IsCantrip",
+                  "Operator": "In",
+                  "Value": [
+                    "True"
+                  ]
+                }
+              ],
+              "RestrictToPath": true
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
-          }
+            "Category": "Magical",
+            "Source": "Races, printed p. 83, Elder Fey"
+          },
+          "Description": "Any standard 0 mana cantrip at will for 1 TBLP per use."
         },
         {
           "Key": "Enhanced Recognise Mana",
           "Label": "Enhanced Recognise Mana",
           "Grants": [
             {
-              "AbilityRef": "ability.mr.elder-fey.minor.enhanced-recognise-mana"
+              "AbilityRef": "ability.recognise-mana",
+              "Overrides": {
+                "Name": "Enhanced Recognise Mana",
+                "Type": "AtWill",
+                "Effect": "Enhanced Recognise Mana at will, 1\" range - as Recognise Mana but also tells colour of any mana present."
+              }
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
-          }
+            "Category": "Magical",
+            "Source": "Races, printed p. 83, Elder Fey"
+          },
+          "Description": "Enhanced Recognise Mana at will, 1\" range - as Recognise Mana but also tells colour of any mana present."
         },
         {
           "Key": "Affirm x1/Level",
           "Label": "Affirm x1/Level",
           "Grants": [
             {
-              "AbilityRef": "ability.mr.elder-fey.minor.affirm-x1-level"
+              "AbilityRef": "ability.mr.elder-fey.minor.affirm-x1-level",
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 1
+              },
+              "AdditionalPurchase": {
+                "Cost": 15,
+                "MaxAvailable": "*",
+                "AvailableFromLevel": 6
+              }
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
-          }
+            "Category": "Magical",
+            "Source": "Races, printed p. 83, Elder Fey"
+          },
+          "Description": "Affirm x1/level, grants +1 MAC and +1 DAC, verbal \"I affirm the power of my blood\". Otherwise as Elf Affirm in all ways (15,∞)."
         },
         {
           "Key": "Any 1st Miracle Innate",
           "Label": "Any 1st Miracle Innate",
           "Grants": [
             {
-              "AbilityRef": "ability.mr.elder-fey.minor.any-1st-miracle-innate"
+              "StrategyId": "MiracleOfLevel:1",
+              "Type": "Innate",
+              "SelectionRules": [
+                {
+                  "Field": "IsAdvanced",
+                  "Operator": "In",
+                  "Value": [
+                    "False"
+                  ]
+                },
+                {
+                  "Field": "OwnAlignment",
+                  "Operator": "In",
+                  "Value": [
+                    "True"
+                  ]
+                }
+              ],
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 1
+              },
+              "AdditionalPurchase": {
+                "Cost": 15,
+                "MaxAvailable": "*",
+                "AvailableFromLevel": 6
+              },
+              "RestrictToPath": true
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
-          }
+            "Category": "Spiritual",
+            "Source": "Races, printed p. 83, Elder Fey"
+          },
+          "Description": "Any 1st level handbook miracle of own alignment innate x1/level (15,∞)."
         },
         {
           "Key": "Any 2nd Miracle Innate",
           "Label": "Any 2nd Miracle Innate",
           "Grants": [
             {
-              "AbilityRef": "ability.mr.elder-fey.minor.any-2nd-miracle-innate"
+              "StrategyId": "MiracleOfLevel:2",
+              "Type": "Innate",
+              "SelectionRules": [
+                {
+                  "Field": "IsAdvanced",
+                  "Operator": "In",
+                  "Value": [
+                    "False"
+                  ]
+                },
+                {
+                  "Field": "OwnAlignment",
+                  "Operator": "In",
+                  "Value": [
+                    "True"
+                  ]
+                }
+              ],
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 2
+              },
+              "AdditionalPurchase": {
+                "Cost": 25,
+                "MaxAvailable": "*",
+                "AvailableFromLevel": 6
+              },
+              "RestrictToPath": true
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
-          }
+            "Category": "Spiritual",
+            "Source": "Races, printed p. 83, Elder Fey"
+          },
+          "Description": "Any 2nd level handbook miracle of own alignment innate x1/2 levels (25,∞)."
         },
         {
           "Key": "Any 3rd Miracle Innate",
           "Label": "Any 3rd Miracle Innate",
           "Grants": [
             {
-              "AbilityRef": "ability.mr.elder-fey.minor.any-3rd-miracle-innate"
+              "StrategyId": "MiracleOfLevel:3",
+              "Type": "Innate",
+              "SelectionRules": [
+                {
+                  "Field": "IsAdvanced",
+                  "Operator": "In",
+                  "Value": [
+                    "False"
+                  ]
+                },
+                {
+                  "Field": "OwnAlignment",
+                  "Operator": "In",
+                  "Value": [
+                    "True"
+                  ]
+                }
+              ],
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 3
+              },
+              "AdditionalPurchase": {
+                "Cost": 35,
+                "MaxAvailable": "*",
+                "AvailableFromLevel": 6
+              },
+              "RestrictToPath": true
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
-          }
+            "Category": "Spiritual",
+            "Source": "Races, printed p. 83, Elder Fey"
+          },
+          "Description": "Any 3rd level handbook miracle of own alignment innate x1/3 levels (35,∞)."
         },
         {
           "Key": "Gauge Spirit At Will",
@@ -5719,80 +6100,160 @@
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
-          }
+            "Category": "Spiritual",
+            "Source": "Races, printed p. 83, Elder Fey"
+          },
+          "Description": "Gauge Spirit at will as tables ability."
         },
         {
           "Key": "Discern as Undead Type",
           "Label": "Discern as Undead Type",
           "Grants": [
             {
-              "AbilityRef": "ability.mr.elder-fey.minor.discern-as-undead-type"
+              "AbilityRef": "ability.mr.elder-fey.minor.discern-as-undead-type",
+              "StrategyId": "UndeadDiscern:0"
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
-          }
+            "Category": "Spiritual",
+            "Source": "Races, printed p. 83, Elder Fey"
+          },
+          "Description": "Discern as handbook Undead type of choice."
         },
         {
           "Key": "Discern Nature of Wounds by Sight",
           "Label": "Discern Nature of Wounds by Sight",
           "Grants": [
             {
-              "AbilityRef": "ability.mr.elder-fey.minor.discern-nature-of-wounds-by-sight"
+              "AbilityRef": "ability.discern-nature-of-wounds",
+              "Overrides": {
+                "Type": "AtWill",
+                "Effect": "Discern Nature of Wounds by sight at will."
+              }
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
-          }
+            "Category": "Spiritual",
+            "Source": "Races, printed p. 83, Elder Fey"
+          },
+          "Description": "Discern Nature of Wounds by sight at will."
         },
         {
           "Key": "Any 1st Basic Evocation Innate",
           "Label": "Any 1st Basic Evocation Innate",
           "Grants": [
             {
-              "AbilityRef": "ability.mr.elder-fey.minor.any-1st-basic-evocation-innate"
+              "StrategyId": "EvocationOfLevel:1",
+              "Type": "Innate",
+              "SelectionRules": [
+                {
+                  "Field": "IsAdvanced",
+                  "Operator": "In",
+                  "Value": [
+                    "False"
+                  ]
+                }
+              ],
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 1
+              },
+              "AdditionalPurchase": {
+                "Cost": 10,
+                "MaxAvailable": "*",
+                "AvailableFromLevel": 6
+              }
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
-          }
+            "Category": "Earthpower",
+            "Source": "Races, printed p. 84, Elder Fey"
+          },
+          "Description": "Any 1st level basic evocation innate x1/level (10,∞)."
         },
         {
           "Key": "Any 2nd Basic Evocation Innate",
           "Label": "Any 2nd Basic Evocation Innate",
           "Grants": [
             {
-              "AbilityRef": "ability.mr.elder-fey.minor.any-2nd-basic-evocation-innate"
+              "StrategyId": "EvocationOfLevel:2",
+              "Type": "Innate",
+              "SelectionRules": [
+                {
+                  "Field": "IsAdvanced",
+                  "Operator": "In",
+                  "Value": [
+                    "False"
+                  ]
+                }
+              ],
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 2
+              },
+              "AdditionalPurchase": {
+                "Cost": 20,
+                "MaxAvailable": "*",
+                "AvailableFromLevel": 6
+              }
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
-          }
+            "Category": "Earthpower",
+            "Source": "Races, printed p. 84, Elder Fey"
+          },
+          "Description": "Any 2nd level basic evocation innate x1/2 levels (20,∞)."
         },
         {
           "Key": "Any 3rd Basic Evocation Innate",
           "Label": "Any 3rd Basic Evocation Innate",
           "Grants": [
             {
-              "AbilityRef": "ability.mr.elder-fey.minor.any-3rd-basic-evocation-innate"
+              "StrategyId": "EvocationOfLevel:3",
+              "Type": "Innate",
+              "SelectionRules": [
+                {
+                  "Field": "IsAdvanced",
+                  "Operator": "In",
+                  "Value": [
+                    "False"
+                  ]
+                }
+              ],
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 3
+              },
+              "AdditionalPurchase": {
+                "Cost": 30,
+                "MaxAvailable": "*",
+                "AvailableFromLevel": 6
+              }
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
-          }
+            "Category": "Earthpower",
+            "Source": "Races, printed p. 84, Elder Fey"
+          },
+          "Description": "Any 3rd level basic evocation innate x1/3 levels (30,∞)."
         },
         {
           "Key": "Recognise Earthpower 20ft",
           "Label": "Recognise Earthpower 20ft",
           "Grants": [
             {
-              "AbilityRef": "ability.mr.elder-fey.minor.recognise-earthpower-20ft"
+              "AbilityRef": "ability.recognise-earthpower",
+              "Overrides": {
+                "Type": "AtWill",
+                "Effect": "Recognise Earthpower to 20' range."
+              }
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
-          }
+            "Category": "Earthpower",
+            "Source": "Races, printed p. 84, Elder Fey"
+          },
+          "Description": "Recognise Earthpower to 20' range."
         },
         {
           "Key": "Double Druidic Heal",
@@ -5803,8 +6264,10 @@
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
-          }
+            "Category": "Earthpower",
+            "Source": "Races, printed p. 84, Elder Fey"
+          },
+          "Description": "Double effect Druidic Heal evocation only (now cures 24/24) with 30 seconds concentration. In the case of elves taking this talent, they now take normal (12/12) effect from Druidic Heal, and ½ effect from other druidic healing which would otherwise not affect them."
         },
         {
           "Key": "Neutrality to Plants",
@@ -5815,92 +6278,157 @@
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
-          }
+            "Category": "Earthpower",
+            "Source": "Races, printed p. 84, Elder Fey"
+          },
+          "Description": "Neutrality to Plants of all forms."
         },
         {
           "Key": "Auric Colour x2/Level",
           "Label": "Auric Colour x2/Level",
           "Grants": [
             {
-              "AbilityRef": "ability.mr.elder-fey.minor.auric-colour-x2-level"
+              "AbilityRef": "ability.auric-colour-innate",
+              "Progression": {
+                "Amount": 2,
+                "PerLevels": 1
+              },
+              "AdditionalPurchase": {
+                "Cost": 20,
+                "MaxAvailable": "1",
+                "AvailableFromLevel": 6,
+                "ConvertToAbilityRef": "ability.auric-colour"
+              }
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
-          }
+            "Category": "Neuronic",
+            "Source": "Races, printed p. 84, Elder Fey"
+          },
+          "Description": "Auric Colour x2/level (to at will for 20 points)."
         },
         {
           "Key": "Neuronic Penetration x1/Level",
           "Label": "Neuronic Penetration x1/Level",
           "Grants": [
             {
-              "AbilityRef": "ability.mr.elder-fey.minor.neuronic-penetration-x1-level"
+              "AbilityRef": "ability.neuronic-penetration",
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 1
+              },
+              "AdditionalPurchase": {
+                "Cost": 15,
+                "MaxAvailable": "8",
+                "AvailableFromLevel": 6
+              }
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
-          }
+            "Category": "Neuronic",
+            "Source": "Races, printed p. 84, Elder Fey"
+          },
+          "Description": "Neuronic Penetration x1/level (15, 8)."
         },
         {
           "Key": "Neuronic Blast x1/2 Levels",
           "Label": "Neuronic Blast x1/2 Levels",
           "Grants": [
             {
-              "AbilityRef": "ability.mr.elder-fey.minor.neuronic-blast-x1-2-levels"
+              "AbilityRef": "ability.neuronic-blast",
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 2
+              },
+              "AdditionalPurchase": {
+                "Cost": 35,
+                "MaxAvailable": "6",
+                "AvailableFromLevel": 6
+              }
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
-          }
+            "Category": "Neuronic",
+            "Source": "Races, printed p. 84, Elder Fey"
+          },
+          "Description": "Neuronic Blast x1/2 levels (35, 6)."
         },
         {
           "Key": "Detect Inanimate x1/2 Levels",
           "Label": "Detect Inanimate x1/2 Levels",
           "Grants": [
             {
-              "AbilityRef": "ability.mr.elder-fey.minor.detect-inanimate-x1-2-levels"
+              "AbilityRef": "ability.detect-inanimate",
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 2
+              },
+              "AdditionalPurchase": {
+                "Cost": 35,
+                "MaxAvailable": "6",
+                "AvailableFromLevel": 6
+              }
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
-          }
+            "Category": "Neuronic",
+            "Source": "Races, printed p. 84, Elder Fey"
+          },
+          "Description": "Detect Inanimate x1/2 levels (35, 6)."
         },
         {
           "Key": "Forget x1/3 Levels",
           "Label": "Forget x1/3 Levels",
           "Grants": [
             {
-              "AbilityRef": "ability.mr.elder-fey.minor.forget-x1-3-levels"
+              "AbilityRef": "ability.forget",
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 3
+              },
+              "AdditionalPurchase": {
+                "Cost": 50,
+                "MaxAvailable": "4",
+                "AvailableFromLevel": 6
+              }
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
-          }
+            "Category": "Neuronic",
+            "Source": "Races, printed p. 84, Elder Fey"
+          },
+          "Description": "Forget x1/3 levels (50, 4)."
         },
         {
           "Key": "Recognise Neuronics",
           "Label": "Recognise Neuronics",
           "Grants": [
             {
-              "AbilityRef": "ability.mr.elder-fey.minor.recognise-neuronics"
+              "AbilityRef": "ability.recognise-neuronics",
+              "Overrides": {
+                "Type": "AtWill"
+              }
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
-          }
+            "Category": "Neuronic",
+            "Source": "Races, printed p. 84, Elder Fey"
+          },
+          "Description": "Recognise Neuronics as tables ability."
         },
         {
           "Key": "Acute Hearing",
           "Label": "Acute Hearing",
           "Grants": [
             {
-              "AbilityRef": "ability.mr.elder-fey.minor.acute-hearing"
+              "AbilityRef": "ability.acute-hearing"
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
-          }
+            "Category": "Physical",
+            "Source": "Races, printed p. 84, Elder Fey"
+          },
+          "Description": "Acute Hearing."
         },
         {
           "Key": "Locational Sniff",
@@ -5911,20 +6439,33 @@
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
-          }
+            "Category": "Physical",
+            "Source": "Races, printed p. 84, Elder Fey"
+          },
+          "Description": "Locational Sniff."
         },
         {
           "Key": "Salmon Leap x1/Level",
           "Label": "Salmon Leap x1/Level",
           "Grants": [
             {
-              "AbilityRef": "ability.mr.elder-fey.minor.salmon-leap-x1-level"
+              "AbilityRef": "ability.salmon-leap",
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 1
+              },
+              "AdditionalPurchase": {
+                "Cost": 15,
+                "MaxAvailable": "*",
+                "AvailableFromLevel": 6
+              }
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
-          }
+            "Category": "Physical",
+            "Source": "Races, printed p. 84, Elder Fey"
+          },
+          "Description": "Salmon Leap x1/level (15,∞)."
         },
         {
           "Key": "+2 Innate PAC",
@@ -5935,32 +6476,47 @@
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
-          }
+            "Category": "Physical",
+            "Source": "Races, printed p. 84, Elder Fey"
+          },
+          "Description": "+2 innate PAC."
         },
         {
           "Key": "+3 DAC 5 Minutes x1/2 Levels",
           "Label": "+3 DAC 5 Minutes x1/2 Levels",
           "Grants": [
             {
-              "AbilityRef": "ability.mr.elder-fey.minor.plus3-dac-5-minutes-x1-2-levels"
+              "AbilityRef": "ability.mr.elder-fey.minor.plus3-dac-5-minutes-x1-2-levels",
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 2
+              },
+              "AdditionalPurchase": {
+                "Cost": 30,
+                "MaxAvailable": "8",
+                "AvailableFromLevel": 6
+              }
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
-          }
+            "Category": "Physical",
+            "Source": "Races, printed p. 84, Elder Fey"
+          },
+          "Description": "+3 DAC for five minutes x1/2 levels (30, 8)."
         },
         {
           "Key": "Perception as Ranger",
           "Label": "Perception as Ranger",
           "Grants": [
             {
-              "AbilityRef": "ability.mr.elder-fey.minor.perception-as-ranger"
+              "AbilityRef": "ability.perception"
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
-          }
+            "Category": "Physical",
+            "Source": "Races, printed p. 84, Elder Fey"
+          },
+          "Description": "Perception as per Ranger."
         },
         {
           "Key": "Mindblock At All Times",
@@ -5971,10 +6527,19 @@
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
-          }
+            "Category": "Physical",
+            "Source": "Races, printed p. 84, Elder Fey"
+          },
+          "Description": "Mindblock at all times."
         }
-      ]
+      ],
+      "Levels": [
+        3
+      ],
+      "Metadata": {
+        "TalentEligibility": "ElderFey",
+        "TalentSlot": "minor"
+      }
     },
     "choice.multi-race.elder-fey.major": {
       "Key": "choice.multi-race.elder-fey.major",
@@ -5990,48 +6555,133 @@
           "Label": "Any 4th Standard Spell Innate",
           "Grants": [
             {
-              "AbilityRef": "ability.mr.elder-fey.major.any-4th-standard-spell-innate"
+              "StrategyId": "SpellOfLevel:4",
+              "Type": "Innate",
+              "SelectionRules": [
+                {
+                  "Field": "IsAdvanced",
+                  "Operator": "In",
+                  "Value": [
+                    "False"
+                  ]
+                }
+              ],
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 2
+              },
+              "AdditionalPurchase": {
+                "Cost": 40,
+                "MaxAvailable": "*",
+                "AvailableFromLevel": 6
+              },
+              "RestrictToPath": true
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
-          }
+            "Category": "Magical",
+            "Source": "Races, printed p. 84, Elder Fey"
+          },
+          "Description": "Any 4th level standard spell innate x1/2 levels (40,∞)."
         },
         {
           "Key": "Any 5th Standard Spell Innate",
           "Label": "Any 5th Standard Spell Innate",
           "Grants": [
             {
-              "AbilityRef": "ability.mr.elder-fey.major.any-5th-standard-spell-innate"
+              "StrategyId": "SpellOfLevel:5",
+              "Type": "Innate",
+              "SelectionRules": [
+                {
+                  "Field": "IsAdvanced",
+                  "Operator": "In",
+                  "Value": [
+                    "False"
+                  ]
+                }
+              ],
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 2
+              },
+              "AdditionalPurchase": {
+                "Cost": 50,
+                "MaxAvailable": "*",
+                "AvailableFromLevel": 6
+              },
+              "RestrictToPath": true
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
-          }
+            "Category": "Magical",
+            "Source": "Races, printed p. 84, Elder Fey"
+          },
+          "Description": "Any 5th level standard spell innate x1/2 levels (50,∞)."
         },
         {
           "Key": "Any 6th Standard Spell Innate",
           "Label": "Any 6th Standard Spell Innate",
           "Grants": [
             {
-              "AbilityRef": "ability.mr.elder-fey.major.any-6th-standard-spell-innate"
+              "StrategyId": "SpellOfLevel:6",
+              "Type": "Innate",
+              "SelectionRules": [
+                {
+                  "Field": "IsAdvanced",
+                  "Operator": "In",
+                  "Value": [
+                    "False"
+                  ]
+                }
+              ],
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 3
+              },
+              "AdditionalPurchase": {
+                "Cost": 60,
+                "MaxAvailable": "6",
+                "AvailableFromLevel": 6
+              },
+              "RestrictToPath": true
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
-          }
+            "Category": "Magical",
+            "Source": "Races, printed p. 84, Elder Fey"
+          },
+          "Description": "Any 6th level standard spell innate x1/3 levels (60, 6)."
         },
         {
           "Key": "Any 10th Standard Spell Innate",
           "Label": "Any 10th Standard Spell Innate",
           "Grants": [
             {
-              "AbilityRef": "ability.mr.elder-fey.major.any-10th-standard-spell-innate"
+              "StrategyId": "SpellOfLevel:10",
+              "Type": "Innate",
+              "SelectionRules": [
+                {
+                  "Field": "IsAdvanced",
+                  "Operator": "In",
+                  "Value": [
+                    "False"
+                  ]
+                }
+              ],
+              "Count": 1,
+              "AdditionalPurchase": {
+                "Cost": 100,
+                "MaxAvailable": "6",
+                "AvailableFromLevel": 6
+              },
+              "RestrictToPath": true
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
-          }
+            "Category": "Magical",
+            "Source": "Races, printed p. 84, Elder Fey"
+          },
+          "Description": "Any 10th level standard spell innate x1/day (100, 6)."
         },
         {
           "Key": "1/3 Effect Neutral Pure Spiritual",
@@ -6042,56 +6692,145 @@
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
-          }
+            "Category": "Magical",
+            "Source": "Races, printed p. 84, Elder Fey"
+          },
+          "Description": "1/3 effect neutral purely spiritual damage (not cumulative with having half a spirit)."
         },
         {
           "Key": "Any 4th Miracle Innate",
           "Label": "Any 4th Miracle Innate",
           "Grants": [
             {
-              "AbilityRef": "ability.mr.elder-fey.major.any-4th-miracle-innate"
+              "StrategyId": "MiracleOfLevel:4",
+              "Type": "Innate",
+              "SelectionRules": [
+                {
+                  "Field": "IsAdvanced",
+                  "Operator": "In",
+                  "Value": [
+                    "False"
+                  ]
+                },
+                {
+                  "Field": "OwnAlignment",
+                  "Operator": "In",
+                  "Value": [
+                    "True"
+                  ]
+                }
+              ],
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 3
+              },
+              "AdditionalPurchase": {
+                "Cost": 60,
+                "MaxAvailable": "*",
+                "AvailableFromLevel": 6
+              },
+              "RestrictToPath": true
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
-          }
+            "Category": "Spiritual",
+            "Source": "Races, printed p. 84, Elder Fey"
+          },
+          "Description": "Any 4th level handbook miracle of own alignment innate x1/3 levels (60,∞)."
         },
         {
           "Key": "Any 5th Miracle Innate",
           "Label": "Any 5th Miracle Innate",
           "Grants": [
             {
-              "AbilityRef": "ability.mr.elder-fey.major.any-5th-miracle-innate"
+              "StrategyId": "MiracleOfLevel:5",
+              "Type": "Innate",
+              "SelectionRules": [
+                {
+                  "Field": "IsAdvanced",
+                  "Operator": "In",
+                  "Value": [
+                    "False"
+                  ]
+                },
+                {
+                  "Field": "OwnAlignment",
+                  "Operator": "In",
+                  "Value": [
+                    "True"
+                  ]
+                }
+              ],
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 3
+              },
+              "AdditionalPurchase": {
+                "Cost": 75,
+                "MaxAvailable": "6",
+                "AvailableFromLevel": 6
+              },
+              "RestrictToPath": true
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
-          }
+            "Category": "Spiritual",
+            "Source": "Races, printed p. 84, Elder Fey"
+          },
+          "Description": "Any 5th level handbook miracle of own alignment innate x1/3 levels (75, 6)."
         },
         {
           "Key": "Any 6th Miracle Innate",
           "Label": "Any 6th Miracle Innate",
           "Grants": [
             {
-              "AbilityRef": "ability.mr.elder-fey.major.any-6th-miracle-innate"
+              "StrategyId": "MiracleOfLevel:6",
+              "Type": "Innate",
+              "SelectionRules": [
+                {
+                  "Field": "IsAdvanced",
+                  "Operator": "In",
+                  "Value": [
+                    "False"
+                  ]
+                },
+                {
+                  "Field": "OwnAlignment",
+                  "Operator": "In",
+                  "Value": [
+                    "True"
+                  ]
+                }
+              ],
+              "Count": 1,
+              "AdditionalPurchase": {
+                "Cost": 90,
+                "MaxAvailable": "6",
+                "AvailableFromLevel": 6
+              },
+              "RestrictToPath": true
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
-          }
+            "Category": "Spiritual",
+            "Source": "Races, printed p. 84, Elder Fey"
+          },
+          "Description": "Any 6th level handbook miracle of own alignment innate x1/day (90, 6)."
         },
         {
           "Key": "Fear Opposite Alignment At Will",
           "Label": "Fear Opposite Alignment At Will",
           "Grants": [
             {
-              "AbilityRef": "ability.mr.elder-fey.major.fear-opposite-alignment-at-will"
+              "AbilityRef": "ability.mr.elder-fey.major.fear-opposite-alignment-at-will",
+              "StrategyId": "OpposingFear:0"
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
-          }
+            "Category": "Spiritual",
+            "Source": "Races, printed p. 84, Elder Fey"
+          },
+          "Description": "Fear creatures of opposite alignment (select Good/Evil if Neutral) of 6th level resistance and below at will."
         },
         {
           "Key": "25 Percent Off Mantic Damage",
@@ -6102,44 +6841,109 @@
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
-          }
+            "Category": "Spiritual",
+            "Source": "Races, printed p. 84, Elder Fey"
+          },
+          "Description": "25% off purely 'mantic damage only, at all times."
         },
         {
           "Key": "Any 4th Basic Evocation Innate",
           "Label": "Any 4th Basic Evocation Innate",
           "Grants": [
             {
-              "AbilityRef": "ability.mr.elder-fey.major.any-4th-basic-evocation-innate"
+              "StrategyId": "EvocationOfLevel:4",
+              "Type": "Innate",
+              "SelectionRules": [
+                {
+                  "Field": "IsAdvanced",
+                  "Operator": "In",
+                  "Value": [
+                    "False"
+                  ]
+                }
+              ],
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 2
+              },
+              "AdditionalPurchase": {
+                "Cost": 40,
+                "MaxAvailable": "*",
+                "AvailableFromLevel": 6
+              }
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
-          }
+            "Category": "Earthpower",
+            "Source": "Races, printed p. 84, Elder Fey"
+          },
+          "Description": "Any 4th level basic evocation innate x1/2 levels (40,∞)."
         },
         {
           "Key": "Any 5th Basic Evocation Innate",
           "Label": "Any 5th Basic Evocation Innate",
           "Grants": [
             {
-              "AbilityRef": "ability.mr.elder-fey.major.any-5th-basic-evocation-innate"
+              "StrategyId": "EvocationOfLevel:5",
+              "Type": "Innate",
+              "SelectionRules": [
+                {
+                  "Field": "IsAdvanced",
+                  "Operator": "In",
+                  "Value": [
+                    "False"
+                  ]
+                }
+              ],
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 2
+              },
+              "AdditionalPurchase": {
+                "Cost": 50,
+                "MaxAvailable": "*",
+                "AvailableFromLevel": 6
+              }
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
-          }
+            "Category": "Earthpower",
+            "Source": "Races, printed p. 84, Elder Fey"
+          },
+          "Description": "Any 5th level basic evocation innate x1/2 levels (50,∞)."
         },
         {
           "Key": "Any 6th Basic Evocation Innate",
           "Label": "Any 6th Basic Evocation Innate",
           "Grants": [
             {
-              "AbilityRef": "ability.mr.elder-fey.major.any-6th-basic-evocation-innate"
+              "StrategyId": "EvocationOfLevel:6",
+              "Type": "Innate",
+              "SelectionRules": [
+                {
+                  "Field": "IsAdvanced",
+                  "Operator": "In",
+                  "Value": [
+                    "False"
+                  ]
+                }
+              ],
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 3
+              },
+              "AdditionalPurchase": {
+                "Cost": 60,
+                "MaxAvailable": "6",
+                "AvailableFromLevel": 6
+              }
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
-          }
+            "Category": "Earthpower",
+            "Source": "Races, printed p. 84, Elder Fey"
+          },
+          "Description": "Any 6th level basic evocation innate x1/3 levels (60, 6)."
         },
         {
           "Key": "Neutrality to Plants and Animals",
@@ -6150,8 +6954,10 @@
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
-          }
+            "Category": "Earthpower",
+            "Source": "Races, printed p. 84, Elder Fey"
+          },
+          "Description": "Neutrality to Plants and Animals (including Giant varieties)."
         },
         {
           "Key": "6pt Reduction vs Wooden Weapons",
@@ -6162,79 +6968,161 @@
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
-          }
+            "Category": "Earthpower",
+            "Source": "Races, printed p. 84, Elder Fey"
+          },
+          "Description": "6pt damage reduction vs. non-supernatural wooden weapons at all times."
         },
         {
           "Key": "Neuronic Bolt x1/3 Levels",
           "Label": "Neuronic Bolt x1/3 Levels",
           "Grants": [
             {
-              "AbilityRef": "ability.mr.elder-fey.major.neuronic-bolt-x1-3-levels"
+              "AbilityRef": "ability.neuronic-bolt",
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 3
+              },
+              "AdditionalPurchase": {
+                "Cost": 75,
+                "MaxAvailable": "2",
+                "AvailableFromLevel": 6
+              }
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
-          }
+            "Category": "Neuronic",
+            "Source": "Races, printed p. 84, Elder Fey"
+          },
+          "Description": "Neuronic Bolt x1/3 levels (75, 2)."
         },
         {
           "Key": "Displacement x1/3 Levels",
           "Label": "Displacement x1/3 Levels",
           "Grants": [
             {
-              "AbilityRef": "ability.mr.elder-fey.major.displacement-x1-3-levels"
+              "AbilityRef": "ability.displacement",
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 3
+              },
+              "AdditionalPurchase": {
+                "Cost": 75,
+                "MaxAvailable": "2",
+                "AvailableFromLevel": 6
+              }
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
-          }
+            "Category": "Neuronic",
+            "Source": "Races, printed p. 84, Elder Fey"
+          },
+          "Description": "Displacement x1/3 levels (75, 2)."
         },
         {
           "Key": "Psychic Crush x4/Day",
           "Label": "Psychic Crush x4/Day",
           "Grants": [
             {
-              "AbilityRef": "ability.mr.elder-fey.major.psychic-crush-x4-day"
+              "AbilityRef": "ability.psychic-crush",
+              "Count": 4,
+              "AdditionalPurchase": {
+                "Cost": 30,
+                "MaxAvailable": "6",
+                "AvailableFromLevel": 6
+              }
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
-          }
+            "Category": "Neuronic",
+            "Source": "Races, printed p. 84, Elder Fey"
+          },
+          "Description": "Psychic Crush x4/day (30, 6 for single uses)."
         },
         {
           "Key": "Neuro Sight x1/2 Levels",
           "Label": "Neuro Sight x1/2 Levels",
           "Grants": [
             {
-              "AbilityRef": "ability.mr.elder-fey.major.neuro-sight-x1-2-levels"
+              "AbilityRef": "ability.mr.elder-fey.major.neuro-sight-x1-2-levels",
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 2
+              },
+              "AdditionalPurchase": {
+                "Cost": 40,
+                "MaxAvailable": "3",
+                "AvailableFromLevel": 6
+              }
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
-          }
+            "Category": "Neuronic",
+            "Source": "Races, printed p. 84, Elder Fey"
+          },
+          "Description": "Neuro Sight x1/2 levels (40, 3)."
         },
         {
           "Key": "Psionic Probe x1/2 Levels",
           "Label": "Psionic Probe x1/2 Levels",
           "Grants": [
             {
-              "AbilityRef": "ability.mr.elder-fey.major.psionic-probe-x1-2-levels"
+              "AbilityRef": "ability.mr.elder-fey.major.psionic-probe-x1-2-levels",
+              "Progression": {
+                "Amount": 1,
+                "PerLevels": 2
+              },
+              "AdditionalPurchase": {
+                "Cost": 50,
+                "MaxAvailable": "4",
+                "AvailableFromLevel": 6
+              }
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
-          }
+            "Category": "Neuronic",
+            "Source": "Races, printed p. 84, Elder Fey"
+          },
+          "Description": "Psionic Probe x1/2 levels (50, 4)."
         },
         {
           "Key": "50 Percent Rage x1/Day",
           "Label": "50 Percent Rage x1/Day",
           "Grants": [
             {
-              "AbilityRef": "ability.mr.elder-fey.major.50-percent-rage-x1-day"
+              "AbilityRef": "ability.mr.elder-fey.major.50-percent-rage-x1-day",
+              "Count": 1,
+              "AdditionalPurchase": {
+                "Cost": 100,
+                "MaxAvailable": "2",
+                "AvailableFromLevel": 6
+              }
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
+            "Category": "Physical",
+            "Source": "Races, printed p. 85, Elder Fey"
+          },
+          "Description": "50% Rage x1/day (100, 2), 25% rage x1/day (50, 2)."
+        },
+        {
+          "Key": "25 Percent Rage x1/Day",
+          "Label": "25% Rage x1/day",
+          "Description": "25% rage x1/day (50, 2).",
+          "Grants": [
+            {
+              "AbilityRef": "ability.mr.elder-fey.major.physical-rage-25-percent",
+              "Count": 1,
+              "AdditionalPurchase": {
+                "Cost": 50,
+                "MaxAvailable": "2",
+                "AvailableFromLevel": 6
+              }
+            }
+          ],
+          "Metadata": {
+            "Category": "Physical",
+            "Source": "Races, printed p. 85, Elder Fey"
           }
         },
         {
@@ -6242,12 +7130,18 @@
           "Label": "Assisted Climb At Will",
           "Grants": [
             {
-              "AbilityRef": "ability.mr.elder-fey.major.assisted-climb-at-will"
+              "AbilityRef": "ability.assisted-climb",
+              "Overrides": {
+                "Type": "AtWill",
+                "Effect": "Assisted Climb at will."
+              }
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
-          }
+            "Category": "Physical",
+            "Source": "Races, printed p. 85, Elder Fey"
+          },
+          "Description": "Assisted Climb at will."
         },
         {
           "Key": "3pt Reduction vs Pure Magic/Spirit Weapons",
@@ -6258,8 +7152,10 @@
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
-          }
+            "Category": "Physical",
+            "Source": "Races, printed p. 85, Elder Fey"
+          },
+          "Description": "3pt damage reduction vs. purely magical or spiritual weapons at all times."
         },
         {
           "Key": "Enhanced Mind Block",
@@ -6270,8 +7166,10 @@
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
-          }
+            "Category": "Physical",
+            "Source": "Races, printed p. 85, Elder Fey"
+          },
+          "Description": "Enhanced Mind Block."
         },
         {
           "Key": "+5 Innate PAC",
@@ -6282,10 +7180,19 @@
             }
           ],
           "Metadata": {
-            "Category": "Mixed"
-          }
+            "Category": "Physical",
+            "Source": "Races, printed p. 85, Elder Fey"
+          },
+          "Description": "+5 innate PAC."
         }
-      ]
+      ],
+      "Levels": [
+        6
+      ],
+      "Metadata": {
+        "TalentEligibility": "ElderFey",
+        "TalentSlot": "major"
+      }
     },
     "choice.multi-race.golem.construct-type": {
       "Key": "choice.multi-race.golem.construct-type",
@@ -6349,30 +7256,15 @@
       "Options": [
         {
           "Key": "Primal Bound",
-          "Label": "Primal Bound",
-          "Grants": [
-            {
-              "AbilityRef": "ability.mr.primal-soul.tree.primal-bound"
-            }
-          ]
+          "Label": "Primal Bound"
         },
         {
           "Key": "Predator",
-          "Label": "Predator",
-          "Grants": [
-            {
-              "AbilityRef": "ability.mr.primal-soul.tree.predator"
-            }
-          ]
+          "Label": "Predator"
         },
         {
           "Key": "Prey",
-          "Label": "Prey",
-          "Grants": [
-            {
-              "AbilityRef": "ability.mr.primal-soul.tree.prey"
-            }
-          ]
+          "Label": "Prey"
         }
       ]
     },

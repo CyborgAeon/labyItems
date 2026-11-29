@@ -190,6 +190,15 @@
                                                           Subheading="Choose classes and set purchased levels."
                                                           ActionGlyph="{x:Static helpers:FontAwesomeGlyphs.Add}"
                                                           ActionClicked="OnOpenMultiClassWizardClicked"/>
+                        <Button Text="Manage Path"
+                                Style="{StaticResource ExpandedActionButtonStyle}"
+                                HorizontalOptions="Start"
+                                Clicked="OnManagePathClicked"/>
+                        <Button Text="Daily power allocation"
+                                Style="{StaticResource ExpandedActionButtonStyle}"
+                                HorizontalOptions="Start"
+                                IsVisible="{Binding HasMultiClasses}"
+                                Clicked="OnEditPowerAllocationClicked"/>
                         <Label Text="{Binding MultiClassEmptyStateText}"
                                Opacity="0.7"
                                IsVisible="{Binding HasMultiClasses, Converter={StaticResource InverseBoolConverter}}"/>

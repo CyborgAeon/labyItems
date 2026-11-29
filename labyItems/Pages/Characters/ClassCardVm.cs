@@ -63,7 +63,18 @@ public sealed class ClassCardVm : INotifyPropertyChanged
     public IReadOnlyList<string> TagChips => BuildTagChips();
 
     public ObservableCollection<LevelAbilityRowVm> LevelRows { get; init; } = new();
-    public bool ShowBodyAndLoc { get; set; } = true;
+    private bool _showBodyAndLoc = true;
+    public bool ShowBodyAndLoc
+    {
+        get => _showBodyAndLoc;
+        set
+        {
+            if (_showBodyAndLoc == value)
+                return;
+            _showBodyAndLoc = value;
+            Raise();
+        }
+    }
 
     public string RaceName { get; set; } = "";
 

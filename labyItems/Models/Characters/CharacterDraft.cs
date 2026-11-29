@@ -35,8 +35,14 @@ public sealed class CharacterDraft
         new(StringComparer.OrdinalIgnoreCase);
     public Dictionary<string, string> MultiClassChoiceSelections { get; set; } =
         new(StringComparer.OrdinalIgnoreCase);
+    public Dictionary<string, DailyPowerAllocation> DailyPowerAllocations { get; set; } =
+        new(StringComparer.OrdinalIgnoreCase);
+    public Dictionary<string, string> ElementalStudentSpellSelections { get; set; } =
+        new(StringComparer.OrdinalIgnoreCase);
     public string MultiRaceKey { get; set; } = string.Empty;
     public int MultiRaceLevel { get; set; }
+    public Dictionary<string, string> MultiRaceSelectedPowers { get; set; } =
+        new(StringComparer.OrdinalIgnoreCase);
     public Dictionary<string, string> MultiRaceChoiceSelections { get; set; } =
         new(StringComparer.OrdinalIgnoreCase);
     public Dictionary<string, int> GuildBenefitSelections { get; set; } =
@@ -50,6 +56,7 @@ public sealed class CharacterDraft
     public IReadOnlyDictionary<string, IReadOnlyList<string>>? AdventureGuildMemberBrackets { get; set; }
     public Dictionary<string, HashSet<string>> CompletedGuildAdventureMigrations { get; set; } =
         new(StringComparer.OrdinalIgnoreCase);
+    internal object TalentPurchaseGate { get; } = new();
     internal object GuildSelectionGate { get; } = new();
     public labyItems.Models.Enums.Outlawhood Outlawhood { get; set; }
     public List<string> AdvancementAbilities { get; set; } = new();
@@ -63,6 +70,7 @@ public sealed class CharacterDraft
     public List<EvocationListDraft> EvocationLists { get; set; } = new();
     public Dictionary<string, int> PowerPools { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     public GuildOverrideRules? GuildOverrideRules { get; set; } = new();
+    public CharacterPathSelection? Path { get; set; }
     public Alignment? Alignment { get; set; }
     public List<Alignment> AvailableAlignments { get; private set; } = new();
     public int CasterLevel { get; set; } = 0;
@@ -91,6 +99,7 @@ public sealed class CharacterDraft
         new(StringComparer.OrdinalIgnoreCase);
 
     public List<AbilityDraft> Abilities { get; set; } = new();
+    public List<AbilityDraft>? CreationSpecialisationAbilities { get; set; }
     public List<InnateAbilityDraft> Innates { get; set; } = new();
 
     public bool IsRaceAndClassSelected =>

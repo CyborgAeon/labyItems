@@ -48,15 +48,6 @@ public sealed class ChoiceOption
     public IReadOnlyDictionary<string, string> Metadata { get; init; } = new ReadOnlyDictionary<string, string>(new Dictionary<string, string>());
 }
 
-public sealed class AbilityGrant
-{
-    public int? Level { get; init; }
-    public int? Table { get; init; }
-    public AbilityDefinition Ability { get; init; } = new();
-    public IReadOnlyList<string> StrategyIds { get; init; } = Array.Empty<string>();
-    public IReadOnlyDictionary<string, string> Metadata { get; init; } = new ReadOnlyDictionary<string, string>(new Dictionary<string, string>());
-}
-
 public sealed class OptionCustomisation
 {
     public string OptionEnum { get; init; } = string.Empty;

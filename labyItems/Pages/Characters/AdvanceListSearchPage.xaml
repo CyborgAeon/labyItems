@@ -20,9 +20,10 @@
                 Stroke="{StaticResource SurfaceBorderColor}"
                 StrokeThickness="1"
                 BackgroundColor="{StaticResource White}">
-            <Grid ColumnDefinitions="*,Auto"
+                        <Grid ColumnDefinitions="Auto,*,Auto"
                   ColumnSpacing="8">
-                <VerticalStackLayout Spacing="2">
+                                <controls:BackNavigationButton x:Name="BackButton" Grid.Column="0" VerticalOptions="Center"/>
+                                <VerticalStackLayout Grid.Column="1" Spacing="2">
                     <Label Text="{Binding TitleText}"
                            FontAttributes="Bold"
                            FontSize="18"/>
@@ -30,7 +31,7 @@
                            FontSize="12"
                            Opacity="0.75"/>
                 </VerticalStackLayout>
-                <Button Grid.Column="1"
+                <Button Grid.Column="2"
                         Text="{Binding SelectedSummaryText}"
                         VerticalOptions="Center"
                         FontSize="12"
@@ -47,31 +48,10 @@
               RowDefinitions="Auto,*"
               RowSpacing="10">
 
-            <Border Grid.Row="0"
-                    Stroke="{StaticResource SurfaceBorderColor}"
-                    StrokeThickness="1"
-                    StrokeShape="RoundRectangle 10"
-                    BackgroundColor="#F9FAFB"
-                    Padding="8,4">
-                <Grid ColumnDefinitions="Auto,*"
-                      ColumnSpacing="6">
-                    <Button Text="{x:Static helpers:FontAwesomeGlyphs.Filter}"
-                            FontFamily="FASolid"
-                            FontSize="13"
-                            Padding="0"
-                            BackgroundColor="Transparent"
-                            TextColor="{StaticResource SubtleTextColor}"
-                            HeightRequest="24"
-                            WidthRequest="24"
-                            MinimumHeightRequest="0"
-                            MinimumWidthRequest="0"
-                            Command="{Binding OpenFiltersCommand}"/>
-                    <Entry Grid.Column="1"
-                           Placeholder="{Binding SearchPlaceholder}"
-                           ClearButtonVisibility="WhileEditing"
-                           Text="{Binding SearchText, Mode=TwoWay}"/>
-                </Grid>
-            </Border>
+                <controls:SearchFilterBar Grid.Row="0"
+                              Placeholder="{Binding SearchPlaceholder}"
+                              SearchText="{Binding SearchText, Mode=TwoWay}"
+                              OpenFiltersCommand="{Binding OpenFiltersCommand}"/>
 
             <Grid Grid.Row="1">
                 <CollectionView ItemsSource="{Binding FilteredItems}"

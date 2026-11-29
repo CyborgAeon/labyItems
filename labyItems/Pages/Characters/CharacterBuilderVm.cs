@@ -792,11 +792,6 @@ public sealed class CharacterBuilderVm : INotifyPropertyChanged
             var maxAc = ParseInt(record.MaxAC);
             var powerBase = ExtractPowerBase(record);
 
-            var raceKeyForLife = ResolveRaceKeyForLifeScale(_draft);
-
-            var points = await _creationDataService.GetLifeScaleAsync(raceKeyForLife, classKey);
-            var tblp = points.Count >= 8 ? points[7].Body : 0;
-
             list.Add(new ClassCardVm
             {
                 Id = idx + 1,
@@ -806,7 +801,6 @@ public sealed class CharacterBuilderVm : INotifyPropertyChanged
                 Icon = icon,
                 Summary = ClassCardVm.BuildSummaryFromLevels(record.Levels),
                 MaxAc = maxAc,
-                TBLP = tblp,
                 PowerBase = powerBase,
                 IsNonStandard = record.NonStandard,
                 BracketTags = bracketTags,
@@ -823,24 +817,6 @@ public sealed class CharacterBuilderVm : INotifyPropertyChanged
             RebuildClassFilterChips();
             RefilterClasses();
         });
-    }
-
-    private static string ResolveRaceKeyForLifeScale(CharacterDraft draft)
-    {
-        var race = (draft.Race ?? "").Trim();
-        if (!string.Equals(race, "Elf", StringComparison.OrdinalIgnoreCase))
-            return race;
-
-        // If you have not added RaceSubtype yet, delete this block until you do.
-        var subtype = (draft.RaceSubtype ?? "").Trim();
-
-        if (string.Equals(subtype, "Winter", StringComparison.OrdinalIgnoreCase))
-            return "Winter Elf";
-
-        if (string.Equals(subtype, "Summer", StringComparison.OrdinalIgnoreCase))
-            return "Drowe";
-
-        return "Elf";
     }
 
     private async Task RefreshAllowedClassesForSelectedRaceAsync()
@@ -960,14 +936,6 @@ public sealed class CharacterBuilderVm : INotifyPropertyChanged
                                      ?? await GetLifePointAsync(string.Empty, className);
     }
 
-    private string GetEffectiveLifeScaleRaceKey()
-    {
-        if (!string.IsNullOrWhiteSpace(_draft.LifeScaleKeyOverride))
-            return _draft.LifeScaleKeyOverride;
-
-        return ResolveRaceKeyForLifeScale(_draft);
-    }
-
     private async Task UpdateDraftLifeAsync(CancellationToken cancellationToken)
     {
         var className = (_draft.Class ?? string.Empty).Trim();
@@ -980,7 +948,7 @@ public sealed class CharacterBuilderVm : INotifyPropertyChanged
 
         await EnsureHumanLifeCachedAsync();
 
-        var raceKey = GetEffectiveLifeScaleRaceKey();
+        var raceKey = MultiRaceBaseLifeResolver.ResolveOriginalRaceScaleKey(_draft);
         cancellationToken.ThrowIfCancellationRequested();
         var lifePoint = await GetLifePointAsync(raceKey, className);
         cancellationToken.ThrowIfCancellationRequested();
@@ -993,6 +961,17 @@ public sealed class CharacterBuilderVm : INotifyPropertyChanged
         }
 
         var newLife = lifePoint.Value;
+        if (_draft.MultiRaceLevel > 0 && !string.IsNullOrWhiteSpace(_draft.MultiRaceKey))
+        {
+            var catalogue = await MultiRaceService.GetCatalogAsync().ConfigureAwait(false);
+            if (catalogue.MultiRaces.TryGetValue(_draft.MultiRaceKey, out var definition))
+            {
+                newLife = await MultiRaceBaseLifeResolver.ApplyAsync(definition, _draft.MultiRaceLevel, newLife,
+                    (race, level) => MultiRaceBaseLifeResolver.FindRaceLifeAsync(race, className, level),
+                    MultiRaceBaseLifeResolver.FindRaceLifeAsync).ConfigureAwait(false);
+            }
+            cancellationToken.ThrowIfCancellationRequested();
+        }
         _draft.TBLP = newLife.Body;
         _draft.Loc = newLife.Loc;
     }
@@ -1013,7 +992,10 @@ public sealed class CharacterBuilderVm : INotifyPropertyChanged
         return Math.Clamp(idx, 0, life.Count - 1);
     }
 
-    public async Task RefreshDraftAbilitiesAsync(CancellationToken cancellationToken = default)
+    public async Task RefreshDraftAbilitiesAsync(
+        CancellationToken cancellationToken = default,
+        bool refreshEditor = true,
+        bool useSavedSpecialisations = false)
     {
         var lockTaken = false;
         try
@@ -1033,6 +1015,11 @@ public sealed class CharacterBuilderVm : INotifyPropertyChanged
                 var (classAbilities, classRecord, classGuildRules) = await BuildClassAbilitiesAsync().ConfigureAwait(false);
                 cancellationToken.ThrowIfCancellationRequested();
                 var (specAbilities, specGuildRules, specAlignmentRules) = await SpecialisationVm.BuildSelectedResolutionAsync().ConfigureAwait(false);
+                if (useSavedSpecialisations && specAbilities.Count == 0)
+                {
+                    specAbilities = (Draft.CreationSpecialisationAbilities ?? Draft.Abilities).Where(ability =>
+                        ability?.Source?.StartsWith("Specialisation:", StringComparison.OrdinalIgnoreCase) == true).ToList();
+                }
                 var guildAbilities = await BuildGuildAbilitiesAsync(classRecord, raceAbilities, classAbilities, specAbilities).ConfigureAwait(false);
                 cancellationToken.ThrowIfCancellationRequested();
 
@@ -1041,7 +1028,14 @@ public sealed class CharacterBuilderVm : INotifyPropertyChanged
                 abilities.AddRange(specAbilities);
                 abilities.AddRange(guildAbilities);
 
-                abilities = ConsolidateAbilities(abilities);
+                abilities.AddRange(await MultiRaceTalentResolver.ResolveAbilitiesAsync(Draft).ConfigureAwait(false));
+                cancellationToken.ThrowIfCancellationRequested();
+
+                var resolvedAbilities = abilities;
+                abilities = ConsolidateAbilities(resolvedAbilities);
+                LifeBreakdownAbilities = resolvedAbilities
+                    .Where(ability => ability?.AbilityType == AbilityType.Life)
+                    .ToList();
 
                 await UpdateDraftLifeAsync(cancellationToken).ConfigureAwait(false);
                 cancellationToken.ThrowIfCancellationRequested();
@@ -1049,7 +1043,7 @@ public sealed class CharacterBuilderVm : INotifyPropertyChanged
 
                 await UpdateArmourStatsAsync(classRecord, classAbilities, raceAbilities, specAbilities, abilities).ConfigureAwait(false);
                 cancellationToken.ThrowIfCancellationRequested();
-                UpdatePowerPools(classRecord, abilities);
+                await UpdatePowerPoolsAsync(classRecord, abilities, cancellationToken).ConfigureAwait(false);
                 UpdateResistanceLevels(abilities, classRecord);
                 _draft.GuildOverrideRules = GuildOverrideRules.Merge(
                     raceGuildRules,
@@ -1072,7 +1066,8 @@ public sealed class CharacterBuilderVm : INotifyPropertyChanged
                 await UpdateAvailableAlignmentsAsync(specAlignmentRules).ConfigureAwait(false);
             }, cancellationToken).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
-            await SpecialisationVm.RefreshPrereqOptionsAsync(cancellationToken).ConfigureAwait(false);
+            if (refreshEditor)
+                await SpecialisationVm.RefreshPrereqOptionsAsync(cancellationToken).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
 
             MainThread.BeginInvokeOnMainThread(() =>
@@ -1093,6 +1088,31 @@ public sealed class CharacterBuilderVm : INotifyPropertyChanged
             if (lockTaken)
                 _abilityRefreshLock.Release();
         }
+    }
+
+    public IReadOnlyList<AbilityDraft> LifeBreakdownAbilities { get; private set; } = Array.Empty<AbilityDraft>();
+
+    public async Task<IReadOnlyList<AbilityDraft>> GetSavedLifeBreakdownAbilitiesAsync()
+    {
+        var saved = Draft.Abilities.Where(ability => ability?.AbilityType == AbilityType.Life).ToList();
+        if (Draft.Guilds.Count == 0)
+            return saved;
+
+        var classes = await _creationDataService.GetClassesAsync();
+        _creationDataService.TryGetByName(classes, Draft.Class ?? string.Empty, out var classRecord);
+        var guildLife = (await BuildGuildAbilitiesAsync(classRecord, false, Draft.Abilities))
+            .Where(ability => ability.AbilityType == AbilityType.Life).ToList();
+        var savedTables = saved.Where(ability => BattleboardLifeCalculator.GetLifeSource(ability.Source) == "tables").ToList();
+        var guildTables = guildLife.Where(ability => BattleboardLifeCalculator.GetLifeSource(ability.Source) == "tables").ToList();
+        var result = saved.Where(ability => BattleboardLifeCalculator.GetLifeSource(ability.Source) is not ("guild" or "tables")).ToList();
+        result.AddRange(guildLife);
+        var savedTableAmounts = savedTables.Select(BattleboardLifeCalculator.GetLifeAmount).Where(amount => amount.HasValue).ToList();
+        var guildTableAmounts = guildTables.Select(BattleboardLifeCalculator.GetLifeAmount).Where(amount => amount.HasValue).ToList();
+        var body = savedTableAmounts.Sum(amount => amount!.Value.Tblp) - guildTableAmounts.Sum(amount => amount!.Value.Tblp);
+        var loc = savedTableAmounts.Sum(amount => amount!.Value.Loc) - guildTableAmounts.Sum(amount => amount!.Value.Loc);
+        if (body > 0 || loc > 0)
+            result.Add(BuildLifeDraft(new LifeAmount(Math.Max(0, body), Math.Max(0, loc)), "Tables", null));
+        return result;
     }
 
     private static List<AbilityDraft> ConsolidateAbilities(IEnumerable<AbilityDraft> abilities)
@@ -1164,7 +1184,7 @@ public sealed class CharacterBuilderVm : INotifyPropertyChanged
             if (!TryGetLifeAmount(ability, out var tblp, out var loc))
                 continue;
 
-            var source = (ability.Source ?? string.Empty).Trim();
+            var source = BattleboardLifeCalculator.GetLifeSource(ability.Source);
             if (string.Equals(source, "Tables", StringComparison.OrdinalIgnoreCase))
             {
                 tablesTblp += tblp;
@@ -1195,7 +1215,7 @@ public sealed class CharacterBuilderVm : INotifyPropertyChanged
             var baseDraft = bestDraftBySource.TryGetValue(source, out var draft) ? draft : null;
             list.Add(baseDraft?.GrantInstanceId != null
                 ? baseDraft
-                : BuildLifeDraft(amount, source, baseDraft?.LevelGained));
+                : BuildLifeDraft(amount, baseDraft?.Source ?? source, baseDraft?.LevelGained));
         }
 
         if (tablesTblp > 0 || tablesLoc > 0)
@@ -1711,8 +1731,12 @@ public sealed class CharacterBuilderVm : INotifyPropertyChanged
         return (list, record, guildRules);
     }
 
-    private async Task<List<AbilityDraft>> BuildGuildAbilitiesAsync(
+    private Task<List<AbilityDraft>> BuildGuildAbilitiesAsync(
         ServiceCharacterClassRecord? classRecord, params IReadOnlyList<AbilityDraft>[] abilitySources)
+        => BuildGuildAbilitiesAsync(classRecord, true, abilitySources);
+
+    private async Task<List<AbilityDraft>> BuildGuildAbilitiesAsync(
+        ServiceCharacterClassRecord? classRecord, bool applyMigrations, params IReadOnlyList<AbilityDraft>[] abilitySources)
     {
         var list = new List<AbilityDraft>();
 
@@ -1739,7 +1763,8 @@ public sealed class CharacterBuilderVm : INotifyPropertyChanged
 
             var resolution = GuildCharacterBenefitResolver.ResolveGrants(rec, Draft, guild, ResolveGrantContext);
 
-            GuildCharacterBenefitResolver.ApplyVerifiedMigrations(Draft, guild, resolution);
+            if (applyMigrations)
+                GuildCharacterBenefitResolver.ApplyVerifiedMigrations(Draft, guild, resolution);
 
             foreach (var grant in resolution.Grants)
             {
@@ -2147,7 +2172,8 @@ public sealed class CharacterBuilderVm : INotifyPropertyChanged
         _draft.ResistanceLevels = levels;
     }
 
-    private void UpdatePowerPools(ServiceCharacterClassRecord? classRecord, IEnumerable<AbilityDraft> abilities)
+    private async Task UpdatePowerPoolsAsync(
+        ServiceCharacterClassRecord? classRecord, IEnumerable<AbilityDraft> abilities, CancellationToken cancellationToken)
     {
         var pools = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         var isHalfElf = IsHalfElfRaceName(_draft.Race);
@@ -2161,7 +2187,7 @@ public sealed class CharacterBuilderVm : INotifyPropertyChanged
                 {
                     var key = (calc.PowerBase ?? string.Empty).Trim();
                     if (key.Length == 0) continue;
-                    var calculated = EvaluatePowerCalculation(calc.Calculation, _draft.CasterLevel);
+                    var calculated = PathPowerRules.EvaluatePowerCalculation(calc.Calculation, _draft.CasterLevel);
                     if (isHalfElf && IsSpiritPowerBase(key))
                         calculated = calculated / 2;
 
@@ -2177,6 +2203,16 @@ public sealed class CharacterBuilderVm : INotifyPropertyChanged
                     pools[key] = Math.Max(pools.TryGetValue(key, out var existing) ? existing : 0, 0);
                 }
             }
+        }
+
+        if (_draft.Path is { IsActive: true, ToClass.Length: > 0 })
+        {
+            var session = LabyrintheSession.Shared;
+            var version = session.Version;
+            var pathClasses = await ClassService.GetAllAsync().ConfigureAwait(false);
+            session.RequireVersion(version);
+            cancellationToken.ThrowIfCancellationRequested();
+            PathPowerRules.MergeStandardPathPools(_draft, pathClasses, pools, isHalfElf);
         }
 
         ApplySpiritAdvancementLevelBonuses(pools, isHalfElf);
@@ -2308,37 +2344,6 @@ public sealed class CharacterBuilderVm : INotifyPropertyChanged
             return "Neuro";
 
         return null;
-    }
-
-    private static int EvaluatePowerCalculation(string? calculation, int casterLevel)
-    {
-        var expr = (calculation ?? string.Empty).Trim().ToUpperInvariant();
-        expr = expr.Replace("TM", "1");
-
-        if (expr == "CL^2+CL")
-            return casterLevel * casterLevel + casterLevel;
-        if (expr == "(CL^2+CL)/2")
-            return (int)Math.Round((casterLevel * casterLevel + casterLevel) / 2.0);
-        if (expr.StartsWith("CL*"))
-        {
-            var rest = expr.Substring("CL*".Length);
-            if (int.TryParse(rest, out var factor))
-                return casterLevel * factor;
-
-            if (rest.Contains("*"))
-            {
-                var parts = rest.Split('*', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-                double product = casterLevel;
-                foreach (var p in parts)
-                {
-                    if (int.TryParse(p, out var n))
-                        product *= n;
-                }
-                return (int)Math.Round(product);
-            }
-        }
-
-        return 0;
     }
 
     private static int ParseInt(JsonElement e)

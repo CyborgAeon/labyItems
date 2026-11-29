@@ -813,7 +813,7 @@ public sealed class AdvanceAbilitySearchVm : INotifyPropertyChanged, IDisposable
         var raceName = (_draft.Race ?? string.Empty).Trim();
         var secondClasses = (_draft.MultiClassLevels ?? new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase))
             .Where(pair => pair.Value > 0 && !string.IsNullOrWhiteSpace(pair.Key))
-            .Select(pair => pair.Key.Trim())
+            .Select(pair => $"{pair.Key.Trim()}:{Math.Min(pair.Value, 6)}")
             .OrderBy(value => value, StringComparer.OrdinalIgnoreCase);
 
         return $"{className}|{raceName}|{string.Join(",", secondClasses)}";

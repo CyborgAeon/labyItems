@@ -52,6 +52,7 @@ public sealed class MultiClassWizardVm : INotifyPropertyChanged
 
     private readonly ObservableCollection<MultiClassSearchEntry> _allEntries = new();
     private readonly Dictionary<string, MultiClassSearchEntry> _entriesByCardKey = new(StringComparer.OrdinalIgnoreCase);
+    private int _expansionVersion;
     private readonly Dictionary<string, IReadOnlyList<LifeScalePoint>> _lifeScaleCache = new(StringComparer.OrdinalIgnoreCase);
 
     private int _stepIndex;
@@ -59,6 +60,8 @@ public sealed class MultiClassWizardVm : INotifyPropertyChanged
     private MultiClassSearchEntry? _selectedEntry;
     private int _selectedLevels;
     private bool _enforceBracketGuard = true;
+    private bool _isFilterModalOpen;
+    private readonly HashSet<string> _filterSnapshot = new(StringComparer.OrdinalIgnoreCase);
 
     public event PropertyChangedEventHandler? PropertyChanged;
     public event Func<Task>? CloseRequested;
@@ -72,6 +75,9 @@ public sealed class MultiClassWizardVm : INotifyPropertyChanged
     public ICommand SelectClassCommand { get; }
     public ICommand ToggleExpandedCommand { get; }
     public ICommand ToggleFilterChipCommand { get; }
+    public ICommand OpenFiltersCommand { get; }
+    public ICommand CancelFiltersCommand { get; }
+    public ICommand ApplyFiltersCommand { get; }
     public ICommand BackCommand { get; }
     public ICommand NextCommand { get; }
 
@@ -91,6 +97,9 @@ public sealed class MultiClassWizardVm : INotifyPropertyChanged
         SelectClassCommand = new Command<ClassCardVm>(OnSelectClass);
         ToggleExpandedCommand = new Command<ClassCardVm>(card => _ = OnToggleExpandedAsync(card));
         ToggleFilterChipCommand = new Command<MultiClassFilterChipVm>(ToggleFilterChip);
+        OpenFiltersCommand = new Command(OpenFilters);
+        CancelFiltersCommand = new Command(CancelFilters);
+        ApplyFiltersCommand = new Command(ApplyFilters);
         BackCommand = new Command(() => _ = OnBackAsync());
         NextCommand = new Command(() => _ = OnNextAsync());
     }
@@ -120,6 +129,12 @@ public sealed class MultiClassWizardVm : INotifyPropertyChanged
         }
     }
 
+    public bool IsFilterModalOpen
+    {
+        get => _isFilterModalOpen;
+        private set => Set(ref _isFilterModalOpen, value);
+    }
+
     public bool IsSearchStep => _stepIndex == SearchStep;
     public bool IsDetailStep => _stepIndex == DetailStep;
 
@@ -133,22 +148,23 @@ public sealed class MultiClassWizardVm : INotifyPropertyChanged
         ? "Next"
         : HasSpecialisationStep ? "Next" : "Save";
 
-    public bool CanGoNext => IsSearchStep
-        ? _selectedEntry != null
-        : HasSelectedCard;
+    public bool CanGoNext => _selectedEntry != null && (IsSearchStep
+        || PathAcquisitionService.AllowsOrdinaryLevelChange(_draft, _selectedEntry.StorageKey, _selectedLevels));
 
     public bool HasSelectedCard => _selectedEntry != null;
     public bool HasSpecialisationStep =>
         IsDetailStep
         && _selectedEntry != null
         && _selectedLevels > 0
-        && HasChoiceSetRefsAtOrBelowLevel(_selectedEntry.Definition, _selectedLevels);
+        && HasSpecialisationChoices(_selectedEntry, _selectedLevels);
 
     public string SelectedCardName => _selectedEntry?.Card.Name ?? "No class selected";
 
     public string SelectedAvailabilityText => _selectedEntry == null
         ? string.Empty
-        : _selectedEntry.AvailabilityDisplay;
+        : PathAcquisitionService.AllowsOrdinaryLevelChange(_draft, _selectedEntry.StorageKey, _selectedLevels)
+            ? _selectedEntry.AvailabilityDisplay
+            : "Use Manage Path to change this acquisition.";
 
     public bool ShowSelectedLifeScaleColumns => SelectedLevelRows.Any(row => row.HasLife);
     public bool HasAvailableClasses => FilteredClasses.Count > 0;
@@ -171,6 +187,8 @@ public sealed class MultiClassWizardVm : INotifyPropertyChanged
             Raise(nameof(SelectedLevelsText));
             Raise(nameof(HasSpecialisationStep));
             Raise(nameof(NextButtonText));
+            Raise(nameof(CanGoNext));
+            Raise(nameof(SelectedAvailabilityText));
         }
     }
 
@@ -180,10 +198,13 @@ public sealed class MultiClassWizardVm : INotifyPropertyChanged
 
     public async Task LoadAsync()
     {
+        var session = LabyrintheSession.Shared;
+        var version = session.Version;
         var classesTask = ClassService.GetAllAsync();
         var racesTask = PeopleService.GetAllAsync();
         var catalogTask = MultiClassService.GetCatalogAsync();
         await Task.WhenAll(classesTask, racesTask, catalogTask);
+        session.RequireVersion(version);
 
         _classes = classesTask.Result;
         _races = racesTask.Result;
@@ -195,7 +216,7 @@ public sealed class MultiClassWizardVm : INotifyPropertyChanged
         var catalog = catalogTask.Result;
         foreach (var pair in catalog.MultiClasses.OrderBy(entry => entry.Key, StringComparer.OrdinalIgnoreCase))
         {
-            var entry = await BuildSearchEntryAsync(pair.Key, pair.Value);
+            var entry = BuildSearchEntry(pair.Key, pair.Value);
             if (entry == null)
                 continue;
 
@@ -217,9 +238,8 @@ public sealed class MultiClassWizardVm : INotifyPropertyChanged
         if (selected != null)
         {
             SetSelectedEntry(selected);
-            if (_openDetailOnLoad)
+            if (_openDetailOnLoad && await LoadSelectedEntryRowsAsync(selected))
             {
-                LoadSelectedEntryRows(selected);
                 _stepIndex = DetailStep;
                 RaiseStepState();
             }
@@ -228,7 +248,7 @@ public sealed class MultiClassWizardVm : INotifyPropertyChanged
         Raise(nameof(CanGoNext));
     }
 
-    private async Task<MultiClassSearchEntry?> BuildSearchEntryAsync(string key, MultiClassDefinition definition)
+    private MultiClassSearchEntry? BuildSearchEntry(string key, MultiClassDefinition definition)
     {
         var available = FindAvailableOption(definition.AvailabilityOptions);
         if (available == null)
@@ -239,17 +259,50 @@ public sealed class MultiClassWizardVm : INotifyPropertyChanged
             : key;
 
         var maxLevel = ResolveMaxLevel(definition);
+        var costsByLevel = ResolveCostsByLevel(available, maxLevel);
+        var bracketTags = ResolveBracketTags(definition, available);
+        var (icon, category, parsedBracketTags) = ClassCardVm.ParseBrackets(bracketTags);
+        var targetBrackets = ResolveTargetBrackets(key, displayName, definition, parsedBracketTags.Count > 0 ? parsedBracketTags : bracketTags);
+
+        var card = new ClassCardVm
+        {
+            Key = $"mc:{key}",
+            Name = displayName,
+            Category = category,
+            Icon = icon,
+            IconGlyph = (definition.IconGlyph ?? string.Empty).Trim(),
+            IconBackground = IconPalette.PickRandomIconPastel(),
+            MaxAc = ResolveMaxAc(definition),
+            PowerBase = ResolvePowerBase(definition),
+            BracketTags = parsedBracketTags.Count > 0 ? parsedBracketTags : bracketTags,
+            RaceName = (_draft.Race ?? string.Empty).Trim(),
+            CardBackgroundColor = StandardCardColor
+        };
+
+        return new MultiClassSearchEntry(
+            key: key,
+            card: card,
+            definition: definition,
+            maxLevel: maxLevel,
+            availabilityDisplay: available.Display,
+            costsByLevel: costsByLevel,
+            targetBrackets: targetBrackets);
+    }
+
+    private async Task<IReadOnlyList<MultiClassLevelRowVm>> BuildEntryRowsAsync(MultiClassSearchEntry entry)
+    {
+        var session = LabyrintheSession.Shared;
+        var version = session.Version;
+        var maxLevel = entry.MaxLevel;
+        var definition = entry.Definition;
         var levelRows = new List<LevelAbilityRowVm>(maxLevel);
         var detailRows = new List<MultiClassLevelRowVm>(maxLevel);
-        var lifeByLevel = new Dictionary<int, LifeScalePoint>();
-        var costsByLevel = ResolveCostsByLevel(available, maxLevel);
+        var costsByLevel = entry.CostsByLevel;
 
         for (var level = 1; level <= maxLevel; level++)
         {
             var abilities = ResolveAbilitiesForLevel(definition, level);
             var life = await ResolveLifeForLevelAsync(definition, level);
-            if (life.HasValue)
-                lifeByLevel[level] = life.Value;
 
             var abilityNames = ResolveAbilityNames(abilities);
             var abilityKeys = ResolveAbilityLookupKeys(abilities);
@@ -269,43 +322,29 @@ public sealed class MultiClassWizardVm : INotifyPropertyChanged
             });
         }
 
-        var bracketTags = ResolveBracketTags(definition, available);
-        var (icon, category, parsedBracketTags) = ClassCardVm.ParseBrackets(bracketTags);
-        var targetBrackets = ResolveTargetBrackets(key, displayName, definition, parsedBracketTags.Count > 0 ? parsedBracketTags : bracketTags);
+        session.RequireVersion(version);
+        foreach (var row in levelRows)
+            entry.Card.LevelRows.Add(row);
+        entry.Card.ShowBodyAndLoc = detailRows.Any(row => row.HasLife);
+        return detailRows;
+    }
 
-        var maxAc = ResolveMaxAc(definition);
-        var firstLife = lifeByLevel.TryGetValue(1, out var lifeAtOne)
-            ? lifeAtOne
-            : default;
-
-        var card = new ClassCardVm
+    private async Task<IReadOnlyList<MultiClassLevelRowVm>?> EnsureEntryRowsAsync(MultiClassSearchEntry entry)
+    {
+        var version = LabyrintheSession.Shared.Version;
+        var task = entry.DetailRowsTask ??= BuildEntryRowsAsync(entry);
+        try
         {
-            Key = $"mc:{key}",
-            Name = displayName,
-            Category = category,
-            Icon = icon,
-            IconGlyph = (definition.IconGlyph ?? string.Empty).Trim(),
-            IconBackground = IconPalette.PickRandomIconPastel(),
-            Summary = BuildSummary(detailRows),
-            MaxAc = maxAc,
-            TBLP = firstLife.Body,
-            PowerBase = ResolvePowerBase(definition),
-            LevelRows = new ObservableCollection<LevelAbilityRowVm>(levelRows),
-            BracketTags = parsedBracketTags.Count > 0 ? parsedBracketTags : bracketTags,
-            ShowBodyAndLoc = lifeByLevel.Count > 0,
-            RaceName = (_draft.Race ?? string.Empty).Trim(),
-            CardBackgroundColor = StandardCardColor
-        };
-
-        return new MultiClassSearchEntry(
-            key: key,
-            card: card,
-            definition: definition,
-            maxLevel: maxLevel,
-            availabilityDisplay: available.Display,
-            costsByLevel: costsByLevel,
-            detailRows: detailRows,
-            targetBrackets: targetBrackets);
+            return await task;
+        }
+        catch (Exception exception)
+        {
+            if (ReferenceEquals(task, entry.DetailRowsTask))
+                entry.DetailRowsTask = null;
+            if (LabyrintheSession.Shared.Version == version)
+                RuntimeLog.Write("MULTICLASS_DETAILS", "Could not load multiclass progression.", exception);
+            return null;
+        }
     }
 
     private static string ResolvePowerBase(MultiClassDefinition definition)
@@ -336,9 +375,6 @@ public sealed class MultiClassWizardVm : INotifyPropertyChanged
             MultiClassAvailabilityOption,
             MultiClassLevelAbility,
             MultiClassSystemEffect>(definition, level);
-
-    private static string BuildSummary(IReadOnlyList<MultiClassLevelRowVm> detailRows)
-        => MultiPathWizardHelpers.BuildSummary(detailRows, row => row.AbilityEffectsText);
 
     private static string BuildAbilityEffectsText(IReadOnlyList<MultiClassLevelAbility> abilities)
         => MultiPathWizardHelpers.BuildAbilityEffectsText(abilities);
@@ -623,6 +659,14 @@ public sealed class MultiClassWizardVm : INotifyPropertyChanged
             AddCanonicalBracketLabels(set, GetClassRecordBrackets(storedKey));
         }
 
+        if (_draft.Path is { IsActive: true } path
+            && (excludedStorageKey == null || !PathAcquisitionService.IsDestination(path, excludedStorageKey)))
+        {
+            // Learning both sets of abilities at sixth does not put the origin back in the multiclass slot.
+            set.Remove(path.FromBracket);
+            AddCanonicalBracketLabel(set, path.ToBracket);
+        }
+
         return set;
     }
 
@@ -904,6 +948,27 @@ public sealed class MultiClassWizardVm : INotifyPropertyChanged
             FilterChips.Add(new MultiClassFilterChipVm(label, label, false));
     }
 
+    private void OpenFilters()
+    {
+        _filterSnapshot.Clear();
+        _filterSnapshot.UnionWith(FilterChips.Where(chip => chip.IsSelected).Select(chip => chip.Key));
+        IsFilterModalOpen = true;
+    }
+
+    private void CancelFilters()
+    {
+        foreach (var chip in FilterChips)
+            chip.IsSelected = _filterSnapshot.Contains(chip.Key);
+        IsFilterModalOpen = false;
+        Refilter();
+    }
+
+    private void ApplyFilters()
+    {
+        IsFilterModalOpen = false;
+        Refilter();
+    }
+
     private void ToggleFilterChip(MultiClassFilterChipVm? chip)
     {
         if (chip == null)
@@ -914,7 +979,8 @@ public sealed class MultiClassWizardVm : INotifyPropertyChanged
             foreach (var option in FilterChips)
                 option.IsSelected = option.IsAll;
 
-            Refilter();
+            if (!IsFilterModalOpen)
+                Refilter();
             return;
         }
 
@@ -926,7 +992,8 @@ public sealed class MultiClassWizardVm : INotifyPropertyChanged
         if (!FilterChips.Any(option => !option.IsAll && option.IsSelected) && allChip != null)
             allChip.IsSelected = true;
 
-        Refilter();
+        if (!IsFilterModalOpen)
+            Refilter();
     }
 
     private void Refilter()
@@ -1019,7 +1086,11 @@ public sealed class MultiClassWizardVm : INotifyPropertyChanged
 
     private async Task OnToggleExpandedAsync(ClassCardVm? card)
     {
-        if (card == null)
+        if (card == null || !_entriesByCardKey.TryGetValue(card.Key, out var selected))
+            return;
+
+        var version = ++_expansionVersion;
+        if (!card.IsExpanded && (await EnsureEntryRowsAsync(selected) == null || version != _expansionVersion))
             return;
 
         foreach (var entry in _allEntries)
@@ -1031,7 +1102,6 @@ public sealed class MultiClassWizardVm : INotifyPropertyChanged
         }
 
         card.IsExpanded = !card.IsExpanded;
-        await Task.CompletedTask;
     }
 
     private async Task OnBackAsync()
@@ -1067,7 +1137,8 @@ public sealed class MultiClassWizardVm : INotifyPropertyChanged
                     return;
             }
 
-            LoadSelectedEntryRows(_selectedEntry);
+            if (!await LoadSelectedEntryRowsAsync(_selectedEntry))
+                return;
             _stepIndex = DetailStep;
             RaiseStepState();
             return;
@@ -1076,17 +1147,22 @@ public sealed class MultiClassWizardVm : INotifyPropertyChanged
         if (_selectedEntry == null)
             return;
 
+        if (!PathAcquisitionService.AllowsOrdinaryLevelChange(_draft, _selectedEntry.StorageKey, _selectedLevels))
+            return;
+
         _draft.MultiClassLevels ??= new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         _draft.MultiClassChoiceSelections ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         if (_selectedLevels <= 0)
         {
             _draft.MultiClassLevels.Remove(_selectedEntry.StorageKey);
             RemoveChoiceSelectionsForClass(_selectedEntry.StorageKey);
+            ElementalStudentSpellResolver.RemoveLockedSelections(_draft);
         }
         else
         {
             _draft.MultiClassLevels[_selectedEntry.StorageKey] = _selectedLevels;
-            if (HasChoiceSetRefsAtOrBelowLevel(_selectedEntry.Definition, _selectedLevels))
+            ElementalStudentSpellResolver.RemoveLockedSelections(_draft);
+            if (HasSpecialisationChoices(_selectedEntry, _selectedLevels))
             {
                 if (OpenSpecialisationRequested != null)
                     await OpenSpecialisationRequested.Invoke(_selectedEntry.StorageKey);
@@ -1099,10 +1175,14 @@ public sealed class MultiClassWizardVm : INotifyPropertyChanged
             await CloseRequested.Invoke();
     }
 
-    private void LoadSelectedEntryRows(MultiClassSearchEntry entry)
+    private async Task<bool> LoadSelectedEntryRowsAsync(MultiClassSearchEntry entry)
     {
+        var rows = await EnsureEntryRowsAsync(entry);
+        if (rows == null || !ReferenceEquals(_selectedEntry, entry))
+            return false;
+
         SelectedLevelRows.Clear();
-        foreach (var row in entry.DetailRows)
+        foreach (var row in rows)
             SelectedLevelRows.Add(row.Clone());
 
         var saved = 0;
@@ -1124,6 +1204,7 @@ public sealed class MultiClassWizardVm : INotifyPropertyChanged
         Raise(nameof(SelectedAvailabilityText));
         Raise(nameof(HasSpecialisationStep));
         Raise(nameof(NextButtonText));
+        return true;
     }
 
     private void RefreshSelectedLevelHighlights()
@@ -1185,6 +1266,10 @@ public sealed class MultiClassWizardVm : INotifyPropertyChanged
             _draft.MultiClassChoiceSelections.Remove(staleKey);
     }
 
+    private static bool HasSpecialisationChoices(MultiClassSearchEntry entry, int selectedLevel)
+        => selectedLevel > 0 && (entry.StorageKey.Equals(ElementalStudentSpellResolver.Source, StringComparison.OrdinalIgnoreCase)
+            || HasChoiceSetRefsAtOrBelowLevel(entry.Definition, selectedLevel));
+
     private static bool HasChoiceSetRefsAtOrBelowLevel(MultiClassDefinition definition, int selectedLevel)
     {
         if (selectedLevel <= 0)
@@ -1236,7 +1321,6 @@ public sealed class MultiClassWizardVm : INotifyPropertyChanged
             int maxLevel,
             string availabilityDisplay,
             IReadOnlyDictionary<int, int> costsByLevel,
-            IReadOnlyList<MultiClassLevelRowVm> detailRows,
             IReadOnlyList<string> targetBrackets)
         {
             Key = key;
@@ -1246,7 +1330,6 @@ public sealed class MultiClassWizardVm : INotifyPropertyChanged
             MaxLevel = maxLevel;
             AvailabilityDisplay = availabilityDisplay;
             CostsByLevel = costsByLevel;
-            DetailRows = detailRows;
             TargetBrackets = targetBrackets;
         }
 
@@ -1257,7 +1340,7 @@ public sealed class MultiClassWizardVm : INotifyPropertyChanged
         public int MaxLevel { get; }
         public string AvailabilityDisplay { get; }
         public IReadOnlyDictionary<int, int> CostsByLevel { get; }
-        public IReadOnlyList<MultiClassLevelRowVm> DetailRows { get; }
+        internal Task<IReadOnlyList<MultiClassLevelRowVm>>? DetailRowsTask { get; set; }
         public IReadOnlyList<string> TargetBrackets { get; }
         public bool RequiresThirdBracketApproval { get; set; }
         public bool RequiresBracketPurityApproval { get; set; }

@@ -34,20 +34,6 @@
       "Count": 1,
       "Family": "armour"
     },
-    "ability.6-2-stamina.1": {
-      "Name": "+6/2 Stamina",
-      "Type": "Life",
-      "Effect": "By means of rigorous exercise and training the warrior may become extremely fit. This fitness has the effect of giving him an extra 6 total body life points, and an extra 2 life points per location, it does not however increase his level for resisting magic or spirits. This skill may only be taken once by a character.",
-      "Source": "Tables",
-      "Family": "life"
-    },
-    "ability.6-2-stamina.2": {
-      "Name": "+6/2 Stamina",
-      "Type": "Life",
-      "Effect": "By means of rigorous exercise and training the warrior may become extremely fit. This fitness has the effect of giving him an extra 6 total body life points, and an extra 2 life points per location, it does not however increase his level for resisting magic or spirits. This skill may only be taken once by a character.",
-      "Source": "Tables",
-      "Family": "life"
-    },
     "ability.cold-rage": {
       "Name": "Cold Rage",
       "Type": "Innate",
@@ -233,7 +219,13 @@
     },
     "ability.utilise-evil-spirit-item": {
       "Name": "Utilise Evil Spirit Item",
-      "Type": "Static"
+      "Type": "Static",
+      "Effect": "May utilise Evil spirit items."
+    },
+    "ability.utilise-good-spirit-item": {
+      "Name": "Utilise Good Spirit Item",
+      "Type": "Static",
+      "Effect": "May utilise Good spirit items."
     },
     "ability.make-poison": {
       "Name": "Make Poison",
@@ -1685,7 +1677,14 @@
       "Name": "Auric Colour (Innate)",
       "Type": "Innate",
       "Count": 8,
-      "Effect": "Todo"
+      "Effect": "This allows the user to recognise the colour of the mental aura of one target within range. In game terms, this means that those of Goodly alignment are seen to have a White aura, those of Neutral a Grey aura, and Evil a Black aura. Targets immune to neuronic informational effects, or all neuronics, or that simply have no mind, such as inanimate objects, have no aura at all. It is possible by training to conceal the colour of one’s aura so that only a clear aura can be seen – this is not the same as having no aura.",
+      "RuleReferences": [
+        {
+          "Catalogue": "Neuronic",
+          "Identifier": "e29b5d02-0f3b-475b-5fb2-723a179f1fcf",
+          "Relationship": "References"
+        }
+      ]
     },
     "ability.detect-lie-atwill": {
       "Name": "Detect Lie (At Will)",
@@ -1726,7 +1725,13 @@
     "ability.neuronic-penetration": {
       "Name": "Neuronic Penetration",
       "Type": "Innate",
-      "Effect": "Todo"
+      "RuleReferences": [
+        {
+          "Catalogue": "Neuronic",
+          "Identifier": "bb6abbf9-16e7-e455-01c7-178f85d49d31",
+          "Relationship": "References"
+        }
+      ]
     },
     "ability.improved-telepathy": {
       "Name": "Improved Telepathy",
@@ -1983,7 +1988,13 @@
       "Name": "Forget",
       "Type": "Innate",
       "Count": 2,
-      "Effect": "Todo"
+      "RuleReferences": [
+        {
+          "Catalogue": "Neuronic",
+          "Identifier": "95ee0589-056c-f8f5-924a-543eee49828a",
+          "Relationship": "References"
+        }
+      ]
     },
     "ability.half-damage-incoming-neuronics": {
       "Name": "Half damage incoming neuronics",
@@ -2200,7 +2211,13 @@
       "Name": "Neuronic Blast",
       "Type": "Innate",
       "Count": 4,
-      "Effect": "Todo"
+      "RuleReferences": [
+        {
+          "Catalogue": "Neuronic",
+          "Identifier": "67be0711-73d1-1fc1-7aa9-e3d31f3ba151",
+          "Relationship": "References"
+        }
+      ]
     },
     "ability.neuronic-flare": {
       "Name": "Neuronic Flare",
@@ -2745,9 +2762,9 @@
       "Source": "multiclass Adept"
     },
     "ability.mc.adept.l5": {
-      "Name": "Now always rounds incoming neuronic damage down to the nearest whole",
+      "Name": "Round Incoming Neuronic Damage Down",
       "Type": "Static",
-      "Effect": "Point below, where applicable",
+      "Effect": "Round incoming neuronic damage down to the nearest whole point after applying reductions.",
       "Source": "multiclass Adept"
     },
     "ability.mc.adept.l6.1": {
@@ -3516,6 +3533,36 @@
       "Type": "Static",
       "Effect": "No longer takes life casting Detect Magic if 10 seconds are spent in preparation first.",
       "Source": "multiclass Elemental Student"
+    },
+    "ability.mc.focal-mage.primary-weapon": {
+      "Name": "Primary Magical Focus (Weapon)",
+      "Type": "Static",
+      "Effect": "A hand-held focus suitable as a safe weapon prop.",
+      "Source": "Evolution — Classes 16.3, printed p. 35"
+    },
+    "ability.mc.focal-mage.primary-held": {
+      "Name": "Primary Magical Focus (Non-weapon)",
+      "Type": "Static",
+      "Effect": "An obviously magical, hand-held prop which cannot be used to block weapon blows.",
+      "Source": "Evolution — Classes 16.3, printed p. 35"
+    },
+    "ability.mc.focal-mage.primary-block": {
+      "Name": "Primary Magical Focus – Block",
+      "Type": "Static",
+      "Effect": "May block blows with the safe primary focus, even if the character cannot ordinarily use weapons.",
+      "Source": "Evolution — Classes 16.3, printed p. 35"
+    },
+    "ability.mc.focal-mage.secondary-block": {
+      "Name": "4-Block – Secondary Magical Focus",
+      "Type": "Static",
+      "Effect": "May block blows with the secondary staff or rod.",
+      "Source": "Evolution — Classes 16.3, printed p. 35"
+    },
+    "ability.mc.focal-mage.secondary-damage": {
+      "Name": "4-Damage – Secondary Magical Focus",
+      "Type": "Static",
+      "Effect": "When both foci are used, mana spells which would cost exactly 1 TBLP casting damage cost no life.",
+      "Source": "Evolution — Classes 16.3, printed p. 35"
     },
     "ability.mc.focal-mage.l1": {
       "Name": "The user gains an additional 3 mana points per level of this multiclass",
@@ -4802,8 +4849,20 @@
     "ability.mc.telekinetic.l3": {
       "Name": "Detonate",
       "Type": "Innate",
-      "Effect": "As tables.",
+      "Effect": "One shared innate use. Detonate costs 9 TBLP at 20 feet or 3 TBLP by touch.",
       "Source": "multiclass Telekinetic",
+      "RuleReferences": [
+        {
+          "Catalogue": "Neuronic",
+          "Identifier": "db1f5ad9-21cc-23bd-5de3-687e097db7cd",
+          "Relationship": "References"
+        },
+        {
+          "Catalogue": "Neuronic",
+          "Identifier": "51f96f66-948d-aaee-1647-a37241144865",
+          "Relationship": "References"
+        }
+      ],
       "Progression": {
         "Amount": 1,
         "PerLevels": 2
@@ -5542,7 +5601,7 @@
     "ability.half-damage-from-incoming-neuronics": {
       "Name": "Half Damage from Incoming Neuronics",
       "Type": "Static",
-      "Effect": "Reference ability used in \"as per\" mappings for neuronic damage reduction.",
+      "Effect": "Halve damage from incoming neuronics after applying neuronic armour class.",
       "Source": "Multi-Class Options (Classes.pdf)"
     },
     "ability.summon-elemental-equivalent": {
@@ -5814,8 +5873,16 @@
     "ability.mc.telekinetic.l5.1": {
       "Name": "Telekinesis Cost Reduction",
       "Type": "Static",
-      "Effect": "TBLP cost for Telekinesis is now 6 TBLP, from 9.",
+      "Effect": "The acquired ordinary Neuronic Telekinesis costs 6 TBLP to cast. Greater Telekinesis is unaffected.",
+      "BattleboardNameOverride": "Ordinary Neuronic Telekinesis – 6 TBLP to cast",
       "Source": "multiclass Telekinetic"
+    },
+    "ability.mc.telekinetic.l6": {
+      "Name": "Telekinetic Attacks",
+      "Type": "Static",
+      "Effect": "Declare a telekinetic use of Neuronic Penetration, Blast or Flare to use physical damage against innate PAC only. Double the base casting damage before Neural Foci and other casting adjustments.",
+      "BattleboardNameOverride": "Telekinetic Penetration, Blast or Flare – physical damage against innate PAC only; double base casting damage before Neural Foci",
+      "Source": "Evolution — Classes 16.3, printed p. 53"
     },
     "ability.mc.telekinetic.l5.2": {
       "Name": "Telekinetic Crush",
@@ -6790,6 +6857,19 @@
       "Effect": "After 30s verbal taunt and while continuing to taunt, takes only 1 point per grade from target blows (Rockskin style) up to 5 minutes.",
       "Count": 1
     },
+    "ability.mr.immortal.true-immortal": {
+      "Name": "True Immortal",
+      "Type": "Immunity",
+      "Effect": "Gains complete Immunity to Physical at all times.",
+      "Source": "Evolution — Races 16.3, printed p. 90",
+      "BattleboardNameOverride": "Immunity to Physical",
+      "SystemEffects": [
+        {
+          "EffectType": "Immunity",
+          "ImmunityName": "Physical"
+        }
+      ]
+    },
     "ability.mr.immortal.l1": {
       "Name": "Scaling Physical Reduction",
       "Type": "Static",
@@ -7336,6 +7416,33 @@
       "Type": "Static",
       "Effect": "Now completely immune to all except spirits."
     },
+    "ability.mr.spiritual-vessel.spiritual-nature": {
+      "Name": "Spiritual Nature",
+      "Type": "Static",
+      "Effect": "Gains ½ effect all magic based mantics (e.g. a mantic disruption).",
+      "Source": "Evolution — Races 16.3, printed p. 95",
+      "BattleboardNameOverride": "Spiritual Nature – half effect from magic-based mantics"
+    },
+    "ability.mr.formless-being": {
+      "Name": "Formless Being",
+      "Type": "Static",
+      "Effect": "Suffers no damage to locations. Effects based on locational life use one-third of total body life. Permanent total body life is capped at 48 and excess becomes Live to Minus.",
+      "Source": "Evolution — Races 16.3, printed pp. 95, 98",
+      "BattleboardNameOverride": "Formless Being – no locational damage; location-based effects use one-third TBLP",
+      "SystemEffects": [
+        {
+          "EffectType": "FormlessBody",
+          "Level": 48
+        }
+      ]
+    },
+    "ability.mr.titan.titans-body": {
+      "Name": "Titan’s Body",
+      "Type": "Static",
+      "Effect": "One-third off weapon blows. With Greater Blade Fury, take half effect from weapon blows. Eye for an Opponent grants a Rockskin-style defence against the chosen opponent.",
+      "Source": "Evolution — Races 16.3, printed p. 96",
+      "BattleboardNameOverride": "Titan’s Body – ⅓ off weapon blows; ½ effect with Greater Blade Fury; Rockskin-style defence with Eye for an Opponent"
+    },
     "ability.mr.titan.l1": {
       "Name": "Immunity to Pain",
       "Type": "Static",
@@ -7706,6 +7813,19 @@
       "Effect": "Gains innate Freeze(t) x1/day as touch-range non-level-based Freeze glyph.",
       "Count": 1
     },
+    "ability.mr.winter-barbarian.human-life-8": {
+      "Name": "Eighth-Level Human Life",
+      "Type": "Static",
+      "Effect": "Base life is as an eighth-level Human of the same base class.",
+      "Source": "Evolution — Races 16.3, printed p. 99",
+      "SystemEffects": [
+        {
+          "EffectType": "BaseLifeFromLifeScaleByCurrentClass",
+          "Race": "Human",
+          "Level": 8
+        }
+      ]
+    },
     "ability.mr.angel-touched.minor.full-fb-immune": {
       "Name": "Angelic Minor: Full Flesh and Blood Immunity",
       "Type": "Static",
@@ -7917,9 +8037,15 @@
       "Effect": "Enhanced Recognise Mana at will, 1 inch range and colour detection."
     },
     "ability.mr.elder-fey.minor.affirm-x1-level": {
-      "Name": "Elder Fey Minor: Affirm x1/Level",
-      "Type": "Static",
-      "Effect": "Affirm x1/level granting +1 MAC and +1 DAC."
+      "Name": "Affirm",
+      "Type": "Innate",
+      "Effect": "Affirm x1/level, grants +1 MAC and +1 DAC, verbal \"I affirm the power of my blood\". Otherwise as Elf Affirm in all ways (15,∞).",
+      "Source": "Races, printed p. 83, Elder Fey",
+      "SystemEffects": [
+        {
+          "EffectType": "ConditionalArmour"
+        }
+      ]
     },
     "ability.mr.elder-fey.minor.any-1st-miracle-innate": {
       "Name": "Elder Fey Minor: Any 1st Miracle Innate",
@@ -7938,13 +8064,15 @@
     },
     "ability.mr.elder-fey.minor.gauge-spirit-at-will": {
       "Name": "Elder Fey Minor: Gauge Spirit At Will",
-      "Type": "Static",
-      "Effect": "Gauge Spirit at will as tables ability."
+      "Type": "AtWill",
+      "Effect": "Gauge Spirit at will as tables ability.",
+      "Source": "Races, printed p. 83, Elder Fey"
     },
     "ability.mr.elder-fey.minor.discern-as-undead-type": {
       "Name": "Elder Fey Minor: Discern as Undead Type",
-      "Type": "Static",
-      "Effect": "Discern as handbook undead type of choice."
+      "Type": "AtWill",
+      "Effect": "Discern as handbook Undead type of choice.",
+      "Source": "Races, printed p. 83, Elder Fey"
     },
     "ability.mr.elder-fey.minor.discern-nature-of-wounds-by-sight": {
       "Name": "Elder Fey Minor: Discern Nature of Wounds by Sight",
@@ -7974,12 +8102,14 @@
     "ability.mr.elder-fey.minor.double-druidic-heal": {
       "Name": "Elder Fey Minor: Double Druidic Heal",
       "Type": "Static",
-      "Effect": "Double effect Druidic Heal with 30s concentration (24/24)."
+      "Effect": "Double effect Druidic Heal evocation only (now cures 24/24) with 30 seconds concentration. In the case of elves taking this talent, they now take normal (12/12) effect from Druidic Heal, and ½ effect from other druidic healing which would otherwise not affect them.",
+      "Source": "Races, printed p. 84, Elder Fey"
     },
     "ability.mr.elder-fey.minor.neutrality-to-plants": {
       "Name": "Elder Fey Minor: Neutrality to Plants",
       "Type": "Static",
-      "Effect": "Neutrality to plants of all forms."
+      "Effect": "Neutrality to Plants of all forms.",
+      "Source": "Races, printed p. 84, Elder Fey"
     },
     "ability.mr.elder-fey.minor.auric-colour-x2-level": {
       "Name": "Elder Fey Minor: Auric Colour x2/Level",
@@ -7995,11 +8125,6 @@
       "Name": "Elder Fey Minor: Neuronic Blast x1/2 Levels",
       "Type": "Static",
       "Effect": "Neuronic Blast x1/2 levels."
-    },
-    "ability.mr.elder-fey.minor.detect-inanimate-x1-2-levels": {
-      "Name": "Elder Fey Minor: Detect Inanimate x1/2 Levels",
-      "Type": "Static",
-      "Effect": "Detect Inanimate x1/2 levels."
     },
     "ability.mr.elder-fey.minor.forget-x1-3-levels": {
       "Name": "Elder Fey Minor: Forget x1/3 Levels",
@@ -8019,7 +8144,8 @@
     "ability.mr.elder-fey.minor.locational-sniff": {
       "Name": "Elder Fey Minor: Locational Sniff",
       "Type": "Static",
-      "Effect": "Locational Sniff."
+      "Effect": "Locational Sniff.",
+      "Source": "Races, printed p. 84, Elder Fey"
     },
     "ability.mr.elder-fey.minor.salmon-leap-x1-level": {
       "Name": "Elder Fey Minor: Salmon Leap x1/Level",
@@ -8028,13 +8154,23 @@
     },
     "ability.mr.elder-fey.minor.plus2-innate-pac": {
       "Name": "Elder Fey Minor: +2 Innate PAC",
-      "Type": "Static",
-      "Effect": "+2 innate PAC."
+      "Type": "Pac",
+      "Effect": "+2 innate PAC.",
+      "Source": "Races, printed p. 84, Elder Fey",
+      "Amount": [
+        2
+      ]
     },
     "ability.mr.elder-fey.minor.plus3-dac-5-minutes-x1-2-levels": {
-      "Name": "Elder Fey Minor: +3 DAC 5 Minutes x1/2 Levels",
-      "Type": "Static",
-      "Effect": "+3 DAC for five minutes x1/2 levels."
+      "Name": "Temporary +3 DAC",
+      "Type": "Innate",
+      "Effect": "+3 DAC for five minutes x1/2 levels (30, 8).",
+      "Source": "Races, printed p. 84, Elder Fey",
+      "SystemEffects": [
+        {
+          "EffectType": "ConditionalArmour"
+        }
+      ]
     },
     "ability.mr.elder-fey.minor.perception-as-ranger": {
       "Name": "Elder Fey Minor: Perception as Ranger",
@@ -8044,7 +8180,8 @@
     "ability.mr.elder-fey.minor.mindblock-at-all-times": {
       "Name": "Elder Fey Minor: Mindblock At All Times",
       "Type": "Static",
-      "Effect": "Mindblock at all times."
+      "Effect": "Mindblock at all times.",
+      "Source": "Races, printed p. 84, Elder Fey"
     },
     "ability.mr.elder-fey.major.any-4th-standard-spell-innate": {
       "Name": "Elder Fey Major: Any 4th Standard Spell Innate",
@@ -8069,7 +8206,8 @@
     "ability.mr.elder-fey.major.1-3-effect-neutral-pure-spiritual": {
       "Name": "Elder Fey Major: 1/3 Effect Neutral Pure Spiritual",
       "Type": "Static",
-      "Effect": "One-third effect neutral purely spiritual damage."
+      "Effect": "1/3 effect neutral purely spiritual damage (not cumulative with having half a spirit).",
+      "Source": "Races, printed p. 84, Elder Fey"
     },
     "ability.mr.elder-fey.major.any-4th-miracle-innate": {
       "Name": "Elder Fey Major: Any 4th Miracle Innate",
@@ -8088,13 +8226,15 @@
     },
     "ability.mr.elder-fey.major.fear-opposite-alignment-at-will": {
       "Name": "Elder Fey Major: Fear Opposite Alignment At Will",
-      "Type": "Static",
-      "Effect": "Fear opposite alignment creatures of 6th resistance and below at will."
+      "Type": "AtWill",
+      "Effect": "Fear creatures of opposite alignment (select Good/Evil if Neutral) of 6th level resistance and below at will.",
+      "Source": "Races, printed p. 84, Elder Fey"
     },
     "ability.mr.elder-fey.major.25-percent-off-mantic-damage": {
       "Name": "Elder Fey Major: 25 Percent Off Mantic Damage",
       "Type": "Static",
-      "Effect": "25% off purely mantic damage at all times."
+      "Effect": "25% off purely 'mantic damage only, at all times.",
+      "Source": "Races, printed p. 84, Elder Fey"
     },
     "ability.mr.elder-fey.major.any-4th-basic-evocation-innate": {
       "Name": "Elder Fey Major: Any 4th Basic Evocation Innate",
@@ -8114,42 +8254,32 @@
     "ability.mr.elder-fey.major.neutrality-to-plants-and-animals": {
       "Name": "Elder Fey Major: Neutrality to Plants and Animals",
       "Type": "Static",
-      "Effect": "Neutrality to plants and animals, including giant varieties."
+      "Effect": "Neutrality to Plants and Animals (including Giant varieties).",
+      "Source": "Races, printed p. 84, Elder Fey"
     },
     "ability.mr.elder-fey.major.6pt-reduction-vs-wooden-weapons": {
       "Name": "Elder Fey Major: 6pt Reduction vs Wooden Weapons",
       "Type": "Static",
-      "Effect": "6-point reduction vs non-supernatural wooden weapons at all times."
-    },
-    "ability.mr.elder-fey.major.neuronic-bolt-x1-3-levels": {
-      "Name": "Elder Fey Major: Neuronic Bolt x1/3 Levels",
-      "Type": "Static",
-      "Effect": "Neuronic Bolt x1/3 levels."
-    },
-    "ability.mr.elder-fey.major.displacement-x1-3-levels": {
-      "Name": "Elder Fey Major: Displacement x1/3 Levels",
-      "Type": "Static",
-      "Effect": "Displacement x1/3 levels."
-    },
-    "ability.mr.elder-fey.major.psychic-crush-x4-day": {
-      "Name": "Elder Fey Major: Psychic Crush x4/Day",
-      "Type": "Static",
-      "Effect": "Psychic Crush x4/day."
+      "Effect": "6pt damage reduction vs. non-supernatural wooden weapons at all times.",
+      "Source": "Races, printed p. 84, Elder Fey"
     },
     "ability.mr.elder-fey.major.neuro-sight-x1-2-levels": {
-      "Name": "Elder Fey Major: Neuro Sight x1/2 Levels",
-      "Type": "Static",
-      "Effect": "Neuro Sight x1/2 levels."
+      "Name": "Neuro Sight",
+      "Type": "Innate",
+      "Effect": "Neuro Sight x1/2 levels (40, 3).",
+      "Source": "Races, printed p. 84, Elder Fey"
     },
     "ability.mr.elder-fey.major.psionic-probe-x1-2-levels": {
-      "Name": "Elder Fey Major: Psionic Probe x1/2 Levels",
-      "Type": "Static",
-      "Effect": "Psionic Probe x1/2 levels."
+      "Name": "Psionic Probe",
+      "Type": "Innate",
+      "Effect": "Psionic Probe x1/2 levels (50, 4).",
+      "Source": "Races, printed p. 84, Elder Fey"
     },
     "ability.mr.elder-fey.major.50-percent-rage-x1-day": {
-      "Name": "Elder Fey Major: 50 Percent Rage x1/Day",
-      "Type": "Static",
-      "Effect": "50% Rage x1/day (or 25% rage x1/day variant)."
+      "Name": "50% Rage",
+      "Type": "Innate",
+      "Effect": "50% Rage x1/day (100, 2).",
+      "Source": "Races, printed p. 85, Elder Fey"
     },
     "ability.mr.elder-fey.major.assisted-climb-at-will": {
       "Name": "Elder Fey Major: Assisted Climb At Will",
@@ -8159,17 +8289,23 @@
     "ability.mr.elder-fey.major.3pt-reduction-vs-pure-magic-spirit-weapons": {
       "Name": "Elder Fey Major: 3pt Reduction vs Pure Magic/Spirit Weapons",
       "Type": "Static",
-      "Effect": "3-point reduction vs purely magical or spiritual weapons at all times."
+      "Effect": "3pt damage reduction vs. purely magical or spiritual weapons at all times.",
+      "Source": "Races, printed p. 85, Elder Fey"
     },
     "ability.mr.elder-fey.major.enhanced-mind-block": {
       "Name": "Elder Fey Major: Enhanced Mind Block",
       "Type": "Static",
-      "Effect": "Enhanced Mind Block."
+      "Effect": "Enhanced Mind Block.",
+      "Source": "Races, printed p. 85, Elder Fey"
     },
     "ability.mr.elder-fey.major.plus5-innate-pac": {
       "Name": "Elder Fey Major: +5 Innate PAC",
-      "Type": "Static",
-      "Effect": "+5 innate PAC."
+      "Type": "Pac",
+      "Effect": "+5 innate PAC.",
+      "Source": "Races, printed p. 85, Elder Fey",
+      "Amount": [
+        5
+      ]
     },
     "ability.mr.primal-soul.primal-bound.minor.plus1-dac": {
       "Name": "Primal Bound Minor: +1 DAC",
@@ -13592,24 +13728,145 @@
       "Effect": "Pool now regenerates at 1 per 5 minutes",
       "Source": "Collated Almanac, printed p. 81, New Neuronic Abilities (published)",
       "Family": "neuronic-recovery"
+    },
+    "ability.mr.elder-fey.major.physical-rage-25-percent": {
+      "Name": "25% Rage",
+      "Type": "Innate",
+      "Effect": "25% rage x1/day (50, 2).",
+      "Source": "Races, printed p. 85, Elder Fey"
+    },
+    "ability.6-2-stamina": {
+      "Name": "+6/2 Stamina",
+      "Type": "Life",
+      "Effect": "By means of rigorous exercise and training the warrior may become extremely fit. This fitness has the effect of giving him an extra 6 total body life points, and an extra 2 life points per location, it does not however increase his level for resisting magic or spirits. This skill may only be taken once by a character.",
+      "Source": "Tables",
+      "Family": "life"
+    },
+    "ability.detect-inanimate": {
+      "Name": "Detect Inanimate",
+      "Type": "Innate",
+      "RuleReferences": [
+        {
+          "Catalogue": "Neuronic",
+          "Identifier": "429dd3e4-b148-7473-f3b6-48ecc8cc034b",
+          "Relationship": "References"
+        }
+      ],
+      "Family": "neuronic-innate"
+    },
+    "ability.neuronic-bolt": {
+      "Name": "Neuronic Bolt",
+      "Type": "Innate",
+      "RuleReferences": [
+        {
+          "Catalogue": "Neuronic",
+          "Identifier": "b16d107b-65fe-93f4-aa3e-c3f7f9c17b35",
+          "Relationship": "References"
+        }
+      ],
+      "Family": "neuronic-innate"
+    },
+    "ability.displacement": {
+      "Name": "Displacement",
+      "Type": "Innate",
+      "RuleReferences": [
+        {
+          "Catalogue": "Neuronic",
+          "Identifier": "864dba43-56d8-412f-a1bd-f0f411e68f6b",
+          "Relationship": "References"
+        }
+      ],
+      "Family": "neuronic-innate"
+    },
+    "ability.psychic-crush": {
+      "Name": "Psychic Crush",
+      "Type": "Innate",
+      "RuleReferences": [
+        {
+          "Catalogue": "Neuronic",
+          "Identifier": "86c72a88-73e5-24ee-ec78-03a0ea33ecdc",
+          "Relationship": "References"
+        }
+      ],
+      "Family": "neuronic-innate"
+    },
+    "ability.neuronic-dart": {
+      "Name": "Neuronic Dart",
+      "Type": "Innate",
+      "Family": "neuronic-innate",
+      "RuleReferences": [
+        {
+          "Catalogue": "Neuronic",
+          "Identifier": "4632c933-e1ae-a3c4-f9ad-48c92b28acea",
+          "Relationship": "References"
+        }
+      ]
+    },
+    "ability.neuronic-telekinesis": {
+      "Name": "Telekinesis",
+      "Type": "Innate",
+      "Family": "neuronic-innate",
+      "RuleReferences": [
+        {
+          "Catalogue": "Neuronic",
+          "Identifier": "9ebe6946-e228-ce48-e1d8-c38b5020a7a5",
+          "Relationship": "References"
+        }
+      ]
+    },
+    "ability.greater-telekinesis": {
+      "Name": "Greater Telekinesis",
+      "Type": "Innate",
+      "Family": "neuronic-innate",
+      "RuleReferences": [
+        {
+          "Catalogue": "Neuronic",
+          "Identifier": "206375ed-5fd8-95fe-3ed1-3e1e8f434272",
+          "Relationship": "References"
+        }
+      ]
+    },
+    "ability.telekinetic-flash": {
+      "Name": "Telekinetic Flash",
+      "Type": "Innate",
+      "Family": "neuronic-innate",
+      "RuleReferences": [
+        {
+          "Catalogue": "Neuronic",
+          "Identifier": "88d92a18-da63-349f-0767-034d5a016113",
+          "Relationship": "References"
+        }
+      ]
+    },
+    "ability.telekinetic-crush": {
+      "Name": "Telekinetic Crush",
+      "Type": "Innate",
+      "Family": "neuronic-innate",
+      "RuleReferences": [
+        {
+          "Catalogue": "Neuronic",
+          "Identifier": "1bc730e1-0026-43ae-4dc4-62a5f3e8e05f",
+          "Relationship": "References"
+        }
+      ]
     }
   },
   "aliases": {
     "-2 DAC in sunlight": "ability.2-dac-in-sunlight",
     "+1 caster level (dominion)": "ability.1-caster-level-dominion",
     "+1 Casting level chosen colour": "ability.1-casting-level-chosen-colour",
-    "+6/2 Stamina": "ability.6-2-stamina.1",
+    "+6/2 Stamina": "ability.6-2-stamina",
     "1 DAC": "ability.1-dac",
     "1 PAC": "ability.1-pac",
     "1st Enhanced Reflexes": "ability.1st-enhanced-reflexes",
     "1st Extra Level of Life": "ability.1st-extra-level-of-life",
-    "1st Stamina": "ability.6-2-stamina.1",
+    "1st Stamina": "ability.6-2-stamina",
     "1st Weapon Mastery": "ability.1st-weapon-mastery",
     "1st Weapon Mastery (H)": "ability.1st-weapon-mastery-h",
     "1st Weapon Mastery (O)": "ability.1st-weapon-mastery-o",
     "2 PAC": "ability.2-pac",
     "2nd Extra Level of Life": "ability.2nd-extra-level-of-life",
-    "2nd Stamina": "ability.6-2-stamina.2",
+    "2nd Stamina": "ability.6-2-stamina",
     "2nd Weapon Mastery": "ability.2nd-weapon-mastery",
     "3 PAC": "ability.3-pac",
     "3rd Weapon Mastery (Bows)": "ability.3rd-weapon-mastery-bows",
@@ -14679,7 +14936,7 @@
     "Immunity to Informational Miracles": "ability.merged.immunity-to-informational-miracles",
     "Immunity to Strongholds": "ability.merged.immunity-to-strongholds",
     "Immunity to Voice of Retribution": "ability.merged.immunity-to-voice-of-retribution",
-    "Immunity to Incarna Mortis miracle": "ability.merged.immunity-to-incarna-mortis-miracle",
+    "Immunity to Incarna Mortis miracle": "ability.merged.immunity-to-incarna-mortis",
     "Immunity to Diminish Spirit miracle": "ability.merged.immunity-to-diminish-spirit-miracle",
     "Immunity to Petrification": "ability.merged.immunity-to-petrification",
     "Immunity to Informational Spells": "ability.merged.immunity-to-informational-spells",
@@ -14695,6 +14952,12 @@
     "Immunity to Bruising Using SAC": "ability.merged.immunity-to-bruising-using-sac",
     "Immunity to all Informational Spiritual Effects": "ability.merged.immunity-to-all-informational-spiritual-effects",
     "Immunity to Non-Handbook Curses": "ability.merged.immunity-to-non-handbook-curses",
-    "Immunity to Non-Standard Undead Touch Effects": "ability.merged.immunity-to-non-standard-undead-touch-effects"
+    "Immunity to Non-Standard Undead Touch Effects": "ability.merged.immunity-to-non-standard-undead-touch-effects",
+    "ability.6-2-stamina.1": "ability.6-2-stamina",
+    "ability.6-2-stamina.2": "ability.6-2-stamina",
+    "ability.mr.elder-fey.minor.detect-inanimate-x1-2-levels": "ability.detect-inanimate",
+    "ability.mr.elder-fey.major.neuronic-bolt-x1-3-levels": "ability.neuronic-bolt",
+    "ability.mr.elder-fey.major.displacement-x1-3-levels": "ability.displacement",
+    "ability.mr.elder-fey.major.psychic-crush-x4-day": "ability.psychic-crush"
   }
 }

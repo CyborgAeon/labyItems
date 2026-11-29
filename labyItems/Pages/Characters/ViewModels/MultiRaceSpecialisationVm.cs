@@ -2,8 +2,9 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
-using labyItems.Models;
 using labyItems.Models.Characters;
+using labyItems.Models.Rules;
+using labyItems.Helpers;
 using labyItems.Services;
 using labyItems.Services.Specialisations;
 using Microsoft.Maui.ApplicationModel;
@@ -13,10 +14,14 @@ namespace labyItems.Pages.Characters.ViewModels;
 public sealed class MultiRaceSpecialisationVm : INotifyPropertyChanged
 {
     private readonly CharacterDraft _draft;
-    private readonly Dictionary<string, SpecialisationChoiceSet> _choiceSetsByRef = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, AbilityDefinition> _abilityRefs = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, MultiRaceDefinition> _multiRaceDefinitions = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Func<string, IReadOnlyList<DynamicPowerOption>, Task<DynamicPowerOption?>>? _choosePower;
+    private readonly Func<string, Task>? _showMessage;
+    private IReadOnlyDictionary<string, SpecialisationChoiceSet> _choiceSetsByRef = new Dictionary<string, SpecialisationChoiceSet>();
+    private IReadOnlyDictionary<string, AbilityDefinition> _abilityRefs = new Dictionary<string, AbilityDefinition>();
+    private IReadOnlyDictionary<string, MultiRaceDefinition> _multiRaceDefinitions = new Dictionary<string, MultiRaceDefinition>();
+    private ElderFeyTalentEligibility? _talentEligibility;
     private bool _isRebuilding;
+    private bool _choosingPower;
 
     private string _selectedRaceName = string.Empty;
     private string _selectedLevelsText = string.Empty;
@@ -44,56 +49,52 @@ public sealed class MultiRaceSpecialisationVm : INotifyPropertyChanged
     public bool HasGroups => Groups.Count > 0;
     public bool HasNoGroups => !HasGroups;
 
-    public MultiRaceSpecialisationVm(CharacterDraft draft)
+    public MultiRaceSpecialisationVm(
+        CharacterDraft draft,
+        Func<string, IReadOnlyList<DynamicPowerOption>, Task<DynamicPowerOption?>>? choosePower = null,
+        Func<string, Task>? showMessage = null)
     {
         _draft = draft ?? throw new ArgumentNullException(nameof(draft));
         _draft.MultiRaceChoiceSelections ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        _draft.MultiRaceSelectedPowers ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        _choosePower = choosePower;
+        _showMessage = showMessage;
         BackCommand = new Command(() => _ = OnBackAsync());
         SaveCommand = new Command(() => _ = OnSaveAsync());
     }
 
     public async Task LoadAsync()
     {
+        var session = LabyrintheSession.Shared;
+        var version = session.Version;
         var index = await SpecialisationDefinitionRepository.GetIndexAsync();
-        _choiceSetsByRef.Clear();
-        _abilityRefs.Clear();
-        foreach (var pair in index.AbilityReferences)
-            _abilityRefs[pair.Key] = pair.Value;
-
-        foreach (var pair in index.ChoiceSetTemplates)
-        {
-            var key = (pair.Key ?? string.Empty).Trim();
-            if (key.Length == 0)
-                continue;
-
-            var set = pair.Value;
-            var id = (set.Id ?? string.Empty).Trim();
-            if (id.Length > 0)
-                _choiceSetsByRef[id] = set;
-            _choiceSetsByRef[key] = set;
-        }
-
         var catalog = await MultiRaceService.GetCatalogAsync();
-        _multiRaceDefinitions.Clear();
-        foreach (var pair in catalog.MultiRaces)
+        session.RequireVersion(version);
+        _choiceSetsByRef = index.ChoiceSetTemplates;
+        _abilityRefs = index.AbilityReferences;
+        _multiRaceDefinitions = catalog.MultiRaces;
+
+        if (TryResolveMultiRaceDefinition(_draft.MultiRaceKey, out _, out var definition)
+            && MultiRaceChoiceProgression.Resolve(definition, _draft.MultiRaceLevel,
+                    _draft.MultiRaceChoiceSelections, _choiceSetsByRef)
+                .Any(item => _choiceSetsByRef.TryGetValue(item.ChoiceSetRef, out var set) && ElderFeyTalentEligibility.AppliesTo(set)))
         {
-            var key = (pair.Key ?? string.Empty).Trim();
-            if (key.Length > 0)
-                _multiRaceDefinitions[key] = pair.Value;
+            _talentEligibility = await ElderFeyTalentEligibility.ResolveAsync(_draft);
+            session.RequireVersion(version);
         }
 
         RebuildGroups();
-    }
-
-    public IReadOnlyList<MultiClassAbilityLinkVm> GetAbilityDetailsForRow(ChoiceSetAbilityRowVm? row)
-    {
-        if (row == null || !row.IsValid)
-            return Array.Empty<MultiClassAbilityLinkVm>();
-
-        return new[]
+        foreach (var power in Groups.SelectMany(group => group.PowerChoices))
         {
-            new MultiClassAbilityLinkVm(row.DisplayName, row.LookupKey)
-        };
+            if (power.SavedPowerId is not { } saved)
+                continue;
+            var selected = await DynamicPowerChoiceResolver.ResolveSelectedAsync(power.Selection, saved, _draft);
+            session.RequireVersion(version);
+            if (selected != null)
+                power.SetSelectedPower(selected);
+            else
+                power.MarkUnavailable();
+        }
     }
 
     private void RebuildGroups()
@@ -135,7 +136,16 @@ public sealed class MultiRaceSpecialisationVm : INotifyPropertyChanged
             SelectedLevelsText = $"{selectedLevel}/{maxLevel}";
 
             _draft.MultiRaceChoiceSelections ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            var unlocked = ResolveUnlockedChoiceSets(definition, selectedLevel, _draft.MultiRaceChoiceSelections);
+            var unlocked = MultiRaceChoiceProgression.Resolve(definition, selectedLevel,
+                _draft.MultiRaceChoiceSelections, _choiceSetsByRef);
+
+            var originalMinorCategory = unlocked
+                .Select(item => _choiceSetsByRef.GetValueOrDefault(item.ChoiceSetRef))
+                .FirstOrDefault(set => set?.Metadata.GetValueOrDefault("TalentSlot") == "minor") is { } minor
+                && _draft.MultiRaceChoiceSelections.TryGetValue(minor.Id, out var minorKey)
+                ? minor.Options.FirstOrDefault(option => string.Equals(option.Key, minorKey, StringComparison.OrdinalIgnoreCase))
+                    ?.Metadata.GetValueOrDefault("Category")
+                : null;
 
             foreach (var item in unlocked)
             {
@@ -149,21 +159,28 @@ public sealed class MultiRaceSpecialisationVm : INotifyPropertyChanged
                 var group = new ChoiceSetGroupVm(
                     storageKey: item.ChoiceSetRef,
                     choiceSetRef: item.ChoiceSetRef,
-                    unlockLevel: item.UnlockLevel,
+                    unlockLevel: item.Level,
                     title: setTitle,
                     choiceSet: choiceSet,
                     abilityRefs: _abilityRefs,
                     savedSelection: saved,
-                    onSelectionChanged: OnGroupSelectionChanged);
+                    onSelectionChanged: OnGroupSelectionChanged,
+                    createPowerChoice: (option, grant) =>
+                        CreatePowerChoice(resolvedKey, item.ChoiceSetRef, option, grant, item.Level, selectedLevel),
+                    isAvailable: ElderFeyTalentEligibility.AppliesTo(choiceSet) && _talentEligibility is { } eligibility
+                        ? option => eligibility.Allows(option)
+                            && (choiceSet.Metadata.GetValueOrDefault("TalentSlot") != "major"
+                                || !string.Equals(option.Metadata.GetValueOrDefault("Category"), originalMinorCategory,
+                                    StringComparison.OrdinalIgnoreCase))
+                        : item.ChoiceSetRef == GolemConstructEligibility.ChoiceSet
+                            ? option => GolemConstructEligibility.AllowsChoice(_draft, option.Key)
+                            : null,
+                    getGrantId: (option, grant) =>
+                        MultiRaceAcquisitionKey.ForGrant(resolvedKey, item.ChoiceSetRef, option.Key, grant),
+                    achievedLevel: selectedLevel);
 
                 Groups.Add(group);
             }
-
-            var stale = _draft.MultiRaceChoiceSelections.Keys
-                .Where(key => !unlocked.Any(item => item.ChoiceSetRef.Equals(key, StringComparison.OrdinalIgnoreCase)))
-                .ToList();
-            foreach (var key in stale)
-                _draft.MultiRaceChoiceSelections.Remove(key);
 
             Raise(nameof(HasGroups));
             Raise(nameof(HasNoGroups));
@@ -185,13 +202,23 @@ public sealed class MultiRaceSpecialisationVm : INotifyPropertyChanged
         else
             _draft.MultiRaceChoiceSelections[group.ChoiceSetRef] = group.SelectedOptionKey;
 
-        if (RequiresGroupRebuild())
+        if (TryResolveMultiRaceDefinition(_draft.MultiRaceKey, out _, out var definition))
         {
-            MainThread.BeginInvokeOnMainThread(RebuildGroups);
-            return;
+            foreach (var entry in definition.Levels.Values.SelectMany(entries => entries))
+            {
+                if (!string.Equals(entry.RequiredChoiceSetRef, group.ChoiceSetRef, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(entry.RequiredOptionKey, group.SelectedOptionKey, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                foreach (var dependent in entry.ChoiceSetRefs ?? [])
+                    _draft.MultiRaceChoiceSelections.Remove(dependent);
+            }
         }
 
-        group.RefreshAbilityRows(_abilityRefs);
+        if (RequiresGroupRebuild()
+            || _choiceSetsByRef.GetValueOrDefault(group.ChoiceSetRef)?.Metadata.GetValueOrDefault("TalentSlot") == "minor"
+                && Groups.Any(item => _choiceSetsByRef.GetValueOrDefault(item.ChoiceSetRef)?
+                    .Metadata.GetValueOrDefault("TalentSlot") == "major"))
+            _ = MainThread.InvokeOnMainThreadAsync(RebuildGroups);
     }
 
     private bool RequiresGroupRebuild()
@@ -209,7 +236,7 @@ public sealed class MultiRaceSpecialisationVm : INotifyPropertyChanged
             return false;
 
         var selections = _draft.MultiRaceChoiceSelections ?? EmptySelections;
-        var unlockedKeys = ResolveUnlockedChoiceSets(definition, selectedLevel, selections)
+        var unlockedKeys = MultiRaceChoiceProgression.Resolve(definition, selectedLevel, selections, _choiceSetsByRef)
             .Select(item => item.ChoiceSetRef)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
         var currentKeys = Groups
@@ -219,82 +246,56 @@ public sealed class MultiRaceSpecialisationVm : INotifyPropertyChanged
         return !unlockedKeys.SetEquals(currentKeys);
     }
 
-    private List<UnlockedChoiceSet> ResolveUnlockedChoiceSets(
-        MultiRaceDefinition definition,
-        int selectedLevel,
-        IReadOnlyDictionary<string, string> savedSelections)
+    private ChoiceSetPowerChoiceVm? CreatePowerChoice(
+        string source, string choiceSetRef, ChoiceOption option, AbilityGrant grant, int unlockLevel, int selectedLevel)
     {
-        var grantedAbilityRefs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var unlockedRefs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var unlocked = new List<UnlockedChoiceSet>();
+        if (grant.DynamicSelection is not { } selection)
+            return null;
 
-        for (var level = 1; level <= selectedLevel; level++)
+        var key = MultiRaceAcquisitionKey.ForGrant(source, choiceSetRef, option.Key, grant);
+        return new ChoiceSetPowerChoiceVm(key, option.Label, selection,
+            _draft.MultiRaceSelectedPowers.GetValueOrDefault(key), grant,
+            grant.Level ?? unlockLevel, selectedLevel, ChoosePowerAsync);
+    }
+
+    private async Task ChoosePowerAsync(ChoiceSetPowerChoiceVm row)
+    {
+        if (_choosePower == null || _choosingPower)
+            return;
+
+        var session = LabyrintheSession.Shared;
+        var version = session.Version;
+        _choosingPower = true;
+        try
         {
-            if (!definition.Levels.TryGetValue(level.ToString(), out var abilities) || abilities == null)
-                continue;
-
-            foreach (var ability in abilities)
+            var options = await DynamicPowerChoiceResolver.GetOptionsAsync(row.Selection, _draft);
+            session.RequireVersion(version);
+            if (options.Count == 0)
             {
-                if (ability == null)
-                    continue;
-
-                if (!ArePreReqsSatisfied(ability.PreReqs, grantedAbilityRefs))
-                    continue;
-
-                var abilityRef = (ability.AbilityRef ?? string.Empty).Trim();
-                if (abilityRef.Length > 0)
-                    grantedAbilityRefs.Add(abilityRef);
-
-                foreach (var choiceSetRefRaw in ability.ChoiceSetRefs ?? new List<string>())
-                {
-                    var choiceSetRef = (choiceSetRefRaw ?? string.Empty).Trim();
-                    if (choiceSetRef.Length == 0)
-                        continue;
-
-                    if (unlockedRefs.Add(choiceSetRef))
-                        unlocked.Add(new UnlockedChoiceSet(choiceSetRef, level));
-
-                    if (!savedSelections.TryGetValue(choiceSetRef, out var savedSelection))
-                        continue;
-
-                    if (!_choiceSetsByRef.TryGetValue(choiceSetRef, out var choiceSet))
-                        continue;
-
-                    var selectedOption = choiceSet.Options.FirstOrDefault(option =>
-                        option.Key.Equals(savedSelection, StringComparison.OrdinalIgnoreCase)
-                        || option.Label.Equals(savedSelection, StringComparison.OrdinalIgnoreCase));
-                    if (selectedOption == null)
-                        continue;
-
-                    foreach (var grantRef in ResolveGrantAbilityRefs(selectedOption))
-                        grantedAbilityRefs.Add(grantRef);
-                }
+                if (_showMessage != null)
+                    await _showMessage("There are no available powers for this talent.");
+                return;
             }
+            var selected = await _choosePower(row.Label, options);
+            session.RequireVersion(version);
+            if (selected == null || !Groups.Any(group => group.PowerChoices.Contains(row))
+                || !options.Any(option => string.Equals(option.Id, selected.Id, StringComparison.OrdinalIgnoreCase)))
+                return;
+            _draft.MultiRaceSelectedPowers[row.SelectionKey] = selected.Id;
+            row.SetSelectedPower(selected);
         }
-
-        return unlocked;
-    }
-
-    private static bool ArePreReqsSatisfied(IEnumerable<string>? preReqs, IReadOnlySet<string> grantedAbilityRefs)
-    {
-        var list = preReqs?
-            .Where(item => !string.IsNullOrWhiteSpace(item))
-            .Select(item => item.Trim())
-            .ToList();
-        if (list == null || list.Count == 0)
-            return true;
-
-        return list.All(grantedAbilityRefs.Contains);
-    }
-
-    private static IEnumerable<string> ResolveGrantAbilityRefs(ChoiceOption option)
-    {
-        foreach (var grant in option?.Grants ?? Array.Empty<AbilityGrant>())
+        catch (InvalidOperationException) when (session.Version != version)
         {
-            var ability = grant?.Ability;
-            var key = (ability?.Key ?? string.Empty).Trim();
-            if (key.Length > 0)
-                yield return key;
+        }
+        catch (Exception exception)
+        {
+            RuntimeLog.Write("MULTI_RACE_POWER_CHOICE", "Could not load powers for the selected talent.", exception);
+            if (_showMessage != null && session.Version == version)
+                await _showMessage("The available powers could not be loaded.");
+        }
+        finally
+        {
+            _choosingPower = false;
         }
     }
 
@@ -307,9 +308,10 @@ public sealed class MultiRaceSpecialisationVm : INotifyPropertyChanged
         if (trimmed.Length == 0)
             return false;
 
-        if (_multiRaceDefinitions.TryGetValue(trimmed, out definition))
+        if (_multiRaceDefinitions.TryGetValue(trimmed, out var direct))
         {
             resolvedKey = trimmed;
+            definition = direct;
             return true;
         }
 
@@ -362,6 +364,12 @@ public sealed class MultiRaceSpecialisationVm : INotifyPropertyChanged
 
     private async Task OnSaveAsync()
     {
+        if (Groups.SelectMany(group => group.PowerChoices).Any(row => row.SavedPowerId == null))
+        {
+            if (_showMessage != null)
+                await _showMessage("Choose a power for each selected talent before saving.");
+            return;
+        }
         if (CloseRequested != null)
             await CloseRequested.Invoke();
     }
@@ -382,5 +390,4 @@ public sealed class MultiRaceSpecialisationVm : INotifyPropertyChanged
     private static readonly IReadOnlyDictionary<string, string> EmptySelections =
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-    private sealed record UnlockedChoiceSet(string ChoiceSetRef, int UnlockLevel);
 }

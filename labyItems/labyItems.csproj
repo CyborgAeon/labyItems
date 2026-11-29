@@ -9,12 +9,20 @@
 		<PackageReference Include="System.Drawing.Common" />
 	</ItemGroup>
 
+<PropertyGroup Condition="'$(TargetFramework)' == 'net10.0-maccatalyst'
+                       And '$(Configuration)' == 'Debug'">
+    <EnableCodeSigning>true</EnableCodeSigning>
+    <CodesignKey>Apple Development: bradley barfoot (C7S2NABJRH)</CodesignKey>
+    <CodesignProvision>LabyItems Mac Catalyst Development</CodesignProvision>
+    <CodesignEntitlements>Platforms/MacCatalyst/Entitlements.plist</CodesignEntitlements>
+</PropertyGroup>
+
 	<PropertyGroup>
 		<WarningLevel>0</WarningLevel>
-		<!-- Default macOS local dev to Android to avoid requiring iOS workload for dotnet watch/build.
-		     Set -p:UseIosWorkload=true when you explicitly want iOS enabled; we include both TFMs to keep restore assets valid when switching between iOS and Android commands. -->
-		<TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('osx')) and '$(UseIosWorkload)' == 'true'">net10.0-android;net10.0-ios</TargetFrameworks>
-		<TargetFramework Condition="$([MSBuild]::IsOSPlatform('osx')) and '$(UseIosWorkload)' != 'true'">net10.0-android</TargetFramework>
+		<!-- Set UseIosWorkload=true to enable iOS or UseMacCatalystWorkload=false for Android-only development. -->
+		<TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('osx'))">net10.0-android</TargetFrameworks>
+		<TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('osx')) and '$(UseIosWorkload)' == 'true'">$(TargetFrameworks);net10.0-ios</TargetFrameworks>
+		<TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('osx')) and '$(UseMacCatalystWorkload)' != 'false'">$(TargetFrameworks);net10.0-maccatalyst</TargetFrameworks>
 		<TargetFramework Condition="!$([MSBuild]::IsOSPlatform('osx')) and !$([MSBuild]::IsOSPlatform('windows'))">net10.0-android</TargetFramework>
 		<TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))">net10.0-android;net10.0-windows10.0.19041.0</TargetFrameworks>
 		<OutputType>Exe</OutputType>
@@ -35,7 +43,7 @@
 		<ApplicationDisplayVersion>1.26</ApplicationDisplayVersion>
 		<ApplicationVersion>1</ApplicationVersion>
 		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">14.0</SupportedOSPlatformVersion>
-		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'">13.1</SupportedOSPlatformVersion>
+		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'">17.0</SupportedOSPlatformVersion>
 		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">24.0</SupportedOSPlatformVersion>
 		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</SupportedOSPlatformVersion>
 		<TargetPlatformMinVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</TargetPlatformMinVersion>
@@ -46,6 +54,11 @@
 		<!-- Runtime XAML inflation in Debug requires embedded XAML resources to remain in the assembly. -->
 		<MauiKeepXamlResources>true</MauiKeepXamlResources>
 	</PropertyGroup>
+
+	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) != 'maccatalyst'">
+		<MauiXaml Remove="Resources/Styles/MacCatalystStyles.xaml" />
+		<Compile Remove="Resources/Styles/MacCatalystStyles.xaml.cs" />
+	</ItemGroup>
 
 	<PropertyGroup>
 		<!-- Opt-in flag to make iOS simulator runs behave closer to device constraints while still launching. -->
@@ -92,6 +105,10 @@
 		<PackageReference Include="Microsoft.Data.Sqlite" />
 		<PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" />
 
+	</ItemGroup>
+
+	<ItemGroup Condition="'$(MauiDevFlowEnabled)' == 'true' and '$(Configuration)' == 'Debug' and $(TargetFramework.StartsWith('net10.0'))">
+		<PackageReference Include="Microsoft.Maui.DevFlow.Agent" />
 	</ItemGroup>
 
 	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) != 'ios'">

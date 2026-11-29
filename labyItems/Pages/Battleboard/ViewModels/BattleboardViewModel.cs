@@ -39,6 +39,7 @@ public sealed class BattleboardViewModel : ObservableObject
     private bool _hasFatalOvercast;
     private bool _deathAlertShown;
     private int _maxAc;
+    private int _nac;
 
     public BattleboardViewModel(CharacterDraft draft)
     {
@@ -122,7 +123,7 @@ public sealed class BattleboardViewModel : ObservableObject
             .OrderBy(s => s, StringComparer.OrdinalIgnoreCase)
             .ToList();
         AtWillAbilities = atWill;
-        HasAtWillAbilities = AtWillAbilities.Count > 0;
+
 
         Tblp = Math.Max(0, lifeTotals.TotalTblp);
         Loc = Math.Max(0, lifeTotals.TotalLoc);
@@ -132,6 +133,7 @@ public sealed class BattleboardViewModel : ObservableObject
         Sac = Math.Max(0, (_draft.SAC ?? 0) + itemArmour.ItemSac);
         Mac = Math.Max(0, (_draft.MAC ?? 0) + itemArmour.ItemMac);
         _maxAc = Math.Max(0, _draft.MaxAC);
+        _nac = ArmourBonusResolver.ResolveMaxPerSourceTotals(_draft.Abilities).Nac;
 
         TotalLife = new TotalLifeVm(Tblp);
         Head = new LifeLocationVm("Head", "Head", Loc, Pac, Dac, MaxAc);
@@ -261,18 +263,25 @@ public sealed class BattleboardViewModel : ObservableObject
     public ObservableCollection<ResolvedAbilityUsage> IntervalAbilities { get; } = new();
     public bool HasIntervalAbilities => IntervalAbilities.Count > 0;
 
-    public List<string> AtWillAbilities { get; }
-    public bool HasAtWillAbilities { get; }
+    public IReadOnlyList<AbilityDraft> PassiveMultiraceAbilities { get; private set; } = [];
+    public bool HasPassiveMultiraceAbilities => PassiveMultiraceAbilities.Count > 0;
 
-    public int Tblp { get; }
-    public int Loc { get; }
+    public List<string> AtWillAbilities { get; }
+    public bool HasAtWillAbilities => AtWillAbilities.Count > 0;
+
+    public int Tblp { get; private set; }
+    public int Loc { get; private set; }
 
     public int InnatePac { get; }
     public int Pac { get; }
     public int Dac { get; }
     public int Sac { get; }
     public int Mac { get; }
-    public int Nac => 0;
+    public int Nac
+    {
+        get => _nac;
+        private set => SetProperty(ref _nac, value);
+    }
     public int MaxAc
     {
         get => _maxAc;
@@ -350,6 +359,10 @@ public sealed class BattleboardViewModel : ObservableObject
             : 1;
     }
 
+    internal bool HalfNeuronicDamage { get; private set; }
+    internal bool RoundNeuronicDamageDown { get; private set; }
+    internal bool HasFormlessBody { get; private set; }
+
     public bool HasInfiniteResistance(string resistanceType)
     {
         var key = BattleboardAdvancementEffectResolver.NormalizeResistanceType(resistanceType);
@@ -398,7 +411,7 @@ public sealed class BattleboardViewModel : ObservableObject
         if (tblpDamage != 0)
             TotalLife.ApplyDamage(tblpDamage);
 
-        if (locDamage != 0)
+        if (locDamage != 0 && !HasFormlessBody)
         {
             if (applyToAllLocations)
             {
@@ -587,25 +600,13 @@ public sealed class BattleboardViewModel : ObservableObject
     {
         _allCastingEntries.Clear();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var path = _draft.Path;
+        var isFullElf = MultiRaceInnateResolver.IsCompletedFullElf(_draft);
 
         foreach (var list in _draft.MiracleLists ?? new List<MiracleListDraft>())
         {
             foreach (var entry in list.Entries ?? new List<MiracleListEntryDraft>())
-            {
-                var name = (entry.Name ?? string.Empty).Trim();
-                if (name.Length == 0)
-                    continue;
-
-                var key = $"miracle::{name}";
-                if (!seen.Add(key))
-                    continue;
-
-                _allCastingEntries.Add(new CastingEntryVm(
-                    name,
-                    "Miracle",
-                    entry.Power,
-                    list.Name));
-            }
+                AddMiracle(entry, list.Name);
         }
 
         if (_draft.EvilStairwayList != null)
@@ -614,21 +615,7 @@ public sealed class BattleboardViewModel : ObservableObject
                 ? "Evil Stairway"
                 : _draft.EvilStairwayList.Name;
             foreach (var entry in _draft.EvilStairwayList.Entries ?? new List<MiracleListEntryDraft>())
-            {
-                var name = (entry.Name ?? string.Empty).Trim();
-                if (name.Length == 0)
-                    continue;
-
-                var key = $"miracle::{name}";
-                if (!seen.Add(key))
-                    continue;
-
-                _allCastingEntries.Add(new CastingEntryVm(
-                    name,
-                    "Miracle",
-                    entry.Power,
-                    listName));
-            }
+                AddMiracle(entry, listName);
         }
 
         foreach (var list in _draft.SpellLists ?? new List<SpellListDraft>())
@@ -636,36 +623,58 @@ public sealed class BattleboardViewModel : ObservableObject
             foreach (var entry in list.Entries ?? new List<SpellListEntryDraft>())
             {
                 var name = (entry.Name ?? string.Empty).Trim();
-                if (name.Length == 0)
+                if (name.Length == 0 || !PathPowerRules.AllowsOwnSpell(path, entry.Colour))
                     continue;
 
                 var key = $"spell::{name}";
                 if (!seen.Add(key))
                     continue;
 
-                _allCastingEntries.Add(new CastingEntryVm(
-                    name,
-                    "Spell",
-                    entry.Level,
-                    list.Name));
+                AddCastingPower(name, "Spell", entry.Level, list.Name, entry.IsAdvanced);
             }
         }
 
         _allCastingEntries.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
+
+        void AddMiracle(MiracleListEntryDraft entry, string source)
+        {
+            var name = (entry.Name ?? string.Empty).Trim();
+            if (isFullElf || name.Length == 0
+                || !PathPowerRules.TryResolveOwnMiracle(path, name, entry.Alignment, out var condition)
+                || !seen.Add($"miracle::{name}"))
+                return;
+
+            if (condition != null)
+                source = $"{source} · {path!.Alignment} Path · {condition}";
+
+            AddCastingPower(name, "Miracle", entry.Power, source, entry.IsAdvanced);
+        }
+    }
+
+    private void AddCastingPower(string name, string kind, int power, string source, bool isAdvanced)
+    {
+        _allCastingEntries.Add(new CastingEntryVm(name, kind, power, source));
+        if (!MultiRaceInnateResolver.IsCompletedFullElf(_draft)
+            && PathPowerRules.CanCastStandardMantically(_draft.Path, isAdvanced))
+            _allCastingEntries.Add(new CastingEntryVm(name, kind, power, source) { IsMantic = true });
     }
 
     private bool ShouldIncludeWizardBaseList()
     {
-        return _draft.Class?.Contains("wizard", StringComparison.OrdinalIgnoreCase) == true;
+        return _draft.Class?.Contains("wizard", StringComparison.OrdinalIgnoreCase) == true
+               || _draft.Path is { IsActive: true, Colour: not null };
     }
 
     private async Task LoadWizardBaseListAsync()
     {
         try
         {
+            var session = LabyrintheSession.Shared;
+            var version = session.Version;
             var spells = await SpellService.GetAllAsync();
+            session.RequireVersion(version);
             var baseSpells = spells
-                .Where(s => s.isAdvanced != true)
+                .Where(s => s.isAdvanced != true && PathPowerRules.AllowsOwnSpell(_draft.Path, s.colour))
                 .OrderBy(s => s.level)
                 .ThenBy(s => s.name, StringComparer.OrdinalIgnoreCase)
                 .ToList();
@@ -685,11 +694,7 @@ public sealed class BattleboardViewModel : ObservableObject
                 if (!seen.Add(key))
                     continue;
 
-                _allCastingEntries.Add(new CastingEntryVm(
-                    name,
-                    "Spell",
-                    spell.level,
-                    "Base list"));
+                AddCastingPower(name, "Spell", spell.level, "Base list", false);
             }
 
             _allCastingEntries.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
@@ -708,21 +713,27 @@ public sealed class BattleboardViewModel : ObservableObject
         if (entry == null || CastingPools.Count == 0)
             return;
 
-        var target = FindPoolForEntry(entry);
-        if (target == null)
+        var primary = FindPoolForEntry(entry);
+        if (primary == null)
+            return;
+        var secondary = entry.IsMantic
+            ? FindPoolByKeyword(entry.Kind.Equals("Spell", StringComparison.OrdinalIgnoreCase) ? "Spirit" : "Magic")
+            : null;
+        if (entry.IsMantic && (secondary == null || ReferenceEquals(primary, secondary)))
             return;
 
         var cost = Math.Max(0, entry.Power);
         if (cost == 0)
             return;
 
-        if (cost > target.Current)
+        if (cost > primary.Current || secondary != null && cost > secondary.Current)
         {
             _hasFatalOvercast = true;
             _ = CheckDeathAndAlertAsync();
         }
 
-        target.Spend(cost);
+        primary.Spend(cost);
+        secondary?.Spend(cost);
     }
 
     private bool IsDead()
@@ -801,6 +812,44 @@ public sealed class BattleboardViewModel : ObservableObject
         }
     }
 
+    private void ApplyResolvedPowerPools(IReadOnlyDictionary<string, int> pools)
+    {
+        var updated = false;
+        foreach (var (key, amount) in pools.Where(pair => pair.Value > 0))
+        {
+            var existing = CastingPools.FirstOrDefault(pool => pool.Name.Equals(key, StringComparison.OrdinalIgnoreCase));
+            if (existing?.Total == amount)
+                continue;
+
+            var replacement = new CastingPoolVm(key, amount);
+            if (existing != null)
+            {
+                replacement.SetCurrent(amount - (existing.Total - existing.Current));
+                CastingPools[CastingPools.IndexOf(existing)] = replacement;
+            }
+            else
+            {
+                CastingPools.Add(replacement);
+            }
+
+            var startingValue = _snapshot.CastingPools.GetValueOrDefault(key);
+            _snapshot.CastingPools[key] = startingValue + amount - (existing?.Total ?? 0);
+            replacement.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(CastingPoolVm.Current))
+                    _ = CheckDeathAndAlertAsync();
+            };
+            updated = true;
+        }
+
+        if (updated)
+        {
+            HasCastingPools = CastingPools.Count > 0;
+            HasCastingTab = _allCastingEntries.Count > 0 || HasCastingPools;
+            BuildCastingSections();
+        }
+    }
+
     private static bool HasPowerPools(CharacterDraft draft)
     {
         if (draft.PowerPools == null || draft.PowerPools.Count == 0)
@@ -812,9 +861,11 @@ public sealed class BattleboardViewModel : ObservableObject
     private List<CastingPoolVm> BuildCastingPools(CharacterDraft draft)
     {
         var pools = new List<CastingPoolVm>();
+        var isFullElf = MultiRaceInnateResolver.IsCompletedFullElf(draft);
         foreach (var kvp in draft.PowerPools ?? new Dictionary<string, int>())
         {
-            if (string.IsNullOrWhiteSpace(kvp.Key) || kvp.Value <= 0)
+            if (string.IsNullOrWhiteSpace(kvp.Key) || kvp.Value <= 0
+                || isFullElf && MultiRaceInnateResolver.IsSpiritPowerPool(kvp.Key))
                 continue;
 
             pools.Add(new CastingPoolVm(kvp.Key.Trim(), kvp.Value));
@@ -905,32 +956,84 @@ public sealed class BattleboardViewModel : ObservableObject
         {
             var session = LabyrintheSession.Shared;
             var version = session.Version;
-            var abilityEffectsTask = BattleboardAbilityEffectResolver.ResolveAsync(_draft);
+            var acquisitionsTask = BattleboardInnateCalculator.ResolveAcquisitionsAsync(_draft, _assignedItems);
             var advancementEffectsTask = BattleboardAdvancementEffectResolver.ResolveAsync(_draft.AdvancementAbilities);
             var itemEffectsTask = BattleboardItemEffectResolver.ResolveAsync(_draft, _assignedItems);
             var maxAcTask = MaxAcResolver.ResolveEffectiveForDraftAsync(_draft);
-            var innateTask = BattleboardInnateCalculator.CalculateAsync(_draft, _assignedItems);
-            var intervalAbilitiesTask = MultiClassUsageService.ResolveAsync(_draft);
-            await Task.WhenAll(abilityEffectsTask, advancementEffectsTask, itemEffectsTask, maxAcTask, intervalAbilitiesTask, innateTask);
+            var acquisitions = await acquisitionsTask;
+            var abilityEffectsTask = BattleboardAbilityEffectResolver.ResolveAsync(_draft, acquisitions.Abilities);
+            var advancedManticTask = PathPowerRules.ResolveOwnedAdvancedManticPowersAsync(_draft, acquisitions.AdditionalCastableSpells);
+            var lifeTask = _draft.MultiRaceLevel > 0
+                ? BattleboardLifeCalculator.CalculateResolvedAsync(_draft, _assignedItems, acquisitions.Abilities)
+                : null;
+            await Task.WhenAll(abilityEffectsTask, advancementEffectsTask, itemEffectsTask, maxAcTask, advancedManticTask);
+            var resolvedLife = lifeTask == null ? (BattleboardLifeTotals?)null : await lifeTask;
             session.RequireVersion(version);
 
-            if (_draft.MultiRaceLevel > 0)
+            if (resolvedLife is { } life)
             {
-                var usageByName = Innates.ToDictionary(row => row.Name, row => row.Used, StringComparer.OrdinalIgnoreCase);
-                Innates.Clear();
-                foreach (var ability in innateTask.Result)
+                ApplyResolvedLife(life);
+                HasFormlessBody = life.HasFormlessBody;
+                if (life.LifeConvertedToLiveToMinus > 0)
                 {
-                    var row = new InnateRowVm(ability.Name, ability.Rank);
-                    row.SetUsed(usageByName.GetValueOrDefault(row.Name));
-                    Innates.Add(row);
+                    var formless = acquisitions.Abilities.First(ability => BattleboardLifeCalculator.GetFormlessLifeCap(ability) > 0);
+                    formless.Effect = $"{formless.Effect} This character converts {life.LifeConvertedToLiveToMinus} TBLP to Live to Minus.";
                 }
-                ApplyInnateFilter();
-                Raise(nameof(HasInnates));
             }
 
-            foreach (var usage in intervalAbilitiesTask.Result)
+            if (acquisitions.EffectivePowerPools is { } effectivePools)
+                ApplyResolvedPowerPools(effectivePools);
+
+            if (acquisitions.AdditionalCastableSpells.Count > 0 || advancedManticTask.Result.Count > 0)
+            {
+                foreach (var spell in acquisitions.AdditionalCastableSpells)
+                    AddCastingPower(spell.DisplayName, "Spell", spell.Level, ElementalStudentSpellResolver.Source, spell.IsAdvanced);
+                foreach (var power in advancedManticTask.Result)
+                    _allCastingEntries.Add(new CastingEntryVm(power.Name, power.Kind.ToString(), power.Level, "Advanced Path") { IsMantic = true });
+                _allCastingEntries.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
+                ApplyCastingFilter();
+                BuildCastingSections();
+                HasCastingTab = true;
+            }
+
+            var usageByName = Innates.ToDictionary(row => row.Name, row => row.Used, StringComparer.OrdinalIgnoreCase);
+            Innates.Clear();
+            foreach (var ability in acquisitions.Innates)
+            {
+                var row = new InnateRowVm(ability.Name, ability.Rank);
+                row.SetUsed(usageByName.GetValueOrDefault(row.Name));
+                Innates.Add(row);
+            }
+            ApplyInnateFilter();
+            Raise(nameof(HasInnates));
+
+            foreach (var usage in acquisitions.IntervalAbilities)
                 IntervalAbilities.Add(usage);
             Raise(nameof(HasIntervalAbilities));
+
+            AtWillAbilities.Clear();
+            AtWillAbilities.AddRange(acquisitions.Abilities
+                .Where(ability => ability.AbilityType == AbilityType.AtWill)
+                .Select(FormatAbilityText).Where(text => !string.IsNullOrWhiteSpace(text))
+                .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(text => text, StringComparer.OrdinalIgnoreCase));
+            Raise(nameof(AtWillAbilities));
+            Raise(nameof(HasAtWillAbilities));
+            PassiveMultiraceAbilities = acquisitions.Abilities
+                .Where(ability => ability is { AbilityType: AbilityType.Static, GrantInstanceId: not null }
+                    && (ability.Source?.StartsWith("MultiRace:", StringComparison.OrdinalIgnoreCase) == true
+                        || ability.Source is "MultiClass:Focal Mage" or "MultiClass:Telekinetic"
+                        || ability.Source == CharacterPowerAllocationService.AllocationSource)
+                    && !string.IsNullOrWhiteSpace(ability.Effect))
+                .OrderBy(ability => ability.Name, StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+            Raise(nameof(PassiveMultiraceAbilities));
+            Raise(nameof(HasPassiveMultiraceAbilities));
+            Nac = ArmourBonusResolver.ResolveMaxPerSourceTotals(acquisitions.Abilities).Nac;
+            HalfNeuronicDamage = acquisitions.Abilities.Any(ability =>
+                string.Equals(ability.AbilityKey, "ability.half-damage-from-incoming-neuronics", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(ability.Name, "Half Damage Incoming Neuronics", StringComparison.OrdinalIgnoreCase));
+            RoundNeuronicDamageDown = acquisitions.Abilities.Any(ability =>
+                string.Equals(ability.AbilityKey, "ability.mc.adept.l5", StringComparison.OrdinalIgnoreCase));
 
             var resolvedAbilityEffects = abilityEffectsTask.Result;
             var resolvedAdvancementEffects = advancementEffectsTask.Result;
@@ -988,6 +1091,17 @@ public sealed class BattleboardViewModel : ObservableObject
         var normalized = Math.Max(0, resolvedMaxAc);
         _draft.MaxAC = normalized;
         MaxAc = normalized;
+    }
+
+    private void ApplyResolvedLife(BattleboardLifeTotals totals)
+    {
+        Tblp = totals.TotalTblp;
+        Loc = totals.TotalLoc;
+        TotalLife.SetMax(Tblp);
+        foreach (var location in LifeLocations)
+            location.SetMax(Loc);
+        Raise(nameof(Tblp));
+        Raise(nameof(Loc));
     }
 
     private void ApplyResolvedResistanceOverrides(IReadOnlyDictionary<string, int> overrides)
@@ -1340,7 +1454,7 @@ public sealed class TotalLifeVm : ObservableObject
         UpdateVisuals();
     }
 
-    public int Max { get; }
+    public int Max { get; private set; }
 
     public int Current
     {
@@ -1401,6 +1515,14 @@ public sealed class TotalLifeVm : ObservableObject
         UpdateVisuals();
     }
 
+    internal void SetMax(int max)
+    {
+        var damage = Max - Current;
+        Max = Math.Max(0, max);
+        Raise(nameof(Max));
+        SetCurrent(Max - damage);
+    }
+
     private void UpdateVisuals()
     {
         var ratio = Max > 0 ? (double)Current / Max : 0;
@@ -1419,6 +1541,7 @@ public sealed class LifeLocationVm : ObservableObject
     private int _pacPenalty;
     private bool _showLifeMissing;
     private int _maxAc;
+    private int _nac;
     private Color _backgroundColor = Colors.White;
     private Color _textColor = Colors.Black;
 
@@ -1438,7 +1561,7 @@ public sealed class LifeLocationVm : ObservableObject
 
     public string Name { get; }
     public string Key { get; }
-    public int Max { get; }
+    public int Max { get; private set; }
     public int BasePac { get; }
     public int BaseDac { get; }
     public int MaxAc
@@ -1537,6 +1660,14 @@ public sealed class LifeLocationVm : ObservableObject
         UpdateVisuals();
     }
 
+    internal void SetMax(int max)
+    {
+        var damage = Max - Current;
+        Max = Math.Max(0, max);
+        Raise(nameof(Max));
+        SetCurrent(Max - damage);
+    }
+
     public void SetPacPenalty(int value)
     {
         PacPenalty = value;
@@ -1632,6 +1763,7 @@ public sealed class CastingEntryVm
     public string Kind { get; }
     public int Power { get; }
     public string Source { get; }
+    public bool IsMantic { get; init; }
 
     public string Detail
     {
@@ -1642,7 +1774,9 @@ public sealed class CastingEntryVm
                 : $"Power {Power}";
 
             var sourceText = string.IsNullOrWhiteSpace(Source) ? string.Empty : $" - {Source}";
-            return $"{Kind} {levelText}{sourceText}";
+            return IsMantic
+                ? $"Mantic {Kind.ToLowerInvariant()} · {Power} mana + {Power} spirits{sourceText}"
+                : $"{Kind} {levelText}{sourceText}";
         }
     }
 }

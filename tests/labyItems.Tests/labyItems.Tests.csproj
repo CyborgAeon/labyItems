@@ -102,10 +102,21 @@
     <Compile Include="../../labyItems/Services/IReferenceCatalogueDataSynchronizer.cs" Link="Source/IReferenceCatalogueDataSynchronizer.cs" />
     <Compile Include="../../labyItems/Services/NeuronicService.cs" Link="Source/NeuronicService.cs" />
     <Compile Include="../../labyItems/Services/ReferenceCatalogueDataSynchronizer.cs" Link="Source/ReferenceCatalogueDataSynchronizer.cs" />
+    <Compile Include="../../labyItems/Services/DynamicPowerChoiceResolver.cs" Link="Source/DynamicPowerChoiceResolver.cs" />
+    <Compile Include="../../labyItems/Services/PowerAllocationResolver.cs" Link="Source/PowerAllocationResolver.cs" />
+    <Compile Include="../../labyItems/Services/MiracleAllocationScope.cs" Link="Source/MiracleAllocationScope.cs" />
+    <Compile Include="../../labyItems/Services/CharacterPowerAllocationService.cs" Link="Source/CharacterPowerAllocationService.cs" />
+    <Compile Include="../../labyItems/Models/Characters/DailyPowerAllocation.cs" Link="Source/DailyPowerAllocation.cs" />
+    <Compile Include="../../labyItems/Models/Characters/PowerAllocationDefinition.cs" Link="Source/PowerAllocationDefinition.cs" />
+    <Compile Include="../../labyItems/Models/Characters/PowerAllocationOffer.cs" Link="Source/PowerAllocationOffer.cs" />
+    <Compile Include="../../labyItems/Models/Characters/ResolvedPowerAllocation.cs" Link="Source/ResolvedPowerAllocation.cs" />
+    <Compile Include="../../labyItems/Services/ElderFeyTalentEligibility.cs" Link="Source/ElderFeyTalentEligibility.cs" />
     <Compile Include="../../labyItems/Services/CharacterReferenceDataSynchronizer.cs" Link="Source/CharacterReferenceDataSynchronizer.cs" />
     <Compile Include="../../labyItems/Services/CharacterSpendService.cs" Link="Source/CharacterSpendService.cs" />
     <Compile Include="../../labyItems/Services/IFileService.cs" Link="Source/IFileService.cs" />
     <Compile Include="../../labyItems/Services/PeopleService.cs" Link="Source/PeopleService.cs" />
+    <Compile Include="../../labyItems/Services/Specialisations/AbilityGrant.cs" Link="Source/AbilityGrant.cs" />
+    <Compile Include="../../labyItems/Services/PeopleRecord.cs" Link="Source/PeopleRecord.cs" />
     <Compile Include="../../labyItems/Services/LifeScalesService.cs" Link="Source/LifeScalesService.cs" />
     <Compile Include="../../labyItems/Services/SpecialisationService.cs" Link="Source/SpecialisationService.cs" />
     <Compile Include="../../labyItems/Services/Specialisations/NormalizedSpecialisationModels.cs" Link="Source/NormalizedSpecialisationModels.cs" />
@@ -120,7 +131,14 @@
     <Compile Include="../../labyItems/Services/BattleboardDamageReductionEffectResolver.cs" Link="Source/BattleboardDamageReductionEffectResolver.cs" />
     <Compile Include="../../labyItems/Services/BattleboardResistanceLevelService.cs" Link="Source/BattleboardResistanceLevelService.cs" />
     <Compile Include="../../labyItems/Services/MultiPathContracts.cs" Link="Source/MultiPathContracts.cs" />
+    <Compile Include="../../labyItems/Services/MultiRaceBaseLifeResolver.cs" Link="Source/MultiRaceBaseLifeResolver.cs" />
     <Compile Include="../../labyItems/Services/MultiRaceInnateResolver.cs" Link="Source/MultiRaceInnateResolver.cs" />
+    <Compile Include="../../labyItems/Models/Characters/AcquisitionPurchaseTerms.cs" Link="Source/AcquisitionPurchaseTerms.cs" />
+    <Compile Include="../../labyItems/Services/MultiRaceChoiceProgression.cs" Link="Source/MultiRaceChoiceProgression.cs" />
+    <Compile Include="../../labyItems/Services/GolemConstructEligibility.cs" Link="Source/GolemConstructEligibility.cs" />
+    <Compile Include="../../labyItems/Models/Characters/MultiRacePostLevelPurchase.cs" Link="Source/MultiRacePostLevelPurchase.cs" />
+    <Compile Include="../../labyItems/Models/Characters/TalentPurchaseOffer.cs" Link="Source/TalentPurchaseOffer.cs" />
+    <Compile Include="../../labyItems/Services/MultiRaceTalentResolver.cs" Link="Source/MultiRaceTalentResolver.cs" />
     <Compile Include="../../labyItems/Services/MultiRaceService.cs" Link="Source/MultiRaceService.cs" />
     <Compile Include="../../labyItems/Services/MultiPathCatalogueAbilityResolver.cs" Link="Source/MultiPathCatalogueAbilityResolver.cs" />
     <Compile Include="../../labyItems/Services/MultiClassUsageService.cs" Link="Source/MultiClassUsageService.cs" />
@@ -136,10 +154,16 @@
     <Compile Include="../../labyItems/Services/AbilityEffects/TextFallbackEffectApplier.cs" Link="Source/TextFallbackEffectApplier.cs" />
     <Compile Include="../../labyItems/Services/BattleboardArmourCalculator.cs" Link="Source/BattleboardArmourCalculator.cs" />
     <Compile Include="../../labyItems/Services/BattleboardLifeCalculator.cs" Link="Source/BattleboardLifeCalculator.cs" />
+    <Compile Include="../../labyItems/Services/CharacterLifeBreakdown.cs" Link="Source/CharacterLifeBreakdown.cs" />
+    <Compile Include="../../labyItems/Models/Characters/LifeBreakdownRow.cs" Link="Source/LifeBreakdownRow.cs" />
     <Compile Include="../../labyItems/Services/BattleboardInnateCalculator.cs" Link="Source/BattleboardInnateCalculator.cs" />
+    <Compile Include="../../labyItems/Services/MultiClassAcquisitionResolver.cs" Link="Source/MultiClassAcquisitionResolver.cs" />
+    <Compile Include="../../labyItems/Services/ElementalStudentSpellResolver.cs" Link="Source/ElementalStudentSpellResolver.cs" />
     <Compile Include="../../labyItems/Services/ItemEmailService.cs" Link="Source/ItemEmailService.cs" />
     <Compile Include="../../labyItems/Services/LiteDbService.cs" Link="Source/LiteDbService.cs" />
     <Compile Include="../../labyItems/Services/IScrollDocumentService.cs" Link="Source/IScrollDocumentService.cs" />
+    <Compile Include="../../labyItems/Services/IBattleboardDocumentService.cs" Link="Source/IBattleboardDocumentService.cs" />
+    <Compile Include="../../labyItems/Services/BattleboardDocumentService.cs" Link="Source/BattleboardDocumentService.cs" />
     <Compile Include="../../labyItems/Services/PdfSharpFontResolverBootstrapper.cs" Link="Source/PdfSharpFontResolverBootstrapper.cs" />
     <Compile Include="../../labyItems/Services/ScrollDocumentService.cs" Link="Source/ScrollDocumentService.cs" />
     <Compile Include="../../labyItems/Helpers/ReflectionHelper.cs" Link="Source/ReflectionHelper.cs" />
@@ -152,6 +176,12 @@
     <Compile Include="../../labyItems/Helpers/CharacterProgressionTables.cs" Link="Source/CharacterProgressionTables.cs" />
     <Compile Include="../../labyItems/Helpers/FontAwesomeGlyphs.cs" Link="Source/FontAwesomeGlyphs.cs" />
     <Compile Include="../../labyItems/Pages/Characters/ViewModels/AdvanceAbilitySearchVm.cs" Link="Source/AdvanceAbilitySearchVm.cs" />
+    <Compile Include="../../labyItems/Pages/Characters/ViewModels/MultiRaceSpecialisationVm.cs" Link="Source/MultiRaceSpecialisationVm.cs" />
+    <Compile Include="../../labyItems/Pages/Characters/ViewModels/ChoiceSetGroupVm.cs" Link="Source/ChoiceSetGroupVm.cs" />
+    <Compile Include="../../labyItems/Pages/Characters/ViewModels/ChoiceSetOptionCellVm.cs" Link="Source/ChoiceSetOptionCellVm.cs" />
+    <Compile Include="../../labyItems/Pages/Characters/ViewModels/ChoiceSetAbilityRowVm.cs" Link="Source/ChoiceSetAbilityRowVm.cs" />
+    <Compile Include="../../labyItems/Pages/Characters/ViewModels/ChoiceSetPowerChoiceVm.cs" Link="Source/ChoiceSetPowerChoiceVm.cs" />
+    <Compile Include="../../labyItems/Models/Characters/MultiRaceAcquisitionKey.cs" Link="Source/MultiRaceAcquisitionKey.cs" />
     <Compile Include="../../labyItems/Pages/Characters/ViewModels/IAbilitySearchHost.cs" Link="Source/IAbilitySearchHost.cs" />
     <Compile Include="../../labyItems/Pages/Characters/ViewModels/SpecialisationSummaryDedupe.cs" Link="Source/SpecialisationSummaryDedupe.cs" />
     <Compile Include="../../labyItems/Pages/Characters/ISpecialisationSectionVm.cs" Link="Source/ISpecialisationSectionVm.cs" />
@@ -172,6 +202,12 @@
     <Compile Include="../../labyItems/Models/Abilities/Effects/AbilityEffectInstance.cs" Link="Source/AbilityEffectInstance.cs" />
     <Compile Include="../../labyItems/Models/Abilities/Effects/AbilityEffectEvaluationResult.cs" Link="Source/AbilityEffectEvaluationResult.cs" />
     <Compile Include="../../labyItems/Models/Characters/AbilityDefinition.cs" Link="Source/AbilityDefinition.cs" />
+    <Compile Include="../../labyItems/Models/Characters/ResolvedBattleboardAcquisitions.cs" Link="Source/ResolvedBattleboardAcquisitions.cs" />
+    <Compile Include="../../labyItems/Models/Characters/ResolvedMultiClassAcquisitions.cs" Link="Source/ResolvedMultiClassAcquisitions.cs" />
+    <Compile Include="../../labyItems/Models/Characters/PathAcquisitionOffer.cs" Link="Source/PathAcquisitionOffer.cs" />
+    <Compile Include="../../labyItems/Services/PathAcquisitionService.cs" Link="Source/PathAcquisitionService.cs" />
+    <Compile Include="../../labyItems/Services/PathPowerRules.cs" Link="Source/PathPowerRules.cs" />
+    <Compile Include="../../labyItems/Models/Characters/CharacterPathSelection.cs" Link="Source/CharacterPathSelection.cs" />
     <Compile Include="../../labyItems/Models/Characters/AbilityDefinitionConverter.cs" Link="Source/AbilityDefinitionConverter.cs" />
     <Compile Include="../../labyItems/Models/Characters/AbilityCountProgression.cs" Link="Source/AbilityCountProgression.cs" />
     <Compile Include="../../labyItems/Models/Characters/AbilityCustomisation.cs" Link="Source/AbilityCustomisation.cs" />

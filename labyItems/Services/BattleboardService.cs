@@ -3,7 +3,6 @@ using labyItems.Helpers;
 using labyItems.Models;
 using labyItems.Models.Characters;
 using labyItems.Models.Enums;
-using labyItems.Services.Specialisations;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
@@ -55,19 +54,28 @@ public sealed class BattleboardExportService : IBattleboardExportService
 
     public async Task<string> ExportAsync(CharacterDraft draft, CancellationToken ct = default)
     {
+        var session = LabyrintheSession.Shared;
+        var version = session.Version;
         var assignedItems = (_assignedItemsResolver?.Invoke(draft)
                              ?? BattleboardInnateCalculator.ResolveAssignedItems(draft))
             .ToList();
-        var supplementalSpecialisationAbilities = await ResolveSelectedSpecialisationAbilitiesAsync(draft);
-        var intervalAbilities = await MultiClassUsageService.ResolveAsync(draft);
-        var lifeTotals = BattleboardLifeCalculator.Calculate(draft, assignedItems);
+        var acquisitions = await BattleboardInnateCalculator.ResolveAcquisitionsAsync(draft, assignedItems);
+        var intervalAbilities = acquisitions.IntervalAbilities;
+        var lifeTask = BattleboardLifeCalculator.CalculateResolvedAsync(draft, assignedItems, acquisitions.Abilities);
+        var abilityEffectsTask = BattleboardAbilityEffectResolver.ResolveAsync(draft, acquisitions.Abilities);
+        var advancementEffectsTask = BattleboardAdvancementEffectResolver.ResolveAsync(draft.AdvancementAbilities);
+        var itemEffectsTask = BattleboardItemEffectResolver.ResolveAsync(draft, assignedItems);
+        var maxAcTask = MaxAcResolver.ResolveEffectiveForDraftAsync(draft);
+        await Task.WhenAll(lifeTask, abilityEffectsTask, advancementEffectsTask, itemEffectsTask, maxAcTask);
+        session.RequireVersion(version);
+        ct.ThrowIfCancellationRequested();
+
+        var lifeTotals = lifeTask.Result;
         var itemArmour = BattleboardArmourCalculator.Calculate(draft, assignedItems);
-        var resolvedInnates = MergeInnates(
-            await BattleboardInnateCalculator.CalculateAsync(draft, assignedItems),
-            supplementalSpecialisationAbilities);
-        var abilityEffects = await BattleboardAbilityEffectResolver.ResolveAsync(draft);
-        var advancementEffects = await BattleboardAdvancementEffectResolver.ResolveAsync(draft.AdvancementAbilities);
-        var itemEffects = await BattleboardItemEffectResolver.ResolveAsync(draft, assignedItems);
+        var resolvedInnates = acquisitions.Innates;
+        var abilityEffects = abilityEffectsTask.Result;
+        var advancementEffects = advancementEffectsTask.Result;
+        var itemEffects = itemEffectsTask.Result;
         var effectiveResistanceLevels = BattleboardResistanceLevelService.BuildBaselineRawLevels(
             BattleboardAdvancementEffectResolver.ApplyResistanceOverrides(
                 BattleboardAdvancementEffectResolver.ApplyResistanceOverrides(
@@ -100,9 +108,9 @@ public sealed class BattleboardExportService : IBattleboardExportService
             resistanceMultipliers,
             infiniteResistanceTypes,
             resistancePerSixths);
-        var effectiveMaxAc = await MaxAcResolver.ResolveEffectiveForDraftAsync(draft);
+        var effectiveMaxAc = maxAcTask.Result;
 
-        var pools = (draft.PowerPools ?? new Dictionary<string, int>())
+        var pools = (acquisitions.EffectivePowerPools ?? draft.PowerPools ?? new Dictionary<string, int>())
             .Where(kvp => !string.IsNullOrWhiteSpace(kvp.Key))
             .Where(kvp => kvp.Value > 0)
             .ToList();
@@ -121,7 +129,7 @@ public sealed class BattleboardExportService : IBattleboardExportService
         using var wb = new XLWorkbook(ms);
         var ws = wb.Worksheet("BBoard");
 
-        var armourBonus = ExtractArmourBonuses(draft.Abilities);
+        var armourBonus = ArmourBonusResolver.ResolveMaxPerSourceTotals(acquisitions.Abilities);
         int pac = Math.Min(effectiveMaxAc, itemArmour.WornPac + armourBonus.Pac);
         int dac = armourBonus.Dac + itemArmour.ItemDac;
         int mac = armourBonus.Mac + itemArmour.ItemMac;
@@ -173,14 +181,13 @@ public sealed class BattleboardExportService : IBattleboardExportService
         var guildString = string.Join(", ", draft.Guilds);
         ws.Cell("T38").Value = guildString;
 
-        var combatWary = draft.Abilities.FirstOrDefault(IsCombatWary);
+        var combatWary = acquisitions.Abilities.FirstOrDefault(IsCombatWary);
         if (combatWary != null && TryComputeFrequencyRank(combatWary, out var rank) && rank > 0)
         {
             ws.Cell("AA4").Value = "Combat Wary";
             ws.Cell("AD4").Value = rank;
         }
-        var atWillAbilities = (draft.Abilities ?? new List<AbilityDraft>())
-            .Concat(supplementalSpecialisationAbilities)
+        var atWillAbilities = acquisitions.Abilities
             .Where(a => a.AbilityType == AbilityType.AtWill)
             .Select(FormatAbilityText)
             .Where(v => !string.IsNullOrWhiteSpace(v))
@@ -189,7 +196,7 @@ public sealed class BattleboardExportService : IBattleboardExportService
 
         ws.Cell("R42").Value = string.Join(", ", atWillAbilities);
 
-        var resistanceAbilities = draft.Abilities
+        var resistanceAbilities = acquisitions.Abilities
             .Where(a => a.AbilityType == AbilityType.Resistance
                         || a.Name.Contains("resistance", StringComparison.OrdinalIgnoreCase))
             .Select(FormatAbilityText)
@@ -227,7 +234,7 @@ public sealed class BattleboardExportService : IBattleboardExportService
                 ws.Cell("AD23").Value = FormatResistanceCellValue(spirit);
         }
 
-        var immunityAbilities = draft.Abilities
+        var immunityAbilities = acquisitions.Abilities
             .Where(BattleboardAbilityEffectResolver.IsPermanentImmunity)
             .Select(FormatAbilityText)
             .Where(v => !string.IsNullOrWhiteSpace(v))
@@ -243,7 +250,7 @@ public sealed class BattleboardExportService : IBattleboardExportService
             .ToList();
         WriteImmunities(ws, immunityAbilities, startRow: 26, endRow: 33);
 
-        var staticAbilities = draft.Abilities
+        var staticAbilities = acquisitions.Abilities
             .Where(a => a.AbilityType == AbilityType.Static)
             .Where(a => !IsPureArmourToken(a))
             .Where(a => !IsCombatWary(a))
@@ -256,6 +263,11 @@ public sealed class BattleboardExportService : IBattleboardExportService
         var pacEntry = BuildInnatePacEntry(armourBonus.Pac);
         if (!string.IsNullOrWhiteSpace(pacEntry))
             staticAbilities.Add(pacEntry);
+        if (armourBonus.Nac > 0)
+            staticAbilities.Add($"NAC {armourBonus.Nac}");
+        if (lifeTotals.LifeConvertedToLiveToMinus > 0)
+            staticAbilities.Add($"Formless Being – {lifeTotals.LifeConvertedToLiveToMinus} TBLP converted to Live to Minus");
+        staticAbilities.AddRange(PathPowerRules.GetPurchasedManticEntitlementLabels(draft));
         staticAbilities.AddRange(intervalAbilities.Select(usage =>
             string.IsNullOrWhiteSpace(usage.PublishedEffect) ? usage.DisplayName : $"{usage.DisplayName} – {usage.PublishedEffect}"));
         WriteStaticAbilities(ws, staticAbilities, startRow: 4, endRow: 54);
@@ -273,8 +285,14 @@ public sealed class BattleboardExportService : IBattleboardExportService
         var advancementDamageTexts = await ResolveAdvancementDamageTextsAsync(draft.AdvancementAbilities);
         WriteDamageSheet(wb, draft, assignedItems, advancementDamageTexts);
 
-        var outPath = Path.Combine((labyItems.Services.AccountDataAccess.CacheDirectoryProvider?.Invoke() ?? FileSystem.CacheDirectory), $"Battleboard_{Sanitize(draft.Name)}.xlsx");
-        wb.SaveAs(outPath);
+        ct.ThrowIfCancellationRequested();
+        var outPath = string.Empty;
+        session.Publish(version, () =>
+        {
+            var directory = AccountDataAccess.CacheDirectoryProvider?.Invoke() ?? FileSystem.CacheDirectory;
+            outPath = Path.Combine(directory, $"Battleboard_{Sanitize(draft.Name)}.xlsx");
+            wb.SaveAs(outPath);
+        });
         return outPath;
     }
 
@@ -291,207 +309,12 @@ public sealed class BattleboardExportService : IBattleboardExportService
         }
     }
 
-    private static async Task<List<AbilityDraft>> ResolveSelectedSpecialisationAbilitiesAsync(CharacterDraft draft)
-    {
-        if (draft?.SpecialisationSelections == null || draft.SpecialisationSelections.Count == 0)
-            return new List<AbilityDraft>();
-
-        var index = await SpecialisationDefinitionRepository.GetIndexAsync();
-        var lookup = await AbilityDefinitionLookupService.GetLookupAsync();
-        var resolved = new List<AbilityDraft>();
-        var achievedTable = CharacterProgressionTables.GetHighestTableReached(draft.Points);
-
-        foreach (var selection in draft.SpecialisationSelections)
-        {
-            if (!TryResolveSpecialisationDefinition(index.Definitions, selection.Key, out var definition))
-                continue;
-
-            foreach (var grant in definition.PassiveGrants ?? Array.Empty<AbilityGrant>())
-                AddGrantedAbilityDraft(resolved, grant, lookup, achievedTable);
-
-            var selectedTokens = ParseSelectionTokens(selection.Value);
-            if (selectedTokens.Count == 0)
-                continue;
-
-            foreach (var choiceSet in definition.ChoiceSets ?? Array.Empty<SpecialisationChoiceSet>())
-            {
-                foreach (var option in choiceSet.Options ?? Array.Empty<ChoiceOption>())
-                {
-                    if (!SelectionMatchesOption(selectedTokens, option))
-                        continue;
-
-                    foreach (var grant in option.Grants ?? Array.Empty<AbilityGrant>())
-                        AddGrantedAbilityDraft(resolved, grant, lookup, achievedTable);
-                }
-            }
-        }
-
-        return resolved;
-    }
-
-    private static List<InnateAbilityDraft> MergeInnates(
-        IReadOnlyList<InnateAbilityDraft> baseInnates,
-        IReadOnlyList<AbilityDraft> supplementalAbilities)
-    {
-        var totals = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-
-        void AddInnate(string? rawName, int rank)
-        {
-            var name = (rawName ?? string.Empty).Trim();
-            if (name.Length == 0 || rank <= 0)
-                return;
-
-            totals[name] = totals.TryGetValue(name, out var existing)
-                ? existing + rank
-                : rank;
-        }
-
-        foreach (var innate in baseInnates ?? Array.Empty<InnateAbilityDraft>())
-            AddInnate(innate?.Name, innate?.Rank ?? 0);
-
-        foreach (var ability in supplementalAbilities ?? Array.Empty<AbilityDraft>())
-        {
-            if (ability?.AbilityType != AbilityType.Innate)
-                continue;
-
-            var name = !string.IsNullOrWhiteSpace(ability.BattleboardNameOverride)
-                ? ability.BattleboardNameOverride
-                : ability.Name;
-            var rank = AbilityDraftBuilder.ResolveInnateRank(ability);
-            AddInnate(name, rank);
-        }
-
-        return totals
-            .Where(kvp => kvp.Value > 0)
-            .OrderBy(kvp => kvp.Key, StringComparer.OrdinalIgnoreCase)
-            .Select(kvp => new InnateAbilityDraft
-            {
-                Name = kvp.Key,
-                Rank = kvp.Value
-            })
-            .ToList();
-    }
-
-    private static bool TryResolveSpecialisationDefinition(
-        IReadOnlyDictionary<string, SpecialisationDefinition> definitions,
-        string? selectionKey,
-        out SpecialisationDefinition definition)
-    {
-        definition = null!;
-
-        var raw = (selectionKey ?? string.Empty).Trim();
-        if (raw.Length == 0 || definitions.Count == 0)
-            return false;
-
-        if (definitions.TryGetValue(raw, out var direct) && direct != null)
-        {
-            definition = direct;
-            return true;
-        }
-
-        var wanted = AbilityDefinitionLookupService.NormalizeKey(raw);
-        foreach (var pair in definitions)
-        {
-            if (AbilityDefinitionLookupService.NormalizeKey(pair.Key).Equals(wanted, StringComparison.OrdinalIgnoreCase))
-            {
-                definition = pair.Value;
-                return true;
-            }
-
-            if (AbilityDefinitionLookupService.NormalizeKey(pair.Value.Key).Equals(wanted, StringComparison.OrdinalIgnoreCase))
-            {
-                definition = pair.Value;
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private static List<string> ParseSelectionTokens(string? raw)
-    {
-        return (raw ?? string.Empty)
-            .Split(new[] { '|', ',', ';', '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries)
-            .Select(token => token.Trim())
-            .Where(token => token.Length > 0)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
-    }
-
-    private static bool SelectionMatchesOption(IReadOnlyCollection<string> selectedTokens, ChoiceOption option)
-    {
-        foreach (var token in selectedTokens)
-        {
-            if (token.Equals(option.Key, StringComparison.OrdinalIgnoreCase)
-                || token.Equals(option.Label, StringComparison.OrdinalIgnoreCase)
-                || AbilityDefinitionLookupService.NormalizeKey(token)
-                    .Equals(AbilityDefinitionLookupService.NormalizeKey(option.Key), StringComparison.OrdinalIgnoreCase)
-                || AbilityDefinitionLookupService.NormalizeKey(token)
-                    .Equals(AbilityDefinitionLookupService.NormalizeKey(option.Label), StringComparison.OrdinalIgnoreCase))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private static void AddGrantedAbilityDraft(
-        ICollection<AbilityDraft> target,
-        AbilityGrant? grant,
-        IReadOnlyDictionary<string, AbilityDefinition> lookup,
-        int achievedTable)
-    {
-        var definition = ResolveGrantedAbilityDefinition(grant, lookup);
-        if (definition == null)
-            return;
-
-        foreach (var draft in AbilityDraftBuilder.ParseAbility(
-                     definition,
-                     levelGained: grant?.Level,
-                     achievedLevel: 8,
-                     tableGained: grant?.Table,
-                     achievedTable: achievedTable))
-        {
-            if (draft == null)
-                continue;
-
-            target.Add(draft);
-        }
-    }
-
-    private static AbilityDefinition? ResolveGrantedAbilityDefinition(
-        AbilityGrant? grant,
-        IReadOnlyDictionary<string, AbilityDefinition> lookup)
-    {
-        var candidate = grant?.Ability;
-        if (candidate == null)
-            return null;
-
-        if (!string.IsNullOrWhiteSpace(candidate.Name)
-            || !string.IsNullOrWhiteSpace(candidate.Type)
-            || !string.IsNullOrWhiteSpace(candidate.Effect))
-        {
-            return candidate;
-        }
-
-        return AbilityDefinitionLookupService.Find(
-            lookup,
-            candidate.AbilityRef ?? candidate.Key ?? candidate.Name);
-    }
-
     private static XLCellValue FormatResistanceCellValue(int level)
         => level == int.MaxValue ? "\u221E" : level;
 
     private static readonly Regex ArmourTokenRegex = new(
         @"([+-]?\d+)\s*(PAC|DAC|MAC|SAC)",
         RegexOptionsCompat.ForRuntime(RegexOptions.IgnoreCase | RegexOptions.Compiled));
-
-    private static (int Pac, int Dac, int Mac, int Sac) ExtractArmourBonuses(IEnumerable<AbilityDraft> abilities)
-    {
-        var totals = ArmourBonusResolver.ResolveMaxPerSourceTotals(abilities);
-        return (totals.Pac, totals.Dac, totals.Mac, totals.Sac);
-    }
 
     private static bool IsPureArmourToken(AbilityDraft ability)
     {
@@ -690,7 +513,7 @@ public sealed class BattleboardExportService : IBattleboardExportService
         return ("B", 17, endRow);
     }
 
-    private static void WriteInnates(IXLWorksheet ws, List<InnateAbilityDraft> innates, string nameColumn, int startRow, int endRow)
+    private static void WriteInnates(IXLWorksheet ws, IReadOnlyList<InnateAbilityDraft> innates, string nameColumn, int startRow, int endRow)
     {
         var columns = new[] { "E", "F", "G", "H", "I", "J", "K", "L" };
         var rightToLeft = columns.Reverse().ToArray();
@@ -700,7 +523,9 @@ public sealed class BattleboardExportService : IBattleboardExportService
             int idx = row - startRow;
 
             var innate = idx < innates.Count ? innates[idx] : null;
-            ws.Cell($"{nameColumn}{row}").Value = innate?.Name ?? "";
+            ws.Cell($"{nameColumn}{row}").Value = innate is { Rank: > 8 }
+                ? $"{innate.Name} ×{innate.Rank}"
+                : innate?.Name ?? "";
 
             foreach (var col in columns)
             {

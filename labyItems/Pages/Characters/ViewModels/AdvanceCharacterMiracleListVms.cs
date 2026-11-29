@@ -38,6 +38,7 @@ public sealed class MiracleListVm : INotifyPropertyChanged
     private readonly Func<Alignment?> _getAlignment;
     private readonly Func<int> _getPoints;
     private readonly Action<MiracleListVm>? _onExpandRequested;
+    private readonly Func<CharacterPathSelection?>? _getPath;
 
     private bool _suppressChanges;
     private const int MaxListPower = 60;
@@ -296,7 +297,8 @@ public sealed class MiracleListVm : INotifyPropertyChanged
         Action onValidationChanged,
         Func<Alignment?> getAlignment,
         Func<int> getPoints,
-        Action<MiracleListVm>? onExpandRequested)
+        Action<MiracleListVm>? onExpandRequested,
+        Func<CharacterPathSelection?>? getPath = null)
     {
         Draft = draft;
         _allMiracles = allMiracles ?? Array.Empty<MiracleService.MiracRaw>();
@@ -305,6 +307,7 @@ public sealed class MiracleListVm : INotifyPropertyChanged
         _getAlignment = getAlignment;
         _getPoints = getPoints;
         _onExpandRequested = onExpandRequested;
+        _getPath = getPath;
         _sphereLookup = BuildSphereLookup();
 
         foreach (var sphere in Enum.GetValues<SpiritualSpheres>())
@@ -352,6 +355,9 @@ public sealed class MiracleListVm : INotifyPropertyChanged
     }
 
     public IReadOnlyList<MiracleService.MiracRaw> AllMiracles => _allMiracles;
+
+    public bool AllowsOwnMiracle(MiracleService.MiracRaw miracle)
+        => PathPowerRules.TryResolveOwnMiracle(_getPath?.Invoke(), miracle.name, miracle.alignment, out _);
 
     public HashSet<string> GetAllowedAlignments(IEnumerable<MiracleListEntryDraft> entries)
         => _domainService.GetAllowedMiracleAlignments(_getAlignment(), entries, lockTrueNeutral: true);
@@ -457,7 +463,7 @@ public sealed class MiracleListVm : INotifyPropertyChanged
             Draft.Entries ?? new List<MiracleListEntryDraft>(),
             lockTrueNeutral: true);
         filtered = filtered
-            .Where(m => allowedAlignments.Contains(_domainService.NormalizeAlignmentToken(m.alignment)))
+            .Where(m => AllowsOwnMiracle(m) && allowedAlignments.Contains(_domainService.NormalizeAlignmentToken(m.alignment)))
             .ToList();
 
         if (SelectedSphereFilters.Count > 0)

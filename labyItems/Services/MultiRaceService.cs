@@ -47,7 +47,7 @@ public static class MultiRaceService
             var json = await ServiceHelper.ReadPackageTextAsync("people/multi-races.json");
             var catalog = JsonSerializer.Deserialize<MultiRaceCatalog>(json, JsonOptions)
                 ?? new MultiRaceCatalog();
-            if (catalog.SchemaVersion == 2)
+            if (catalog.SchemaVersion is 2 or 3)
                 await MultiPathCatalogueAbilityResolver.BindAsync(catalog.MultiRaces.Values
                     .SelectMany(definition => definition.Levels.Values)
                     .SelectMany(level => level)).ConfigureAwait(false);
@@ -90,6 +90,7 @@ public sealed class MultiRaceDefinition :
         = new(StringComparer.OrdinalIgnoreCase);
     public List<string> Notes { get; set; } = new();
     public string? RequiresBracketPure { get; set; }
+    public List<MultiRacePostLevelPurchase> PostLevelPurchases { get; set; } = new();
     public string? RacialProgressionRef { get; set; }
     public int? InnateLevelOverride { get; set; }
 }
@@ -107,6 +108,7 @@ public sealed class MultiRaceAvailabilityOption : IMultiPathAvailabilityOption
 public sealed class MultiRaceSystemEffect : IMultiPathSystemEffect<MultiRaceLifeScaleReference>
 {
     public string EffectType { get; set; } = string.Empty;
+    public string? Race { get; set; }
     public string Display { get; set; } = string.Empty;
     public JsonElement Value { get; set; }
     public MultiRaceLifeScaleReference? LifeScaleReference { get; set; }

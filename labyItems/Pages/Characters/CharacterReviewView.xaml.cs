@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using labyItems.Controls;
 using labyItems.Models.ViewModels;
+using labyItems.Models.Characters;
 using labyItems.Pages.AbilityCard;
 using labyItems.Pages.Characters.ViewModels;
 using labyItems.Services;
@@ -23,6 +24,9 @@ public partial class CharacterReviewView : ContentView
 
     private INotifyPropertyChanged? _boundVm;
     private bool _isNotesExpanded;
+    private bool _isLifeBreakdownExpanded;
+    private IReadOnlyList<LevelAbilityRowVm>? _projectedClassRows;
+    private IReadOnlyList<LevelAbilityRowVm>? _projectedRaceRows;
 
     public bool ShowSaveButton
     {
@@ -43,6 +47,10 @@ public partial class CharacterReviewView : ContentView
     }
 
     public ObservableCollection<CharacterReviewLifeScaleRowVm> LifeScaleRows { get; } = new();
+    public ObservableCollection<LifeBreakdownRow> LifeBreakdownRows { get; } = new();
+    public string BaseLifeText { get; private set; } = "—";
+    public string AdjustedLifeText { get; private set; } = "—";
+    public bool IsLifeBreakdownExpanded => _isLifeBreakdownExpanded;
     public ObservableCollection<CharacterReviewAbilityRowVm> PreEighthRows { get; } = new();
     public bool HasNoPreEighthRows => PreEighthRows.Count == 0;
 
@@ -76,6 +84,8 @@ public partial class CharacterReviewView : ContentView
         if (_boundVm != null)
             _boundVm.PropertyChanged += OnVmPropertyChanged;
 
+        _projectedClassRows = null;
+        _projectedRaceRows = null;
         RefreshProjection();
     }
 
@@ -107,6 +117,15 @@ public partial class CharacterReviewView : ContentView
             RaiseProjectionProperties();
             return;
         }
+
+        RaiseProjectionProperties();
+        RefreshLifeProjection(vm);
+        if (ReferenceEquals(_projectedClassRows, vm.ClassLevelAbilityRows)
+            && ReferenceEquals(_projectedRaceRows, vm.RaceLevelAbilityRows))
+            return;
+
+        _projectedClassRows = vm.ClassLevelAbilityRows;
+        _projectedRaceRows = vm.RaceLevelAbilityRows;
 
         var classByLevel = vm.ClassLevelAbilityRows
             .Where(row => row != null && !row.IsTableStage)
@@ -149,7 +168,31 @@ public partial class CharacterReviewView : ContentView
             });
         }
 
-        RaiseProjectionProperties();
+        OnPropertyChanged(nameof(HasNoPreEighthRows));
+    }
+
+    private void RefreshLifeProjection(WizardVm vm)
+    {
+        var levels = vm.ClassLevelAbilityRows.Where(row => !row.IsTableStage && row.Level is >= 1 and <= 8)
+            .OrderBy(row => row.Level)
+            .Where(row => int.TryParse(row.Body, out _) && int.TryParse(row.Loc, out _))
+            .Select(row => new LifeScalePoint(int.Parse(row.Body), int.Parse(row.Loc)))
+            .ToList();
+        var rows = CharacterLifeBreakdown.Build(levels, vm.LifeBreakdownAbilities, vm.PurchasedBaseLife);
+        LifeBreakdownRows.Clear();
+        foreach (var row in rows)
+            LifeBreakdownRows.Add(row);
+        var baseLife = vm.PurchasedBaseLife ?? (levels.Count == 0 ? (LifeScalePoint?)null : levels[^1]);
+        BaseLifeText = baseLife is { } point ? $"{point.Body}/{point.Loc}" : "—";
+        AdjustedLifeText = rows.Count == 0 ? "—" : rows[^1].RunningTotal;
+        OnPropertyChanged(nameof(BaseLifeText));
+        OnPropertyChanged(nameof(AdjustedLifeText));
+    }
+
+    private void OnLifeBreakdownClicked(object sender, EventArgs e)
+    {
+        _isLifeBreakdownExpanded = !_isLifeBreakdownExpanded;
+        OnPropertyChanged(nameof(IsLifeBreakdownExpanded));
     }
 
     private static void AddAbilityRows(

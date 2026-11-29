@@ -7,6 +7,22 @@ namespace labyItems.Tests;
 
 public sealed class BattleboardDamageMitigationServiceTests : ServiceTestBase
 {
+    [Theory]
+    [InlineData("Neuronic", true, false, 3, 2)]
+    [InlineData("Neuronic", true, true, 2, 1)]
+    [InlineData("Neuronic", false, true, 5, 3)]
+    [InlineData("Magic", true, true, 5, 3)]
+    public void AdeptOnlyHalvesIncomingNeuronicDamageAfterArmourAndRoundsAtTheEnd(
+        string channel, bool half, bool roundDown, int expectedTblp, int expectedLoc)
+    {
+        // Armour has already subtracted one point from each component.
+        var damage = BattleboardDamageMitigationService.ApplyPostArmourMitigation(5, 3, channel,
+            _ => 1, _ => 0, _ => false, isMiracleSource: false, isMantic: false,
+            halfNeuronicDamage: half, roundNeuronicDamageDown: roundDown);
+
+        Assert.Equal((expectedTblp, expectedLoc), damage);
+    }
+
     [Fact]
     public void ApplyPostArmourMitigation_HalfEffectMagic_RoundsUpAfterDivision()
     {

@@ -147,7 +147,7 @@
         "Spirit of Seeing"
       ],
       "2": [
-        "Cure Serious"
+        "Cure Serious Wounds"
       ],
       "3": [
         "Cure Disease",
@@ -491,7 +491,7 @@
     "Church of Tsu-Ling": {
       "1": [
         "Cure Wound",
-        "Summon Spiritual Candles",
+        "Spiritual Candles",
         "Halt"
       ],
       "2": [
@@ -563,7 +563,7 @@
       ],
       "2": [
         "Animate Zombie",
-        "Temp Curse"
+        "Temporary Curse"
       ],
       "3": [
         "Animate Skeleton",

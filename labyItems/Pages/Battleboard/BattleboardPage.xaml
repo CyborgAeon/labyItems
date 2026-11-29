@@ -7,6 +7,7 @@
        xmlns:controls="clr-namespace:labyItems.Controls"
        xmlns:sliders="clr-namespace:labyItems.Controls.Sliders"
        xmlns:helpers="clr-namespace:labyItems.Helpers"
+       xmlns:characters="clr-namespace:labyItems.Models.Characters"
        Title=""
        Shell.NavBarIsVisible="False"
        NavigationPage.HasNavigationBar="False"
@@ -714,6 +715,26 @@
                                                  Text="{Binding Points}"
                                                  HorizontalTextAlignment="End"/>
                                    </Grid>
+                            </Border>
+
+                            <Border Style="{StaticResource CardBorderStyle}" Padding="12"
+                                    StrokeShape="RoundRectangle 12"
+                                    Stroke="{StaticResource SurfaceBorderColor}"
+                                    IsVisible="{Binding HasPassiveMultiraceAbilities}">
+                                   <VerticalStackLayout Spacing="8">
+                                          <Label Text="Passive acquired abilities" FontAttributes="Bold"/>
+                                          <VerticalStackLayout Spacing="8"
+                                                               BindableLayout.ItemsSource="{Binding PassiveMultiraceAbilities}">
+                                                 <BindableLayout.ItemTemplate>
+                                                        <DataTemplate x:DataType="characters:AbilityDraft">
+                                                               <VerticalStackLayout Spacing="3">
+                                                                      <Label Text="{Binding Name}" FontAttributes="Bold"/>
+                                                                      <Label Text="{Binding Effect}"/>
+                                                               </VerticalStackLayout>
+                                                        </DataTemplate>
+                                                 </BindableLayout.ItemTemplate>
+                                          </VerticalStackLayout>
+                                   </VerticalStackLayout>
                             </Border>
 
                             <Border Style="{StaticResource CardBorderStyle}" Padding="12"

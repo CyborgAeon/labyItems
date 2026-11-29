@@ -3999,7 +3999,7 @@
   {
     "available": [
       {
-        "Field": "Race",
+        "Field": "EffectiveRace",
         "Operator": "In",
         "Value": [
           "Elf",
@@ -4013,6 +4013,13 @@
           "Drowe"
         ],
         "SpecialisationKey": "Race Subtype"
+      },
+      {
+        "Field": "HasPurchasedFullElfInnates",
+        "Operator": "NotIn",
+        "Value": [
+          "True"
+        ]
       }
     ],
     "table": 1,
@@ -5122,10 +5129,22 @@
   {
     "available": [
       {
-        "Field": "Specialisation",
+        "Field": "Race",
         "Operator": "In",
         "Value": [
-          "½ Elf bar ½ Drowe"
+          "Half Elf",
+          "Half-Elf"
+        ]
+      },
+      {
+        "Field": "Specialisation",
+        "Operator": "NotIn",
+        "Value": [
+          "Drowe",
+          "Winter",
+          "Autumn",
+          "Spring",
+          "Summer"
         ],
         "SpecialisationKey": "Race Subtype"
       }
@@ -19136,6 +19155,13 @@
         "Value": [
           "Acrobat"
         ]
+      },
+      {
+        "Field": "CompletedMultiClass",
+        "Operator": "In",
+        "Value": [
+          "Acrobat"
+        ]
       }
     ],
     "table": 7,
@@ -19161,6 +19187,13 @@
     "available": [
       {
         "Field": "AnyClass",
+        "Operator": "In",
+        "Value": [
+          "Acrobat"
+        ]
+      },
+      {
+        "Field": "CompletedMultiClass",
         "Operator": "In",
         "Value": [
           "Acrobat"
@@ -19196,6 +19229,13 @@
         "Value": [
           "Acrobat"
         ]
+      },
+      {
+        "Field": "CompletedMultiClass",
+        "Operator": "In",
+        "Value": [
+          "Acrobat"
+        ]
       }
     ],
     "table": 7,
@@ -19225,6 +19265,13 @@
         "Value": [
           "Adventurer"
         ]
+      },
+      {
+        "Field": "CompletedMultiClass",
+        "Operator": "In",
+        "Value": [
+          "Adventurer"
+        ]
       }
     ],
     "table": 7,
@@ -19250,6 +19297,13 @@
     "available": [
       {
         "Field": "AnyClass",
+        "Operator": "In",
+        "Value": [
+          "Arch-Druid"
+        ]
+      },
+      {
+        "Field": "CompletedMultiClass",
         "Operator": "In",
         "Value": [
           "Arch-Druid"
@@ -19285,6 +19339,13 @@
         "Value": [
           "Armour Master"
         ]
+      },
+      {
+        "Field": "CompletedMultiClass",
+        "Operator": "In",
+        "Value": [
+          "Armour Master"
+        ]
       }
     ],
     "table": 7,
@@ -19314,6 +19375,13 @@
         "Value": [
           "Armour Master"
         ]
+      },
+      {
+        "Field": "CompletedMultiClass",
+        "Operator": "In",
+        "Value": [
+          "Armour Master"
+        ]
       }
     ],
     "table": 7,
@@ -19339,6 +19407,13 @@
     "available": [
       {
         "Field": "AnyClass",
+        "Operator": "In",
+        "Value": [
+          "Battle-Master - B Class"
+        ]
+      },
+      {
+        "Field": "CompletedMultiClass",
         "Operator": "In",
         "Value": [
           "Battle-Master - B Class"
@@ -19374,6 +19449,13 @@
         "Value": [
           "Battle-Master - B Class"
         ]
+      },
+      {
+        "Field": "CompletedMultiClass",
+        "Operator": "In",
+        "Value": [
+          "Battle-Master - B Class"
+        ]
       }
     ],
     "table": 7,
@@ -19401,6 +19483,13 @@
     "available": [
       {
         "Field": "AnyClass",
+        "Operator": "In",
+        "Value": [
+          "Battle-Master - B Class"
+        ]
+      },
+      {
+        "Field": "CompletedMultiClass",
         "Operator": "In",
         "Value": [
           "Battle-Master - B Class"
@@ -19436,6 +19525,13 @@
         "Value": [
           "Battle-Master - E Class"
         ]
+      },
+      {
+        "Field": "CompletedMultiClass",
+        "Operator": "In",
+        "Value": [
+          "Battle-Master - E Class"
+        ]
       }
     ],
     "table": 7,
@@ -19463,6 +19559,13 @@
     "available": [
       {
         "Field": "AnyClass",
+        "Operator": "In",
+        "Value": [
+          "Battle-Master - E Class"
+        ]
+      },
+      {
+        "Field": "CompletedMultiClass",
         "Operator": "In",
         "Value": [
           "Battle-Master - E Class"
@@ -19498,6 +19601,13 @@
         "Value": [
           "Battle-Master - E Class"
         ]
+      },
+      {
+        "Field": "CompletedMultiClass",
+        "Operator": "In",
+        "Value": [
+          "Battle-Master - E Class"
+        ]
       }
     ],
     "table": 7,
@@ -19525,6 +19635,13 @@
     "available": [
       {
         "Field": "AnyClass",
+        "Operator": "In",
+        "Value": [
+          "Battle-Master - E Class"
+        ]
+      },
+      {
+        "Field": "CompletedMultiClass",
         "Operator": "In",
         "Value": [
           "Battle-Master - E Class"
@@ -19560,6 +19677,13 @@
         "Value": [
           "Battle-Master - E Class"
         ]
+      },
+      {
+        "Field": "CompletedMultiClass",
+        "Operator": "In",
+        "Value": [
+          "Battle-Master - E Class"
+        ]
       }
     ],
     "table": 7,
@@ -19587,6 +19711,13 @@
     "available": [
       {
         "Field": "AnyClass",
+        "Operator": "In",
+        "Value": [
+          "Battle-Master - O Class"
+        ]
+      },
+      {
+        "Field": "CompletedMultiClass",
         "Operator": "In",
         "Value": [
           "Battle-Master - O Class"
@@ -19622,6 +19753,13 @@
         "Value": [
           "Battle-Master - O Class"
         ]
+      },
+      {
+        "Field": "CompletedMultiClass",
+        "Operator": "In",
+        "Value": [
+          "Battle-Master - O Class"
+        ]
       }
     ],
     "table": 7,
@@ -19649,6 +19787,13 @@
     "available": [
       {
         "Field": "AnyClass",
+        "Operator": "In",
+        "Value": [
+          "Battle-Master - O Class"
+        ]
+      },
+      {
+        "Field": "CompletedMultiClass",
         "Operator": "In",
         "Value": [
           "Battle-Master - O Class"
@@ -19684,6 +19829,13 @@
         "Value": [
           "Demon Slayer"
         ]
+      },
+      {
+        "Field": "CompletedMultiClass",
+        "Operator": "In",
+        "Value": [
+          "Demon Slayer"
+        ]
       }
     ],
     "table": 7,
@@ -19709,6 +19861,13 @@
     "available": [
       {
         "Field": "AnyClass",
+        "Operator": "In",
+        "Value": [
+          "Demon Slayer"
+        ]
+      },
+      {
+        "Field": "CompletedMultiClass",
         "Operator": "In",
         "Value": [
           "Demon Slayer"
@@ -19742,6 +19901,13 @@
         "Value": [
           "Demon Slayer"
         ]
+      },
+      {
+        "Field": "CompletedMultiClass",
+        "Operator": "In",
+        "Value": [
+          "Demon Slayer"
+        ]
       }
     ],
     "table": 7,
@@ -19767,6 +19933,13 @@
     "available": [
       {
         "Field": "AnyClass",
+        "Operator": "In",
+        "Value": [
+          "Demon Slayer"
+        ]
+      },
+      {
+        "Field": "CompletedMultiClass",
         "Operator": "In",
         "Value": [
           "Demon Slayer"
@@ -19800,6 +19973,13 @@
         "Value": [
           "Demon Slayer"
         ]
+      },
+      {
+        "Field": "CompletedMultiClass",
+        "Operator": "In",
+        "Value": [
+          "Demon Slayer"
+        ]
       }
     ],
     "table": 7,
@@ -19825,6 +20005,13 @@
     "available": [
       {
         "Field": "AnyClass",
+        "Operator": "In",
+        "Value": [
+          "Guardian of Nature"
+        ]
+      },
+      {
+        "Field": "CompletedMultiClass",
         "Operator": "In",
         "Value": [
           "Guardian of Nature"
@@ -19860,6 +20047,13 @@
         "Value": [
           "Life's Avenger"
         ]
+      },
+      {
+        "Field": "CompletedMultiClass",
+        "Operator": "In",
+        "Value": [
+          "Life's Avenger"
+        ]
       }
     ],
     "table": 7,
@@ -19885,6 +20079,13 @@
     "available": [
       {
         "Field": "AnyClass",
+        "Operator": "In",
+        "Value": [
+          "Life's Avenger"
+        ]
+      },
+      {
+        "Field": "CompletedMultiClass",
         "Operator": "In",
         "Value": [
           "Life's Avenger"
@@ -19918,6 +20119,13 @@
         "Value": [
           "Life's Avenger"
         ]
+      },
+      {
+        "Field": "CompletedMultiClass",
+        "Operator": "In",
+        "Value": [
+          "Life's Avenger"
+        ]
       }
     ],
     "table": 7,
@@ -19943,6 +20151,13 @@
     "available": [
       {
         "Field": "AnyClass",
+        "Operator": "In",
+        "Value": [
+          "Life's Avenger"
+        ]
+      },
+      {
+        "Field": "CompletedMultiClass",
         "Operator": "In",
         "Value": [
           "Life's Avenger"
@@ -19976,6 +20191,13 @@
         "Value": [
           "Master of the Dead"
         ]
+      },
+      {
+        "Field": "CompletedMultiClass",
+        "Operator": "In",
+        "Value": [
+          "Master of the Dead"
+        ]
       }
     ],
     "table": 7,
@@ -20001,6 +20223,13 @@
     "available": [
       {
         "Field": "AnyClass",
+        "Operator": "In",
+        "Value": [
+          "Priest of the Runes"
+        ]
+      },
+      {
+        "Field": "CompletedMultiClass",
         "Operator": "In",
         "Value": [
           "Priest of the Runes"
@@ -20034,13 +20263,20 @@
         "Value": [
           "Psycher"
         ]
+      },
+      {
+        "Field": "CompletedMultiClass",
+        "Operator": "In",
+        "Value": [
+          "Psycher"
+        ]
       }
     ],
     "table": 7,
     "cost": 10,
-    "displayName": "Neuronic Dart x2/level",
+    "displayName": "Neuronic Dart",
     "index": "neuronic-dart-x2-level",
-    "desc": "As tables.",
+    "desc": "One additional innate of Neuronic Dart; see the Oraculum Insight rule.",
     "sourceBook": "evolution-classes",
     "preReqs": [
       "Psycher:1"
@@ -20050,7 +20286,8 @@
     "data": {
       "postSixthMultiClassOption": true,
       "multiClass": "Psycher",
-      "abilityRef": "ability.mc.psycher.l1",
+      "abilityRef": "ability.neuronic-dart",
+      "purchasedInnateCount": 1,
       "rulesAbilityRefs": [],
       "sourceNotation": "(10,∞)"
     }
@@ -20059,6 +20296,13 @@
     "available": [
       {
         "Field": "AnyClass",
+        "Operator": "In",
+        "Value": [
+          "Psycher"
+        ]
+      },
+      {
+        "Field": "CompletedMultiClass",
         "Operator": "In",
         "Value": [
           "Psycher"
@@ -20080,6 +20324,7 @@
       "postSixthMultiClassOption": true,
       "multiClass": "Psycher",
       "abilityRef": "ability.mc.psycher.l2",
+      "purchasedInnateCount": 1,
       "rulesAbilityRefs": [],
       "sourceNotation": "(60, 4)"
     }
@@ -20088,6 +20333,13 @@
     "available": [
       {
         "Field": "AnyClass",
+        "Operator": "In",
+        "Value": [
+          "Psycher"
+        ]
+      },
+      {
+        "Field": "CompletedMultiClass",
         "Operator": "In",
         "Value": [
           "Psycher"
@@ -20109,6 +20361,7 @@
       "postSixthMultiClassOption": true,
       "multiClass": "Psycher",
       "abilityRef": "ability.mc.psycher.l3",
+      "purchasedInnateCount": 1,
       "rulesAbilityRefs": [],
       "sourceNotation": "(30, 4)"
     }
@@ -20121,13 +20374,20 @@
         "Value": [
           "Psycher"
         ]
+      },
+      {
+        "Field": "CompletedMultiClass",
+        "Operator": "In",
+        "Value": [
+          "Psycher"
+        ]
       }
     ],
     "table": 7,
     "cost": 65,
     "displayName": "Neuronic Bolt",
     "index": "neuronic-bolt",
-    "desc": "As tables.",
+    "desc": "One additional innate of Neuronic Bolt; see the Oraculum Insight rule.",
     "sourceBook": "evolution-classes",
     "preReqs": [
       "Psycher:5"
@@ -20137,7 +20397,8 @@
     "data": {
       "postSixthMultiClassOption": true,
       "multiClass": "Psycher",
-      "abilityRef": "ability.mc.psycher.l5",
+      "abilityRef": "ability.neuronic-bolt",
+      "purchasedInnateCount": 1,
       "rulesAbilityRefs": [],
       "sourceNotation": "(65, 1)"
     }
@@ -20146,6 +20407,13 @@
     "available": [
       {
         "Field": "AnyClass",
+        "Operator": "In",
+        "Value": [
+          "Scholar"
+        ]
+      },
+      {
+        "Field": "CompletedMultiClass",
         "Operator": "In",
         "Value": [
           "Scholar"
@@ -20179,6 +20447,13 @@
         "Value": [
           "Spiritual Celebrant"
         ]
+      },
+      {
+        "Field": "CompletedMultiClass",
+        "Operator": "In",
+        "Value": [
+          "Spiritual Celebrant"
+        ]
       }
     ],
     "table": 7,
@@ -20204,6 +20479,13 @@
     "available": [
       {
         "Field": "AnyClass",
+        "Operator": "In",
+        "Value": [
+          "Spiritual Dominator"
+        ]
+      },
+      {
+        "Field": "CompletedMultiClass",
         "Operator": "In",
         "Value": [
           "Spiritual Dominator"
@@ -20237,6 +20519,13 @@
         "Value": [
           "Spiritual Exorcist"
         ]
+      },
+      {
+        "Field": "CompletedMultiClass",
+        "Operator": "In",
+        "Value": [
+          "Spiritual Exorcist"
+        ]
       }
     ],
     "table": 7,
@@ -20262,6 +20551,13 @@
     "available": [
       {
         "Field": "AnyClass",
+        "Operator": "In",
+        "Value": [
+          "Spiritual Maelstrom"
+        ]
+      },
+      {
+        "Field": "CompletedMultiClass",
         "Operator": "In",
         "Value": [
           "Spiritual Maelstrom"
@@ -20295,6 +20591,13 @@
         "Value": [
           "Spiritual Summoner"
         ]
+      },
+      {
+        "Field": "CompletedMultiClass",
+        "Operator": "In",
+        "Value": [
+          "Spiritual Summoner"
+        ]
       }
     ],
     "table": 7,
@@ -20324,6 +20627,13 @@
         "Value": [
           "Stalker"
         ]
+      },
+      {
+        "Field": "CompletedMultiClass",
+        "Operator": "In",
+        "Value": [
+          "Stalker"
+        ]
       }
     ],
     "table": 7,
@@ -20349,6 +20659,13 @@
     "available": [
       {
         "Field": "AnyClass",
+        "Operator": "In",
+        "Value": [
+          "Stalker"
+        ]
+      },
+      {
+        "Field": "CompletedMultiClass",
         "Operator": "In",
         "Value": [
           "Stalker"
@@ -20383,6 +20700,13 @@
         "Value": [
           "Stalker"
         ]
+      },
+      {
+        "Field": "CompletedMultiClass",
+        "Operator": "In",
+        "Value": [
+          "Stalker"
+        ]
       }
     ],
     "table": 7,
@@ -20408,6 +20732,13 @@
     "available": [
       {
         "Field": "AnyClass",
+        "Operator": "In",
+        "Value": [
+          "Stalker"
+        ]
+      },
+      {
+        "Field": "CompletedMultiClass",
         "Operator": "In",
         "Value": [
           "Stalker"
@@ -20441,6 +20772,13 @@
         "Value": [
           "Survivor"
         ]
+      },
+      {
+        "Field": "CompletedMultiClass",
+        "Operator": "In",
+        "Value": [
+          "Survivor"
+        ]
       }
     ],
     "table": 9,
@@ -20470,13 +20808,20 @@
         "Value": [
           "Telekinetic"
         ]
+      },
+      {
+        "Field": "CompletedMultiClass",
+        "Operator": "In",
+        "Value": [
+          "Telekinetic"
+        ]
       }
     ],
     "table": 7,
     "cost": 45,
     "displayName": "Telekinetic Flash",
     "index": "telekinetic-flash",
-    "desc": "As tables.",
+    "desc": "One additional innate of Telekinetic Flash; see the Oraculum Insight rule.",
     "sourceBook": "evolution-classes",
     "preReqs": [
       "Telekinetic:2"
@@ -20486,7 +20831,8 @@
     "data": {
       "postSixthMultiClassOption": true,
       "multiClass": "Telekinetic",
-      "abilityRef": "ability.mc.telekinetic.l2",
+      "abilityRef": "ability.telekinetic-flash",
+      "purchasedInnateCount": 1,
       "rulesAbilityRefs": [],
       "sourceNotation": "(45, 6)"
     }
@@ -20499,13 +20845,20 @@
         "Value": [
           "Telekinetic"
         ]
+      },
+      {
+        "Field": "CompletedMultiClass",
+        "Operator": "In",
+        "Value": [
+          "Telekinetic"
+        ]
       }
     ],
     "table": 7,
     "cost": 20,
     "displayName": "Detonate",
     "index": "detonate",
-    "desc": "As tables.",
+    "desc": "One additional shared innate. Casting costs 9 TBLP at range or 3 TBLP by touch.",
     "sourceBook": "evolution-classes",
     "preReqs": [
       "Telekinetic:3"
@@ -20516,6 +20869,7 @@
       "postSixthMultiClassOption": true,
       "multiClass": "Telekinetic",
       "abilityRef": "ability.mc.telekinetic.l3",
+      "purchasedInnateCount": 1,
       "rulesAbilityRefs": [],
       "sourceNotation": "(20, 12)"
     }
@@ -20524,6 +20878,13 @@
     "available": [
       {
         "Field": "AnyClass",
+        "Operator": "In",
+        "Value": [
+          "Tribal Warlord"
+        ]
+      },
+      {
+        "Field": "CompletedMultiClass",
         "Operator": "In",
         "Value": [
           "Tribal Warlord"
@@ -20557,6 +20918,13 @@
         "Value": [
           "Tribal Warlord"
         ]
+      },
+      {
+        "Field": "CompletedMultiClass",
+        "Operator": "In",
+        "Value": [
+          "Tribal Warlord"
+        ]
       }
     ],
     "table": 7,
@@ -20582,6 +20950,13 @@
     "available": [
       {
         "Field": "AnyClass",
+        "Operator": "In",
+        "Value": [
+          "VWE: General"
+        ]
+      },
+      {
+        "Field": "CompletedMultiClass",
         "Operator": "In",
         "Value": [
           "VWE: General"
@@ -20616,6 +20991,13 @@
         "Value": [
           "VWE: General"
         ]
+      },
+      {
+        "Field": "CompletedMultiClass",
+        "Operator": "In",
+        "Value": [
+          "VWE: General"
+        ]
       }
     ],
     "table": 7,
@@ -20646,6 +21028,13 @@
         "Value": [
           "VWE: General"
         ]
+      },
+      {
+        "Field": "CompletedMultiClass",
+        "Operator": "In",
+        "Value": [
+          "VWE: General"
+        ]
       }
     ],
     "table": 7,
@@ -20671,6 +21060,13 @@
     "available": [
       {
         "Field": "AnyClass",
+        "Operator": "In",
+        "Value": [
+          "VWE: General"
+        ]
+      },
+      {
+        "Field": "CompletedMultiClass",
         "Operator": "In",
         "Value": [
           "VWE: General"
@@ -20706,6 +21102,13 @@
         "Value": [
           "VWE: General"
         ]
+      },
+      {
+        "Field": "CompletedMultiClass",
+        "Operator": "In",
+        "Value": [
+          "VWE: General"
+        ]
       }
     ],
     "table": 7,
@@ -20731,6 +21134,13 @@
     "available": [
       {
         "Field": "AnyClass",
+        "Operator": "In",
+        "Value": [
+          "VWE: Healing"
+        ]
+      },
+      {
+        "Field": "CompletedMultiClass",
         "Operator": "In",
         "Value": [
           "VWE: Healing"
@@ -20764,6 +21174,13 @@
         "Value": [
           "VWE: Healing"
         ]
+      },
+      {
+        "Field": "CompletedMultiClass",
+        "Operator": "In",
+        "Value": [
+          "VWE: Healing"
+        ]
       }
     ],
     "table": 7,
@@ -20789,6 +21206,13 @@
     "available": [
       {
         "Field": "AnyClass",
+        "Operator": "In",
+        "Value": [
+          "VWE: Healing"
+        ]
+      },
+      {
+        "Field": "CompletedMultiClass",
         "Operator": "In",
         "Value": [
           "VWE: Healing"
@@ -20822,6 +21246,13 @@
         "Value": [
           "VWE: Healing"
         ]
+      },
+      {
+        "Field": "CompletedMultiClass",
+        "Operator": "In",
+        "Value": [
+          "VWE: Healing"
+        ]
       }
     ],
     "table": 7,
@@ -20847,6 +21278,13 @@
     "available": [
       {
         "Field": "AnyClass",
+        "Operator": "In",
+        "Value": [
+          "VWE: Healing"
+        ]
+      },
+      {
+        "Field": "CompletedMultiClass",
         "Operator": "In",
         "Value": [
           "VWE: Healing"
@@ -20880,6 +21318,13 @@
         "Value": [
           "VWE: Poison"
         ]
+      },
+      {
+        "Field": "CompletedMultiClass",
+        "Operator": "In",
+        "Value": [
+          "VWE: Poison"
+        ]
       }
     ],
     "table": 7,
@@ -20905,6 +21350,13 @@
     "available": [
       {
         "Field": "AnyClass",
+        "Operator": "In",
+        "Value": [
+          "VWE: Poison"
+        ]
+      },
+      {
+        "Field": "CompletedMultiClass",
         "Operator": "In",
         "Value": [
           "VWE: Poison"
@@ -20938,6 +21390,13 @@
         "Value": [
           "VWE: Poison"
         ]
+      },
+      {
+        "Field": "CompletedMultiClass",
+        "Operator": "In",
+        "Value": [
+          "VWE: Poison"
+        ]
       }
     ],
     "table": 7,
@@ -20963,6 +21422,13 @@
     "available": [
       {
         "Field": "AnyClass",
+        "Operator": "In",
+        "Value": [
+          "VWE: Poison"
+        ]
+      },
+      {
+        "Field": "CompletedMultiClass",
         "Operator": "In",
         "Value": [
           "VWE: Poison"
@@ -20996,6 +21462,13 @@
         "Value": [
           "VWE: Poison"
         ]
+      },
+      {
+        "Field": "CompletedMultiClass",
+        "Operator": "In",
+        "Value": [
+          "VWE: Poison"
+        ]
       }
     ],
     "table": 7,
@@ -21021,6 +21494,13 @@
     "available": [
       {
         "Field": "AnyClass",
+        "Operator": "In",
+        "Value": [
+          "VWE: Poison"
+        ]
+      },
+      {
+        "Field": "CompletedMultiClass",
         "Operator": "In",
         "Value": [
           "VWE: Poison"
@@ -21054,6 +21534,13 @@
         "Value": [
           "War-Dancer"
         ]
+      },
+      {
+        "Field": "CompletedMultiClass",
+        "Operator": "In",
+        "Value": [
+          "War-Dancer"
+        ]
       }
     ],
     "table": 7,
@@ -21079,6 +21566,13 @@
     "available": [
       {
         "Field": "AnyClass",
+        "Operator": "In",
+        "Value": [
+          "War-Dancer"
+        ]
+      },
+      {
+        "Field": "CompletedMultiClass",
         "Operator": "In",
         "Value": [
           "War-Dancer"
@@ -21112,6 +21606,13 @@
         "Value": [
           "War-Mage"
         ]
+      },
+      {
+        "Field": "CompletedMultiClass",
+        "Operator": "In",
+        "Value": [
+          "War-Mage"
+        ]
       }
     ],
     "table": 7,
@@ -21137,6 +21638,13 @@
     "available": [
       {
         "Field": "AnyClass",
+        "Operator": "In",
+        "Value": [
+          "Acrobat"
+        ]
+      },
+      {
+        "Field": "CompletedMultiClass",
         "Operator": "In",
         "Value": [
           "Acrobat"
@@ -21170,6 +21678,13 @@
         "Value": [
           "Psycher"
         ]
+      },
+      {
+        "Field": "CompletedMultiClass",
+        "Operator": "In",
+        "Value": [
+          "Psycher"
+        ]
       }
     ],
     "table": 7,
@@ -21187,6 +21702,7 @@
       "postSixthMultiClassOption": true,
       "multiClass": "Psycher",
       "abilityRef": "ability.neuronic-blast",
+      "purchasedInnateCount": 1,
       "rulesAbilityRefs": [],
       "sourceNotation": "(30, 3)"
     }
@@ -21199,24 +21715,31 @@
         "Value": [
           "Telekinetic"
         ]
+      },
+      {
+        "Field": "CompletedMultiClass",
+        "Operator": "In",
+        "Value": [
+          "Telekinetic"
+        ]
       }
     ],
     "table": 7,
     "cost": 25,
-    "displayName": "Telekinesis",
+    "displayName": "Greater Telekinesis",
     "index": "telekinesis",
-    "desc": "This spell will move one object as directed by the caster. The force of the telekinesis equals the force the referee can exert with one hand. It cannot be used to wield a weapon effectively. It cannot pick up objects that contain a spirit. Only one Telekinesis may be cast upon one object or by a wizard at any one time.\nVerbal: Sylphs of air I conjure thee telekinesise that... to there",
+    "desc": "One additional innate of Greater Telekinesis; see the Oraculum Insight rule.",
     "sourceBook": "evolution-classes",
     "preReqs": [
-      "Telekinetic:4",
-      "Telekinetic:5"
+      "Telekinetic:4"
     ],
     "CanAddMultiple": true,
     "maxAvailable": 4,
     "data": {
       "postSixthMultiClassOption": true,
       "multiClass": "Telekinetic",
-      "abilityRef": "ability.telekinesis",
+      "abilityRef": "ability.greater-telekinesis",
+      "purchasedInnateCount": 1,
       "rulesAbilityRefs": [],
       "sourceNotation": "(25, 4)"
     }
@@ -21229,16 +21752,22 @@
         "Value": [
           "Telekinetic"
         ]
+      },
+      {
+        "Field": "CompletedMultiClass",
+        "Operator": "In",
+        "Value": [
+          "Telekinetic"
+        ]
       }
     ],
     "table": 7,
     "cost": 55,
-    "displayName": "Telekinesis",
+    "displayName": "Telekinetic Crush",
     "index": "telekinesis-2",
-    "desc": "This spell will move one object as directed by the caster. The force of the telekinesis equals the force the referee can exert with one hand. It cannot be used to wield a weapon effectively. It cannot pick up objects that contain a spirit. Only one Telekinesis may be cast upon one object or by a wizard at any one time.\nVerbal: Sylphs of air I conjure thee telekinesise that... to there",
+    "desc": "One additional innate of Telekinetic Crush; see the Oraculum Insight rule.",
     "sourceBook": "evolution-classes",
     "preReqs": [
-      "Telekinetic:4",
       "Telekinetic:5"
     ],
     "CanAddMultiple": true,
@@ -21246,7 +21775,8 @@
     "data": {
       "postSixthMultiClassOption": true,
       "multiClass": "Telekinetic",
-      "abilityRef": "ability.telekinesis",
+      "abilityRef": "ability.telekinetic-crush",
+      "purchasedInnateCount": 1,
       "rulesAbilityRefs": [],
       "sourceNotation": "(55, 2)"
     }
@@ -21255,6 +21785,13 @@
     "available": [
       {
         "Field": "AnyClass",
+        "Operator": "In",
+        "Value": [
+          "Tribal Warlord"
+        ]
+      },
+      {
+        "Field": "CompletedMultiClass",
         "Operator": "In",
         "Value": [
           "Tribal Warlord"
@@ -28718,5 +29255,36 @@
       "Armoured Defence"
     ],
     "sourceBook": "Engarde"
+  },
+  {
+    "available": [
+      {
+        "Field": "OriginalClass",
+        "Operator": "In",
+        "Value": [
+          "Psi-Master",
+          "Seer",
+          "Mystic",
+          "Silver Warden",
+          "Psionic Drowe",
+          "Awakener",
+          "Psycher",
+          "Slayer"
+        ]
+      }
+    ],
+    "table": 1,
+    "cost": 15,
+    "displayName": "Neuronic Penetration",
+    "index": "neuronic-penetration-advanced-neuronics",
+    "desc": "One additional daily Neuronic Penetration. Up to eight purchases from the character's Advanced Neuronics table.",
+    "sourceBook": "Oraculum Insight",
+    "preReqs": [],
+    "CanAddMultiple": true,
+    "maxAvailable": 8,
+    "data": {
+      "abilityRef": "ability.neuronic-penetration",
+      "purchasedInnateCount": 1
+    }
   }
 ]

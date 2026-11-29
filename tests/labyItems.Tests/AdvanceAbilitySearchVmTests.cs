@@ -39,6 +39,26 @@ public sealed class AdvanceAbilitySearchVmTests : ServiceTestBase
     }
 
     [Fact]
+    public async Task CommitSelection_PassesAllSelectedAbilitiesToHost()
+    {
+        var draft = new CharacterDraft { Class = "Wizard", Race = "Human" };
+        var root = new AdvanceCharacterVm(draft);
+        using var vm = new AdvanceAbilitySearchVm(root);
+        await vm.LoadAsync();
+        await WaitForAsync(() => vm.FilteredAbilities.Count >= 2);
+
+        var selected = vm.FilteredAbilities.Take(2).ToArray();
+        foreach (var item in selected)
+            vm.ToggleSelectAbilityCommand.Execute(item);
+
+        await WaitForAsync(() => vm.SelectedCount == 2);
+        vm.CommitSelection();
+
+        Assert.Equal(2, root.AddedAbilities.Count);
+        Assert.All(selected, item => Assert.Contains(item.Ability, root.AddedAbilities));
+    }
+
+    [Fact]
     public async Task ToggleSelectedOnly_FiltersToSelectedAbilities()
     {
         var root = new AdvanceCharacterVm(new CharacterDraft

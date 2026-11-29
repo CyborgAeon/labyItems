@@ -83,6 +83,8 @@ public static class SQLiteTestStore
         return id;
     }
 
+    public static void RemoveEvolution(int id) => EvolutionRows.RemoveAll(row => row.Id == id);
+
     public static void AddEvolutionNgram(int evolutionId, string token)
     {
         if (string.IsNullOrWhiteSpace(token))

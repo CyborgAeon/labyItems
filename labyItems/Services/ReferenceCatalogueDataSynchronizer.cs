@@ -168,34 +168,65 @@ public sealed class ReferenceCatalogueDataSynchronizer : IReferenceCatalogueData
     private static string StableId(Catalogue catalogue, string identity)
         => new Guid(SHA256.HashData(Encoding.UTF8.GetBytes($"catalogue|{catalogue.Table}|{identity}"))[..16]).ToString();
 
-    internal static async Task<IReadOnlyList<RuleDefinition>> ReadPackagedRulesAsync()
-    {
-        var definitions = new List<RuleDefinition>();
-        foreach (var catalogue in Catalogues)
-        {
-            var kind = catalogue.Table switch
+    private static readonly IReadOnlyDictionary<RuleCatalogueKind, Lazy<Task<IReadOnlyList<DynamicPowerOption>>>>
+        PackagedPowers = Catalogues.ToDictionary(
+            catalogue => catalogue.Table switch
             {
                 "spells" => RuleCatalogueKind.Spell,
                 "miracles" => RuleCatalogueKind.Miracle,
                 "evocs" => RuleCatalogueKind.Evocation,
                 "neuronics" => RuleCatalogueKind.Neuronic,
                 _ => throw new InvalidDataException($"Unrecognised rule catalogue {catalogue.Table}.")
-            };
+            },
+            catalogue => new Lazy<Task<IReadOnlyList<DynamicPowerOption>>>(() => ReadPackagedPowersAsync(catalogue)));
 
-            var json = await ServiceHelper.ReadPackageTextAsync(catalogue.Asset).ConfigureAwait(false);
-            foreach (var row in ParseRows(catalogue, json).DistinctBy(row => Identity(catalogue, row)))
-            {
-                using var entry = JsonDocument.Parse((string)row["data_json"]!);
-                var page = Text(entry.RootElement, "sourcePage");
-                var source = page.Length == 0
-                    ? $"Existing transcription ({catalogue.Asset})"
-                    : $"Existing transcription ({catalogue.Asset}, p. {page})";
-                definitions.Add(new(kind, StableId(catalogue, Identity(catalogue, row)),
-                    (string)row["name"]!, (string?)row["description"], source, []));
-            }
+    internal static Task<IReadOnlyList<DynamicPowerOption>> GetPackagedPowersAsync(RuleCatalogueKind kind)
+        => PackagedPowers.TryGetValue(kind, out var load)
+            ? load.Value
+            : Task.FromResult<IReadOnlyList<DynamicPowerOption>>([]);
+
+    internal static async Task<IReadOnlyList<RuleDefinition>> ReadPackagedRulesAsync()
+    {
+        var catalogues = await Task.WhenAll(PackagedPowers.Values.Select(load => load.Value)).ConfigureAwait(false);
+        return catalogues.SelectMany(powers => powers).Select(power => new RuleDefinition(
+            power.Kind, power.Id, power.Name, power.Effect, power.Source, [])).ToArray();
+    }
+
+    private static async Task<IReadOnlyList<DynamicPowerOption>> ReadPackagedPowersAsync(Catalogue catalogue)
+    {
+        var kind = catalogue.Table switch
+        {
+            "spells" => RuleCatalogueKind.Spell,
+            "miracles" => RuleCatalogueKind.Miracle,
+            "evocs" => RuleCatalogueKind.Evocation,
+            _ => RuleCatalogueKind.Neuronic
+        };
+        var json = await ServiceHelper.ReadPackageTextAsync(catalogue.Asset).ConfigureAwait(false);
+        var options = new Dictionary<string, DynamicPowerOption>(StringComparer.OrdinalIgnoreCase);
+        foreach (var row in ParseRows(catalogue, json))
+        {
+            using var entry = JsonDocument.Parse((string)row["data_json"]!);
+            var root = entry.RootElement;
+            if (Boolean(root, "NonStandard"))
+                continue;
+
+            var id = StableId(catalogue, Identity(catalogue, row));
+            var page = Text(root, "sourcePage");
+            var source = page.Length == 0
+                ? $"Existing transcription ({catalogue.Asset})"
+                : $"Existing transcription ({catalogue.Asset}, p. {page})";
+            var fields = Property(root, "fields") is { ValueKind: JsonValueKind.Array } fieldArray
+                ? Array.AsReadOnly(fieldArray.Deserialize<string[]>() ?? [])
+                : (IReadOnlyList<string>)[];
+
+            options.TryAdd(id, new(id, (string)row["name"]!, (int)row[catalogue.PowerColumn]!,
+                kind, (string?)row["description"], source, Text(root, "colour"),
+                Text(root, "alignment"), Text(root, "sphere"), Boolean(root, "isAdvanced"), fields));
         }
 
-        return definitions;
+        return Array.AsReadOnly(options.Values.OrderBy(option => option.Name, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(option => option.DisplayName, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(option => option.Id, StringComparer.Ordinal).ToArray());
     }
 
     private static string Identity(Catalogue catalogue, IReadOnlyDictionary<string, object?> row)

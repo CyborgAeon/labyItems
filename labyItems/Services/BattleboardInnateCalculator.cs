@@ -2,7 +2,9 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using labyItems.Helpers;
 using labyItems.Models;
+using labyItems.Models.Abilities;
 using labyItems.Models.Characters;
+using labyItems.Services.Specialisations;
 
 namespace labyItems.Services;
 
@@ -42,48 +44,330 @@ public static class BattleboardInnateCalculator
         IEnumerable<Item>? assignedItems = null)
     {
         var character = draft ?? new CharacterDraft();
-        var totals = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-
-        foreach (var innate in character.Innates ?? new List<InnateAbilityDraft>())
-            AddInnate(totals, innate?.Name, innate?.Rank ?? 0);
-
-        var items = (assignedItems ?? ResolveAssignedItems(character)).ToList();
-        foreach (var item in items)
-        {
-            var payload = ItemEmailService.TryDeserializeItemPayload(item?.PayloadJson);
-            var abilities = payload?.Item?.Abilities ?? new List<CalcResult>();
-
-            foreach (var ability in abilities)
-            {
-                foreach (var itemInnate in ExtractItemInnates(ability))
-                    AddInnate(totals, itemInnate.Name, itemInnate.Rank);
-            }
-        }
-
-        return totals
-            .Where(kvp => kvp.Value > 0)
-            .OrderBy(kvp => kvp.Key, StringComparer.OrdinalIgnoreCase)
-            .Select(kvp => new InnateAbilityDraft
-            {
-                Name = kvp.Key,
-                Rank = kvp.Value
-            })
-            .ToList();
+        return CalculateCore(character.Innates ?? [], assignedItems ?? ResolveAssignedItems(character));
     }
 
     public static async Task<List<InnateAbilityDraft>> CalculateAsync(CharacterDraft draft, IEnumerable<Item> assignedItems)
-    {
-        var baseInnates = Calculate(draft, assignedItems);
-        var additional = await MultiRaceInnateResolver.ResolveAsync(draft).ConfigureAwait(false);
-        if (additional.Count == 0)
-            return baseInnates;
+        => (await ResolveAcquisitionsAsync(draft, assignedItems).ConfigureAwait(false)).Innates.ToList();
 
+    public static async Task<ResolvedBattleboardAcquisitions> ResolveAcquisitionsAsync(
+        CharacterDraft draft, IEnumerable<Item> assignedItems)
+    {
+        var session = LabyrintheSession.Shared;
+        var version = session.Version;
+        var multiClassTask = MultiClassAcquisitionResolver.ResolveAsync(draft);
+        var multiRaceTask = MultiRaceInnateResolver.ResolveAsync(draft);
+        var fullElfTask = MultiRaceInnateResolver.ResolveFullElfAbilitiesAsync(draft);
+        var talentTask = MultiRaceTalentResolver.ResolveAbilitiesAsync(draft);
+        var specialisationTask = ResolveSelectedSpecialisationAbilitiesAsync(draft);
+        var raceIntervalTask = MultiRaceTalentResolver.ResolveIntervalPoliciesAsync(draft);
+        var purchasedInnateTask = ResolvePurchasedInnatesAsync(draft);
+        var allocationTask = CharacterPowerAllocationService.ResolveSavedAsync(draft);
+        var elementalChoicesTask = ElementalStudentSpellResolver.ResolveAsync(draft);
+        await Task.WhenAll(multiClassTask, multiRaceTask, fullElfTask, talentTask, specialisationTask,
+            raceIntervalTask, purchasedInnateTask, allocationTask, elementalChoicesTask).ConfigureAwait(false);
+        session.RequireVersion(version);
+
+        var isFullElf = MultiRaceInnateResolver.IsCompletedFullElf(draft);
+        var savedAbilities = draft.Abilities ?? [];
+        var replaced = savedAbilities.Where(ability => ability != null && (
+            IsProjectedAbility(ability) || multiClassTask.Result.ReplacedAbilities.Contains(ability)
+            || isFullElf && string.Equals(ability.AbilityKey, "ability.half-spirit", StringComparison.OrdinalIgnoreCase))).ToArray();
+        var keptAbilities = savedAbilities.Except(replaced).Where(ability => ability != null).ToArray();
+        var savedInnates = RemoveProjectedInnates(draft.Innates ?? [], replaced).ToArray();
+        var knownKeys = keptAbilities.Select(AbilityIdentity).Where(key => key.Length > 0).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var supplemental = specialisationTask.Result.Where(ability =>
+            ability.AbilityType is AbilityType.AtWill or AbilityType.Innate && !knownKeys.Contains(AbilityIdentity(ability))
+            && (ability.AbilityType != AbilityType.Innate || !savedInnates.Any(saved => saved.Name.Equals(
+                ability.BattleboardNameOverride ?? ability.Name, StringComparison.OrdinalIgnoreCase))))
+            .ToArray();
+        var allocations = allocationTask.Result;
+        var allocatedAbilities = allocations.SelectMany(CharacterPowerAllocationService.ToAbilities);
+        var elementalSpells = elementalChoicesTask.Result.Select(pair => new AbilityDraft
+        {
+            AbilityKey = pair.Value.Id,
+            GrantInstanceId = $"{ElementalStudentSpellResolver.Source}::{pair.Key}",
+            Source = $"MultiClass:{ElementalStudentSpellResolver.Source}",
+            AbilityType = AbilityType.Static,
+            Name = pair.Value.DisplayName,
+            Effect = $"Cast as a learned spell. {ElementalStudentSpellResolver.GetSlotLabel(pair.Key)}.",
+            BattleboardNameOverride = $"Elemental Student – {pair.Value.DisplayName} ({pair.Value.Level} mana)"
+        });
+        var extractedAbilities = multiClassTask.Result.Abilities.Concat(talentTask.Result).Concat(supplemental)
+            .Concat(fullElfTask.Result).Concat(allocatedAbilities).Concat(elementalSpells).ToArray();
+        var characterInnates = savedInnates.Concat(multiRaceTask.Result).Concat(ToInnates(extractedAbilities))
+            .Concat(purchasedInnateTask.Result).ToArray();
+        var resolvedInnates = CalculateCore(characterInnates, assignedItems);
+        IReadOnlyDictionary<string, int>? effectivePools = allocations.Count > 0
+            ? CharacterPowerAllocationService.MergeUnrestrictedPools(draft.PowerPools, allocations.Select(item => item.Allocation))
+            : null;
+        if (isFullElf)
+            effectivePools = (effectivePools ?? draft.PowerPools ?? [])
+                .Where(pair => !MultiRaceInnateResolver.IsSpiritPowerPool(pair.Key))
+                .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.OrdinalIgnoreCase);
+
+        return new(keptAbilities.Concat(extractedAbilities).ToArray(), resolvedInnates,
+            AbilityUsageResolver.ResolveIntervals(multiClassTask.Result.UsagePolicies.Concat(raceIntervalTask.Result), characterInnates))
+        {
+            EffectivePowerPools = effectivePools,
+            AdditionalCastableSpells = elementalChoicesTask.Result.Values.ToArray()
+        };
+    }
+
+    private static async Task<IReadOnlyList<InnateAbilityDraft>> ResolvePurchasedInnatesAsync(CharacterDraft draft)
+    {
+        if (draft.AdvancementAbilities is not { Count: > 0 } selections)
+            return [];
+
+        var options = (await EvolutionService.GetPurchasedInnateOptionsAsync().ConfigureAwait(false))
+            .Where(option => CharacterProgressionTables.HasReachedTable(draft.Points, option.Table)).ToArray();
+        if (options.Length == 0)
+            return [];
+
+        var counts = selections.Where(selection => !string.IsNullOrWhiteSpace(selection))
+            .ToLookup(selection => selection.Trim(), StringComparer.OrdinalIgnoreCase);
+        var selected = options.Select(option => (Option: option, Count: CountPurchases(option)))
+            .Where(entry => entry.Count > 0).ToArray();
+        if (selected.Length == 0)
+            return [];
+
+        var classTask = ClassService.GetAllAsync();
+        var raceTask = PeopleService.GetAllAsync();
+        var definitionTask = SpecialisationDefinitionRepository.GetIndexAsync();
+        await Task.WhenAll(classTask, raceTask, definitionTask).ConfigureAwait(false);
+        var availability = new AbilityAvailabilityService();
+        var result = new List<InnateAbilityDraft>();
+        foreach (var (option, count) in selected)
+        {
+            if (!availability.IsAvailable(option.AvailabilityRules, draft, classTask.Result, raceTask.Result)
+                || !definitionTask.Result.AbilityReferences.TryGetValue(option.PurchasedInnateRef!, out var ability))
+                continue;
+
+            var quantity = (long)count * option.GrantInnateCount.GetValueOrDefault();
+            result.Add(new() { Name = ability.Name, Rank = (int)Math.Min(int.MaxValue, quantity) });
+        }
+        return result;
+
+        int CountPurchases(EvolutionService.AbilityResult option)
+        {
+            // Saved purchases use their table row identity. Accept legacy names only when unambiguous.
+            var key = AbilityKey.Build(option);
+            var matching = counts[key].Count();
+            var legacyName = option.DisplayName;
+            if (!key.Equals(legacyName, StringComparison.OrdinalIgnoreCase)
+                && options.Count(candidate => candidate.DisplayName.Equals(legacyName, StringComparison.OrdinalIgnoreCase)) == 1)
+                matching += counts[legacyName].Count();
+            var limit = option.CanBuyMultiple ? option.MaxAvailable ?? int.MaxValue : 1;
+            return Math.Min(matching, limit);
+        }
+    }
+
+    private static string AbilityIdentity(AbilityDraft ability)
+        => AbilityDefinitionLookupService.NormalizeKey(ability.AbilityKey ?? ability.Name);
+
+    private static bool IsProjectedAbility(AbilityDraft ability)
+        => MultiClassAcquisitionResolver.IsDerivedAbility(ability)
+            || ability.GrantInstanceId != null && ability.Source?.StartsWith("MultiRace:", StringComparison.OrdinalIgnoreCase) == true;
+
+    private static IEnumerable<InnateAbilityDraft> RemoveProjectedInnates(
+        IEnumerable<InnateAbilityDraft> saved, IEnumerable<AbilityDraft> abilities)
+    {
+        var projected = ToInnates(abilities)
+            .GroupBy(innate => (innate.Name.Trim().ToUpperInvariant(), innate.Rank))
+            .ToDictionary(group => group.Key, group => group.Count());
+
+        foreach (var innate in saved)
+        {
+            if (innate == null)
+                continue;
+
+            var key = ((innate.Name ?? string.Empty).Trim().ToUpperInvariant(), innate.Rank);
+            if (projected.TryGetValue(key, out var matching) && matching > 0)
+                projected[key] = matching - 1;
+            else
+                yield return innate;
+        }
+    }
+
+    private static IEnumerable<InnateAbilityDraft> ToInnates(IEnumerable<AbilityDraft> abilities)
+    {
+        foreach (var ability in abilities)
+        {
+            if (ability?.AbilityType != AbilityType.Innate)
+                continue;
+
+            var name = ability.BattleboardNameOverride ?? ability.Name;
+            var rank = AbilityDraftBuilder.ResolveInnateRank(ability);
+            if (!string.IsNullOrWhiteSpace(name) && rank > 0)
+                yield return new InnateAbilityDraft { Name = name, Rank = rank };
+        }
+    }
+
+    private static List<InnateAbilityDraft> CalculateCore(IEnumerable<InnateAbilityDraft> innates, IEnumerable<Item> items)
+    {
         var totals = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-        foreach (var innate in baseInnates.Concat(additional))
-            AddInnate(totals, innate.Name, innate.Rank);
+        foreach (var innate in innates)
+            AddInnate(totals, innate?.Name, innate?.Rank ?? 0);
+
+        foreach (var item in items)
+        {
+            var payload = ItemEmailService.TryDeserializeItemPayload(item?.PayloadJson);
+            foreach (var ability in payload?.Item?.Abilities ?? [])
+            {
+                foreach (var innate in ExtractItemInnates(ability))
+                    AddInnate(totals, innate.Name, innate.Rank);
+            }
+        }
+
         return totals.OrderBy(entry => entry.Key, StringComparer.OrdinalIgnoreCase)
             .Select(entry => new InnateAbilityDraft { Name = entry.Key, Rank = entry.Value })
             .ToList();
+    }
+
+    private static async Task<List<AbilityDraft>> ResolveSelectedSpecialisationAbilitiesAsync(CharacterDraft draft)
+    {
+        if (draft?.SpecialisationSelections == null || draft.SpecialisationSelections.Count == 0)
+            return new List<AbilityDraft>();
+
+        var index = await SpecialisationDefinitionRepository.GetIndexAsync();
+        var lookup = await AbilityDefinitionLookupService.GetLookupAsync();
+        var resolved = new List<AbilityDraft>();
+        var achievedTable = CharacterProgressionTables.GetHighestTableReached(draft.Points);
+
+        foreach (var selection in draft.SpecialisationSelections)
+        {
+            if (!TryResolveSpecialisationDefinition(index.Definitions, selection.Key, out var definition))
+                continue;
+
+            foreach (var grant in definition.PassiveGrants ?? Array.Empty<AbilityGrant>())
+                AddGrantedAbilityDraft(resolved, grant, lookup, achievedTable);
+
+            var selectedTokens = ParseSelectionTokens(selection.Value);
+            if (selectedTokens.Count == 0)
+                continue;
+
+            foreach (var choiceSet in definition.ChoiceSets ?? Array.Empty<SpecialisationChoiceSet>())
+            {
+                foreach (var option in choiceSet.Options ?? Array.Empty<ChoiceOption>())
+                {
+                    if (!SelectionMatchesOption(selectedTokens, option))
+                        continue;
+
+                    foreach (var grant in option.Grants ?? Array.Empty<AbilityGrant>())
+                        AddGrantedAbilityDraft(resolved, grant, lookup, achievedTable);
+                }
+            }
+        }
+
+        return resolved;
+    }
+
+    private static bool TryResolveSpecialisationDefinition(
+        IReadOnlyDictionary<string, SpecialisationDefinition> definitions,
+        string? selectionKey,
+        out SpecialisationDefinition definition)
+    {
+        definition = null!;
+
+        var raw = (selectionKey ?? string.Empty).Trim();
+        if (raw.Length == 0 || definitions.Count == 0)
+            return false;
+
+        if (definitions.TryGetValue(raw, out var direct) && direct != null)
+        {
+            definition = direct;
+            return true;
+        }
+
+        var wanted = AbilityDefinitionLookupService.NormalizeKey(raw);
+        foreach (var pair in definitions)
+        {
+            if (AbilityDefinitionLookupService.NormalizeKey(pair.Key).Equals(wanted, StringComparison.OrdinalIgnoreCase))
+            {
+                definition = pair.Value;
+                return true;
+            }
+
+            if (AbilityDefinitionLookupService.NormalizeKey(pair.Value.Key).Equals(wanted, StringComparison.OrdinalIgnoreCase))
+            {
+                definition = pair.Value;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static List<string> ParseSelectionTokens(string? raw)
+    {
+        return (raw ?? string.Empty)
+            .Split(new[] { '|', ',', ';', '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries)
+            .Select(token => token.Trim())
+            .Where(token => token.Length > 0)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    private static bool SelectionMatchesOption(IReadOnlyCollection<string> selectedTokens, ChoiceOption option)
+    {
+        foreach (var token in selectedTokens)
+        {
+            if (token.Equals(option.Key, StringComparison.OrdinalIgnoreCase)
+                || token.Equals(option.Label, StringComparison.OrdinalIgnoreCase)
+                || AbilityDefinitionLookupService.NormalizeKey(token)
+                    .Equals(AbilityDefinitionLookupService.NormalizeKey(option.Key), StringComparison.OrdinalIgnoreCase)
+                || AbilityDefinitionLookupService.NormalizeKey(token)
+                    .Equals(AbilityDefinitionLookupService.NormalizeKey(option.Label), StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static void AddGrantedAbilityDraft(
+        ICollection<AbilityDraft> target,
+        AbilityGrant? grant,
+        IReadOnlyDictionary<string, AbilityDefinition> lookup,
+        int achievedTable)
+    {
+        var definition = ResolveGrantedAbilityDefinition(grant, lookup);
+        if (definition == null)
+            return;
+
+        foreach (var draft in AbilityDraftBuilder.ParseAbility(
+                     definition,
+                     levelGained: grant?.Level,
+                     achievedLevel: 8,
+                     tableGained: grant?.Table,
+                     achievedTable: achievedTable))
+        {
+            if (draft == null)
+                continue;
+
+            target.Add(draft);
+        }
+    }
+
+    private static AbilityDefinition? ResolveGrantedAbilityDefinition(
+        AbilityGrant? grant,
+        IReadOnlyDictionary<string, AbilityDefinition> lookup)
+    {
+        var candidate = grant?.Ability;
+        if (candidate == null)
+            return null;
+
+        if (!string.IsNullOrWhiteSpace(candidate.Name)
+            || !string.IsNullOrWhiteSpace(candidate.Type)
+            || !string.IsNullOrWhiteSpace(candidate.Effect))
+        {
+            return candidate;
+        }
+
+        return AbilityDefinitionLookupService.Find(
+            lookup,
+            candidate.AbilityRef ?? candidate.Key ?? candidate.Name);
     }
 
     private static void AddInnate(Dictionary<string, int> totals, string? rawName, int rank)

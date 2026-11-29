@@ -13,7 +13,7 @@ public sealed class BookDirectoryTests
     [InlineData("Almanac", "people/Almanac.pdf")]
     [InlineData("  Words From Above  ", "words_from_above/Words-From-above.pdf")]
     [InlineData("wizard's grimoire", "grimoire/Wizard-Grimoire.pdf")]
-    [InlineData("Druids Way", "druids_way/Druid's_way.pdf")]
+    [InlineData("Druids Way", "druids_way/Druids_way.pdf")]
     [InlineData("Collated.pdf", "people/Collated.pdf")]
     public void TryResolve_KnownBook_ReturnsPackagedAsset(string title, string expectedPath)
     {
@@ -36,7 +36,7 @@ public sealed class BookDirectoryTests
             "Manufacturers_guide/ISP-Tables.pdf",
             "Manufacturers_guide/The-Manufacturers-Guide.pdf",
             "at_the_sharp_end/At-The-Sharp-End.pdf",
-            "druids_way/Druid's_way.pdf",
+            "druids_way/Druids_way.pdf",
             "evolution_classes/Classes.pdf",
             "grimoire/Wizard-Grimoire.pdf",
             "o-insight/Oraculum-Insight.pdf",

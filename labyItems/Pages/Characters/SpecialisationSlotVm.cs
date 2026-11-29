@@ -7,6 +7,7 @@ using labyItems.Controls;
 using labyItems.Controls.Pickers;
 using labyItems.Models.Characters;
 using labyItems.Models.Enums;
+using labyItems.Models.Rules;
 using labyItems.Helpers;
 
 namespace labyItems.Pages.Characters;
@@ -557,35 +558,14 @@ public sealed class SpecialisationSlotVm : INotifyPropertyChanged
     }
 
     private static bool IsSpellCustomisation(string enumName)
-    {
-        if (string.IsNullOrWhiteSpace(enumName))
-            return false;
-
-        var trimmed = enumName.Trim();
-        return trimmed.StartsWith("SpellUpTo:", StringComparison.OrdinalIgnoreCase)
-               || trimmed.StartsWith("Spell:", StringComparison.OrdinalIgnoreCase);
-    }
-
-    private static bool TryParseSpellMaxLevel(string enumName, out int maxLevel)
-    {
-        maxLevel = 0;
-        if (string.IsNullOrWhiteSpace(enumName))
-            return false;
-
-        var trimmed = enumName.Trim();
-        var parts = trimmed.Split(':', 2, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-        if (parts.Length != 2)
-            return false;
-
-        return int.TryParse(parts[1], out maxLevel) && maxLevel > 0;
-    }
+        => DynamicPowerSelection.ParseSpellStrategy(enumName) != null;
 
     private static string BuildCustomisationPlaceholder(string enumName, Dictionary<string, string> options, bool isSpellCustomisation)
     {
         if (isSpellCustomisation)
         {
-            if (TryParseSpellMaxLevel(enumName, out var max))
-                return $"Select spell (max lvl {max})";
+            if (DynamicPowerSelection.ParseSpellStrategy(enumName) is { } strategy)
+                return strategy.ExactLevel ? $"Select level {strategy.Level} spell" : $"Select spell (max lvl {strategy.Level})";
 
             return "Select spell";
         }

@@ -28,6 +28,9 @@ public partial class App : Application
     {
         _startupInitializationService = startupInitializationService;
         InitializeComponent();
+    #if MACCATALYST
+        Resources.MergedDictionaries.Add(new labyItems.Resources.Styles.MacCatalystStyles());
+    #endif
         UserAppTheme = AppTheme.Light;
 
         _startupPage = new Pages.StartupDataRefreshPage();

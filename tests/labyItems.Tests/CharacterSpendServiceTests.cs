@@ -29,6 +29,41 @@ public sealed class CharacterSpendServiceTests
     }
 
     [Fact]
+    public void EnsureDefaultSpend_PersistsCreationChoicesWithoutChangingSelectedSpend()
+    {
+        var draft = new CharacterDraft
+        {
+            CreationSpecialisationAbilities =
+            [
+                new AbilityDraft { Name = "Archer choice", AbilityKey = "archer-choice", Source = "Specialisation: Archer", LevelGained = 4 }
+            ]
+        };
+        var alternate = _service.Create(draft, "Alternate");
+        _service.AddEntry(alternate, Ability("paid", 10));
+
+        _service.EnsureDefaultSpend(draft);
+        var defaultSpend = draft.Spends[CharacterSpendService.DefaultSpendName];
+        var entry = Assert.Single(defaultSpend.Entries);
+        entry.Cost = 5;
+
+        _service.EnsureDefaultSpend(draft);
+
+        Assert.Equal("Alternate", draft.SelectedSpendName);
+        Assert.Same(entry, Assert.Single(defaultSpend.Entries));
+        Assert.Equal(0, entry.Cost);
+        Assert.Equal(4, entry.CharacterLevel);
+        Assert.Contains(alternate.Entries, item => item.Key == "paid");
+
+        var snapshot = System.Text.Json.JsonSerializer.Serialize(draft);
+        var reopened = System.Text.Json.JsonSerializer.Deserialize<CharacterDraft>(snapshot)!;
+        var savedDefault = reopened.Spends[CharacterSpendService.DefaultSpendName];
+        var savedRow = Assert.Single(_service.BuildRows(savedDefault));
+        Assert.Equal("Archer choice", savedRow.Name);
+        Assert.Equal("lvl 4", savedRow.CostText);
+        Assert.Equal("0", savedRow.TotalText);
+    }
+
+    [Fact]
     public void AddEntry_RequiresSequentialLevelsForEachMultiPathIndependently()
     {
         var spend = new CharacterSpend { Name = "Test" };

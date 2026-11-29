@@ -4253,6 +4253,10 @@
                       "Name": "1st Stamina",
                       "Effect": "Gains the 1st warrior Stamina."
                     },
+                    "Amount": [
+                      6,
+                      2
+                    ],
                     "Source": "Tables"
                   }
                 ]
@@ -4326,6 +4330,10 @@
                       "Name": "1st Stamina",
                       "Effect": ""
                     },
+                    "Amount": [
+                      6,
+                      2
+                    ],
                     "Source": "Tables"
                   },
                   {
@@ -4335,6 +4343,10 @@
                       "Name": "2nd Stamina",
                       "Effect": "Now gains the first 2 Warrior Staminas."
                     },
+                    "Amount": [
+                      6,
+                      2
+                    ],
                     "Source": "Tables"
                   }
                 ]
@@ -7851,7 +7863,7 @@
       "IsEternal": true,
       "Source": "https://www.labyrinthe.co.uk/forum/post/9371/",
       "Details": {
-        "PreRequisites": "Must choose 'Drinker' or 'Maker' upon entry to the guild, which must be signed onto the character's card.\nDrinkers become mildly addicted to potions; as such they must drink at least 6 doses of beneficial potion (of any type) each section or lose a level of resistance until a good night's sleep is had.\nMakers require at least 6 skill levels in a potion making skill.",
+        "PreRequisites": "Choose 'Drinker' or 'Maker' at the start of the day.\nDrinkers become mildly addicted to potions; as such they must drink at least 6 doses of beneficial potion (of any type) each section or lose a level of resistance until a good night's sleep is had.\nMakers require at least 6 skill levels in a potion making skill.",
         "Ethos": "The Apothecary Society is a business project created by Asher & Xanion designed to gather potion makers and drinkers. A place for those with a potion habit.",
         "Restrictions": "Outlaws, or those Ostracised within the Empire, require a guild master's permission to remain a member.",
         "Guild Heads": "Xanion Majius & Asher Vascane"
@@ -7902,7 +7914,7 @@
                 "Name": "Maker"
               }
             ],
-            "Timing": "OnJoin"
+            "Timing": "OnDayStart"
           }
         ]
       }

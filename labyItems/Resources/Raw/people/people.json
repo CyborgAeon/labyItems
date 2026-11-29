@@ -254,6 +254,7 @@
     "AdditionalInfo": "Karras\nKarras are larger, more intelligent versions of their smaller and normal cousins. In appearance, they resemble their verminous ancestors (although about twice the size). Karras understand speech but, due to their own physical constrictions, are only able to 'talk' in the language of vermin. Karras are able to spread disease without themselves suffering from the maladies they carry. The many and varied diseases can be conveyed through a bite, their bodily fluids, or more extremely and effectively via their own rotting corpses. Karras are not an option for player character Ratfolk.\nOurstlav\nOurstlav are the lowest form of the bipedal vermin and are the most common. They are of average intelligence and are used as workers and militia. Ourstlav are expert diggers and 'sniffers' and tend to hide by concealing themselves in covered holes in tunnels, leaping out to ambush their enemies with venom and disease. Ourstlav tend to follow whoever is powerful enough to hold their 'ownership' and are therefore often regarded as property by other breeds.\nOurstlav may be Pathfinders, Archers or Leywalkers.\nRachatat\nRachatat are bred especially for conflict and war. Often used as overseers for the Ourstlav and bodyguards for their masters, the Rachatat are as strong and resilient as Humans and have sharp minds sufficient to elevate many of them to high position whilst remaining loyal to their masters. Rachatat are dark furred and wear armour either of treated hides or whatever they have scavenged from society. Those of renown wear hide plates enchanted by Horstval or even Rat-Kings, blessed by Slavik to be especially resilient to a certain type of weapon. Rachatat are allowed to keep booty taken from a foe in combat and thus are often very well equipped. Commonly they carry spears made of a silver alloy to keep lycanthropes in line - these weapons are of the 'trusty and old' variety and are gained automatically once the Rachatat reaches 8 level.\nRachatat may be Warriors, Forest Guardians or Thugs."
   },
   "Faerie": {
+    "HasMagicalPower": true,
     "PeopleType": [
       "Magic Kin"
     ],
@@ -554,6 +555,7 @@
     ]
   },
   "Elf": {
+    "HasMagicalPower": true,
     "PeopleType": [
       "Magic Kin"
     ],
@@ -600,6 +602,7 @@
     }
   },
   "Athfanal": {
+    "HasMagicalPower": true,
     "PeopleType": [
       "Ishmaic"
     ],
@@ -955,6 +958,7 @@
     }
   },
   "Draconian": {
+    "CanAcquireNeuronics": false,
     "PeopleType": [
       "Standard"
     ],

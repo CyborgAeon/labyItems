@@ -1,5 +1,6 @@
 using System.Text;
 using ClosedXML.Excel;
+using Microsoft.Maui.Storage;
 using PdfSharpCore;
 using PdfSharpCore.Drawing;
 using PdfSharpCore.Pdf;
@@ -12,6 +13,8 @@ public sealed class BattleboardDocumentService : IBattleboardDocumentService
     private const double PageMargin = 20;
     private const double HeaderHeight = 18;
     private const double RowHeight = 13;
+    private const double PageWidth = 842;
+    private const double PageHeight = 595;
 
     public async Task<string> ConvertExcelToPdfAsync(string excelPath, string? outputFileName = null, CancellationToken ct = default)
     {
@@ -65,11 +68,12 @@ public sealed class BattleboardDocumentService : IBattleboardDocumentService
                 continue;
 
             var columnCount = Math.Max(1, lastColumn - firstColumn + 1);
-            var width = 842 - (PageMargin * 2);   // A4 landscape width in points
-            var height = 595 - (PageMargin * 2) - HeaderHeight; // A4 landscape height in points
+            var width = PageWidth - (PageMargin * 2);
+            var height = PageHeight - (PageMargin * 2) - HeaderHeight;
 
             var columnWidth = width / columnCount;
             var rowsPerPage = Math.Max(1, (int)Math.Floor(height / RowHeight));
+            var overflow = new List<(string Address, string Text)>();
 
             for (var rowStart = firstRow; rowStart <= lastRow; rowStart += rowsPerPage)
             {
@@ -94,29 +98,55 @@ public sealed class BattleboardDocumentService : IBattleboardDocumentService
                         var x = PageMargin + ((col - firstColumn) * columnWidth);
                         var rect = new XRect(x, y, columnWidth, RowHeight);
 
-                        gfx.DrawRectangle(borderPen, rect);
+                        var cell = worksheet.Cell(row, col);
+                        var background = cell.Style.Fill.PatternType == XLFillPatternValues.Solid
+                            ? GetExplicitColor(cell.Style.Fill.BackgroundColor)
+                            : null;
+                        if (background is { } solid)
+                            gfx.DrawRectangle(borderPen, new XSolidBrush(solid), rect);
+                        else
+                            gfx.DrawRectangle(borderPen, rect);
 
-                        var text = NormalizeCellText(worksheet.Cell(row, col).GetFormattedString());
+                        var text = NormalizeCellText(cell.GetFormattedString());
                         if (text.Length == 0)
                             continue;
 
-                        var clipped = ClipText(text, columnWidth);
-                        if (clipped.Length == 0)
+                        var ink = GetExplicitColor(cell.Style.Font.FontColor) ?? XColors.Black;
+                        if (background is { } fillColor && fillColor.Equals(ink))
                             continue;
 
+                        var textWidth = columnWidth - 2;
+                        if (gfx.MeasureString(text, cellFont).Width > textWidth)
+                        {
+                            var address = cell.Address.ToStringRelative();
+                            overflow.Add((address, text));
+                            text = gfx.MeasureString(address, cellFont).Width <= textWidth ? address : string.Empty;
+                        }
+
                         gfx.DrawString(
-                            clipped,
+                            text,
                             cellFont,
-                            XBrushes.Black,
+                            new XSolidBrush(ink),
                             new XRect(x + 1, y + 1, Math.Max(0, columnWidth - 2), Math.Max(0, RowHeight - 2)),
                             XStringFormats.TopLeft);
                     }
                 }
             }
+
+            WriteOverflowPages(document, worksheet.Name, overflow, headerFont, cellFont);
         }
 
         document.Save(outputPath);
         ValidatePdfFile(outputPath);
+    }
+
+    private static XColor? GetExplicitColor(XLColor color)
+    {
+        if (color.ColorType != XLColorType.Color || color.Color.A == 0)
+            return null;
+
+        var value = color.Color;
+        return XColor.FromArgb(value.A, value.R, value.G, value.B);
     }
 
     private static string BuildOutputFileName(string inputPath, string? requestedOutputFileName)
@@ -160,23 +190,69 @@ public sealed class BattleboardDocumentService : IBattleboardDocumentService
         return text;
     }
 
-    private static string ClipText(string text, double columnWidth)
+    private static void WriteOverflowPages(PdfDocument document, string worksheet,
+        IReadOnlyList<(string Address, string Text)> entries, XFont headerFont, XFont cellFont)
     {
-        if (text.Length == 0 || columnWidth <= 3)
-            return string.Empty;
+        const double gutter = 32;
+        var width = PageWidth - PageMargin * 2;
+        var y = PageHeight;
+        XGraphics? graphics = null;
+        try
+        {
+            foreach (var (address, value) in entries)
+            {
+                var remaining = value;
+                var label = address;
+                while (remaining.Length > 0)
+                {
+                    if (y + RowHeight > PageHeight - PageMargin)
+                    {
+                        graphics?.Dispose();
+                        var page = document.AddPage();
+                        page.Size = PageSize.A4;
+                        page.Orientation = PageOrientation.Landscape;
+                        graphics = XGraphics.FromPdfPage(page);
+                        graphics.DrawString($"{worksheet} continued", headerFont, XBrushes.Black,
+                            new XRect(PageMargin, PageMargin, width, HeaderHeight), XStringFormats.TopLeft);
+                        y = PageMargin + HeaderHeight;
+                    }
 
-        var maxChars = Math.Max(1, (int)Math.Floor((columnWidth - 2) / 3.2));
-        if (text.Length <= maxChars)
-            return text;
-
-        if (maxChars <= 1)
-            return text[..1];
-
-        if (maxChars <= 3)
-            return "...";
-
-        return text[..(maxChars - 3)] + "...";
+                    var count = FindLineLength(graphics!, cellFont, remaining, width - gutter);
+                    graphics!.DrawString(label, cellFont, XBrushes.Black,
+                        new XRect(PageMargin, y, gutter, RowHeight), XStringFormats.TopLeft);
+                    graphics.DrawString(remaining[..count], cellFont, XBrushes.Black,
+                        new XRect(PageMargin + gutter, y, width - gutter, RowHeight), XStringFormats.TopLeft);
+                    remaining = remaining[count..].TrimStart();
+                    label = string.Empty;
+                    y += RowHeight;
+                }
+            }
+        }
+        finally
+        {
+            graphics?.Dispose();
+        }
     }
+
+    private static int FindLineLength(XGraphics graphics, XFont font, string text, double width)
+    {
+        if (graphics.MeasureString(text, font).Width <= width)
+            return text.Length;
+
+        var low = 1;
+        var high = text.Length - 1;
+        while (low < high)
+        {
+            var middle = (low + high + 1) / 2;
+            if (graphics.MeasureString(text[..middle], font).Width <= width)
+                low = middle;
+            else
+                high = middle - 1;
+        }
+        var lastSpace = text.LastIndexOf(' ', low);
+        return lastSpace > 0 ? lastSpace : low;
+    }
+
     private static void ValidatePdfFile(string outputPath)
     {
         using var stream = File.OpenRead(outputPath);

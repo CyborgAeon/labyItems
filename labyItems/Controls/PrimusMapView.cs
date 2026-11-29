@@ -20,7 +20,6 @@ public sealed class PrimusMapView : ContentView
 #endif
     private readonly AbsoluteLayout canvas = new();
     private readonly Label selectionName = new() { VerticalTextAlignment = TextAlignment.Center, LineBreakMode = LineBreakMode.WordWrap };
-    private readonly Border tooltip;
     private readonly Dictionary<string, string> regionNames = new();
     private string? selectedId;
     public event EventHandler<string>? RegionDetailsRequested;
@@ -40,10 +39,7 @@ public sealed class PrimusMapView : ContentView
         info.Clicked += (_, _) => { if (selectedId is not null) RegionDetailsRequested?.Invoke(this, selectedId); };
         var contents = new Grid { ColumnDefinitions = [new(GridLength.Star), new(GridLength.Auto)], ColumnSpacing = 8 };
         contents.Add(selectionName); contents.Add(info, 1);
-        tooltip = new Border { Content = contents, Padding = new Thickness(12, 4), BackgroundColor = Colors.White, Stroke = Color.FromArgb(CssColor("SurfaceBorderColor", "#E5E7EB")), StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 10 }, IsVisible = false, ZIndex = 10 };
-        canvas.Add(tooltip);
         Content = canvas;
-        SizeChanged += (_, _) => tooltip.IsVisible = false;
 #if ANDROID
         browser.HandlerChanging += (_, _) =>
         {
@@ -88,7 +84,6 @@ public sealed class PrimusMapView : ContentView
         if (e.Url.StartsWith("primus://hide", StringComparison.Ordinal))
         {
             e.Cancel = true;
-            tooltip.IsVisible = false;
         }
         else if (e.Url.StartsWith("primus://select/", StringComparison.Ordinal))
         {
@@ -102,8 +97,6 @@ public sealed class PrimusMapView : ContentView
             var width = Math.Min(280, Math.Max(0, canvas.Width - 16));
             var x = Math.Clamp(Coordinate("x") * canvas.Width - width / 2, 8, Math.Max(8, canvas.Width - width - 8));
             var y = Math.Clamp(Coordinate("y") * canvas.Height - 86, 8, Math.Max(8, canvas.Height - 86));
-            AbsoluteLayout.SetLayoutBounds(tooltip, new Rect(x, y, width, AbsoluteLayout.AutoSize));
-            tooltip.IsVisible = true;
             RegionSelectionChanged?.Invoke(this, selectedId);
         }
         else if (!e.Url.StartsWith("about:", StringComparison.OrdinalIgnoreCase)
@@ -159,7 +152,7 @@ public sealed class PrimusMapView : ContentView
                     </style>
                 </head>
                 <body>
-                    <div id="map">{{document.Root}}</div>
+                    <d§v id="map">{{document.Root}}</div>
                     <script>const background={{JsonSerializer.Serialize(background)}};{{viewport}}
                     {{script}}
                     </script>
@@ -171,7 +164,6 @@ public sealed class PrimusMapView : ContentView
 
     public async Task SelectRegionAsync(string id, bool focus)
     {
-        tooltip.IsVisible = false;
         pendingSelection = id;
         pendingFocus = focus;
         if (ready) await browser.EvaluateJavaScriptAsync($"selectRegion({JsonSerializer.Serialize(id)}, {focus.ToString().ToLowerInvariant()})");
@@ -188,7 +180,6 @@ public sealed class PrimusMapView : ContentView
     public Task FitAsync() => InvokeControlAsync("fit");
     private async Task InvokeControlAsync(string id)
     {
-        tooltip.IsVisible = false;
         if (ready) await browser.EvaluateJavaScriptAsync($"document.getElementById('{id}').click()");
     }
 

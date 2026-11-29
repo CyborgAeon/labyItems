@@ -365,6 +365,229 @@ public partial class AdvanceCharacterPage : Microsoft.Maui.Controls.TabbedPage
         await Navigation.PushAsync(new AbilityCardPage(ability));
     }
 
+    private async void OnManagePathClicked(object sender, EventArgs e)
+    {
+        if (sender is Microsoft.Maui.Controls.Button { IsEnabled: true } button)
+        {
+            button.IsEnabled = false;
+            try
+            {
+                await EditPathAsync();
+            }
+            finally
+            {
+                button.IsEnabled = true;
+            }
+        }
+    }
+
+    private async Task EditPathAsync()
+    {
+        var session = LabyrintheSession.Shared;
+        var version = session.Version;
+        try
+        {
+            var draft = _vm.Draft;
+            var offers = await PathAcquisitionService.GetOffersAsync(draft);
+            if (draft.Path != null)
+            {
+                var actions = new List<string> { "Remove Path" };
+                if (offers.Count > 0)
+                    actions.Insert(0, "Edit Path");
+                var advancedOffers = PathPowerRules.GetAdvancedManticOffers(draft);
+                if (advancedOffers.Count > 0)
+                    actions.Add("Advanced mantic purchases");
+                var action = await DisplayActionSheet("Path", "Cancel", null, actions.ToArray());
+                if (action == "Advanced mantic purchases")
+                {
+                    var purchaseLabels = advancedOffers.Select(offer => $"{offer.Label} · {offer.Cost} pts").ToArray();
+                    var selected = Array.IndexOf(purchaseLabels,
+                        await DisplayActionSheet("Advanced mantic purchases", "Cancel", null, purchaseLabels));
+                    if (selected >= 0)
+                    {
+                        var entitlement = advancedOffers[selected];
+                        if (await DisplayAlert(entitlement.Label, $"Spend {entitlement.Cost} points?", "Purchase", "Cancel"))
+                        {
+                            session.Publish(version, () => PathPowerRules.PurchaseAdvancedManticEntitlement(draft, entitlement.Key));
+                            _vm.RefreshTalentPurchasePoints();
+                        }
+                    }
+                    return;
+                }
+                if (action == "Remove Path")
+                {
+                    if (!await DisplayAlert("Remove Path", "Remove the Path, its acquired class levels and its advanced purchases?", "Remove", "Cancel"))
+                        return;
+                    session.Publish(version, () => PathAcquisitionService.Remove(draft));
+                    await _vm.RefreshMultiClassesAsync();
+                    return;
+                }
+                if (action != "Edit Path")
+                    return;
+            }
+
+            if (offers.Count == 0)
+            {
+                await DisplayAlert("Path unavailable",
+                    "A standard Path requires table 7, a qualifying Wizard or Priest class, an alignment, and a published class cost. Finish any class currently below sixth level or at seventh level first. Wizards also need a selected colour.",
+                    "OK");
+                return;
+            }
+
+            var labels = offers.Select(offer => $"{offer.FromClass} → {offer.ToClass}").ToArray();
+            var routeIndex = offers.Count == 1 ? 0 : Array.IndexOf(labels,
+                await DisplayActionSheet("Choose Path", "Cancel", null, labels));
+            if (routeIndex < 0)
+                return;
+            var offer = offers[routeIndex];
+
+            var colours = offer.Colours.Select(colour => colour.ToString()).ToArray();
+            var colourIndex = colours.Length == 1 ? 0 : Array.IndexOf(colours,
+                await DisplayActionSheet("Path colour", "Cancel", null, colours));
+            if (colourIndex < 0)
+                return;
+
+            var levels = Enumerable.Range(1, offer.ClassCostsByLevel.Count)
+                .Select(level => $"Level {level} · {offer.GetCost(level)} pts").ToArray();
+            var levelIndex = Array.IndexOf(levels, await DisplayActionSheet("Path level", "Cancel", null, levels));
+            if (levelIndex < 0)
+                return;
+            var selectedLevel = levelIndex + 1;
+
+            if (!await DisplayAlert("Confirm Path",
+                    $"{offer.ToClass} level {selectedLevel}, {colours[colourIndex]} magic, {draft.Alignment?.Moral} spirits. Total {offer.GetCost(selectedLevel)} points, including the 25-point Path cost.",
+                    "Confirm", "Cancel"))
+                return;
+
+            session.RequireVersion(version);
+            await PathAcquisitionService.ApplyAsync(draft, offer, selectedLevel, offer.Colours[colourIndex]);
+            session.RequireVersion(version);
+            await _vm.RefreshMultiClassesAsync();
+        }
+        catch (InvalidOperationException) when (session.Version != version)
+        {
+        }
+        catch (Exception ex)
+        {
+            RuntimeLog.Write("PATH_EDITOR", "Failed to update the character's Path.", ex);
+            if (session.Version == version)
+                await DisplayAlert("Path", "The Path could not be updated.", "OK");
+        }
+    }
+
+    private async void OnEditPowerAllocationClicked(object sender, EventArgs e)
+    {
+        if (sender is not Microsoft.Maui.Controls.Button { IsEnabled: true } button)
+            return;
+
+        var session = LabyrintheSession.Shared;
+        var version = session.Version;
+        button.IsEnabled = false;
+        try
+        {
+            var draft = _vm.Draft;
+            var offers = await CharacterPowerAllocationService.GetOffersAsync(draft);
+            session.RequireVersion(version);
+            if (offers.Count == 0)
+            {
+                await DisplayAlert("Daily power allocation", "You have no eligible multiclass allocations.", "OK");
+                return;
+            }
+
+            var choice = offers.Count == 1 ? offers[0].Source : await DisplayActionSheet(
+                "Daily power allocation", "Cancel", null, offers.Select(offer => offer.Source).ToArray());
+            var offer = offers.FirstOrDefault(item => item.Source == choice);
+            if (offer == null)
+                return;
+
+            var selected = await EditPowerAllocationAsync(draft, offer);
+            if (selected == null)
+                return;
+
+            session.Publish(version, () =>
+            {
+                draft.DailyPowerAllocations ??= new(StringComparer.OrdinalIgnoreCase);
+                draft.DailyPowerAllocations[offer.Source] = selected;
+            });
+        }
+        catch (InvalidOperationException) when (session.Version != version)
+        {
+        }
+        catch (Exception exception)
+        {
+            RuntimeLog.Write("POWER_ALLOCATION", "Could not update the character's daily allocation.", exception);
+            if (session.Version == version)
+                await DisplayAlert("Daily power allocation", "The allocation could not be updated.", "OK");
+        }
+        finally
+        {
+            button.IsEnabled = true;
+        }
+    }
+
+    private async Task<DailyPowerAllocation?> EditPowerAllocationAsync(CharacterDraft draft, PowerAllocationOffer offer)
+    {
+        const string innatesOption = "Choose innate uses";
+        var poolLabel = offer.Definition.PoolByLevel.Count >= offer.Level
+            ? $"Use {offer.Definition.PoolByLevel[offer.Level - 1]} additional power points"
+            : null;
+        var mode = poolLabel == null ? innatesOption : await DisplayActionSheet(offer.Source, "Cancel", null,
+            poolLabel, innatesOption);
+        if (poolLabel != null && mode == poolLabel)
+        {
+            var restriction = offer.Definition.PoolUseRestriction;
+            return restriction == null || await DisplayAlert(offer.Source, restriction, "Confirm", "Cancel")
+                ? new DailyPowerAllocation() : null;
+        }
+        if (mode != innatesOption)
+            return null;
+
+        var previous = draft.DailyPowerAllocations?.GetValueOrDefault(offer.Source);
+        var uses = previous is { ChooseInnates: true }
+            ? new Dictionary<string, int>(previous.Uses, StringComparer.OrdinalIgnoreCase)
+            : new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        ResolvedPowerAllocation? Resolve() => PowerAllocationResolver.Resolve(offer.Definition, offer.Level, true,
+            uses, offer.CastablePowers, draft);
+        if (Resolve() == null)
+            uses.Clear();
+
+        var indexedPowers = offer.CastablePowers.Select((power, index) => (power, index)).ToArray();
+        while (Resolve() is { } result)
+        {
+            const string finish = "Save innate allocation";
+            var labels = indexedPowers.Select(pair =>
+                $"{pair.index + 1}. {pair.power.DisplayName} · cost {pair.power.Level} · {uses.GetValueOrDefault(pair.power.Id)} uses").ToArray();
+            var action = await DisplayActionSheet($"{offer.Source} · {result.RemainingBudget} of {result.InnateBudget} remaining",
+                "Cancel", null, labels.Prepend(finish).ToArray());
+            if (action == finish)
+                return new DailyPowerAllocation { ChooseInnates = true, Uses = uses };
+
+            var index = Array.IndexOf(labels, action);
+            if (index < 0)
+                return null;
+
+            var power = indexedPowers[index].power;
+            var count = uses.GetValueOrDefault(power.Id);
+            var maximum = count + result.RemainingBudget / power.Level;
+            var response = await DisplayPromptAsync(power.DisplayName,
+                $"Daily uses from 0 to {maximum}", "Apply", "Cancel", initialValue: count.ToString(), keyboard: Keyboard.Numeric);
+            if (response == null)
+                continue;
+            if (!int.TryParse(response, out var value) || value < 0 || value > maximum)
+            {
+                await DisplayAlert(offer.Source, $"Enter a number from 0 to {maximum}.", "OK");
+                continue;
+            }
+
+            if (value == 0)
+                uses.Remove(power.Id);
+            else
+                uses[power.Id] = value;
+        }
+
+        return null;
+    }
+
     private async void OnOpenMultiClassWizardClicked(object sender, EventArgs e)
         => await NavigateWithSectionLoaderAsync(
             MultiClassActionRow,
@@ -518,6 +741,12 @@ public partial class AdvanceCharacterPage : Microsoft.Maui.Controls.TabbedPage
             return;
         }
 
+        if (string.Equals(_vm.Draft.Path?.ToClass, entry.Key, StringComparison.OrdinalIgnoreCase))
+        {
+            await EditPathAsync();
+            return;
+        }
+
         await Navigation.PushAsync(new MultiClassWizardPage(
             _vm.Draft,
             preselectedMultiClassKey: entry.Key,
@@ -529,6 +758,13 @@ public partial class AdvanceCharacterPage : Microsoft.Maui.Controls.TabbedPage
         if (sender is not Microsoft.Maui.Controls.Button button
             || button.CommandParameter is not MultiClassEntryVm entry)
         {
+            return;
+        }
+
+        if (string.Equals(_vm.Draft.Path?.ToClass, entry.Key, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(_vm.Draft.Path?.FromClass, entry.Key, StringComparison.OrdinalIgnoreCase))
+        {
+            await DisplayAlert("Path", "Remove the Path before removing either of its classes.", "OK");
             return;
         }
 

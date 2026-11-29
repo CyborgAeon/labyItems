@@ -10,13 +10,41 @@ public static class CharacterDisplayNameHelper
 {
     public static string BuildClassDisplayName(CharacterDraft draft)
     {
-        var cls = (draft?.Class ?? string.Empty).Trim();
-        if (cls.Length == 0)
-            return cls;
+        if (draft == null)
+            return string.Empty;
 
+        var labels = new List<string>();
+        var baseClass = FormatBaseClass(draft);
+        if (baseClass.Length > 0)
+            labels.Add(baseClass);
+
+        var path = draft.Path is { IsActive: true } activePath ? activePath : null;
+        foreach (var (name, level) in draft.MultiClassLevels ?? [])
+        {
+            if (level <= 0 || string.IsNullOrWhiteSpace(name))
+                continue;
+
+            var label = $"{name.Trim()} {level}";
+            if (path == null || !string.Equals(path.ToClass, name, StringComparison.OrdinalIgnoreCase))
+                labels.Add(label);
+            else
+            {
+                labels.Add($"{label} ({FormatPath(path)})");
+                path = null;
+            }
+        }
+
+        if (path != null)
+            labels.Add($"{path.ToBracket} {path.Level} ({FormatPath(path)})");
+
+        return string.Join(", ", labels);
+    }
+
+    private static string FormatBaseClass(CharacterDraft draft)
+    {
+        var cls = (draft.Class ?? string.Empty).Trim();
         if (!IsWizardClassName(cls))
             return cls;
-
         var colour = draft.TryGetWizardColour();
         if (!colour.HasValue)
             return cls;
@@ -26,6 +54,16 @@ public static class CharacterDisplayNameHelper
             return cls;
 
         return $"{colourName} {cls}";
+    }
+
+    private static string FormatPath(CharacterPathSelection path)
+    {
+        var details = new List<string> { "Path" };
+        if (path.Colour is { } colour)
+            details.Add(colour.ToString());
+        if (path.Alignment is { } alignment)
+            details.Add(alignment.ToString());
+        return string.Join(", ", details);
     }
 
     private static bool IsWizardClassName(string className)
@@ -63,13 +101,14 @@ public static class CharacterDisplayNameHelper
             }
         }
 
-        if (suffixes.Count == 0)
-            return race;
+        var raceLabel = suffixes.Count == 0 ? race : string.IsNullOrWhiteSpace(race)
+            ? string.Join(", ", suffixes)
+            : $"{race} ({string.Join(", ", suffixes)})";
+        if (draft is not { MultiRaceLevel: > 0 } || string.IsNullOrWhiteSpace(draft.MultiRaceKey))
+            return raceLabel;
 
-        if (string.IsNullOrWhiteSpace(race))
-            return string.Join(", ", suffixes);
-
-        return $"{race} ({string.Join(", ", suffixes)})";
+        var multirace = $"{draft.MultiRaceKey.Trim()} {draft.MultiRaceLevel}";
+        return raceLabel.Length == 0 ? multirace : $"{raceLabel}, {multirace}";
     }
 
     private static List<string> GetFaerieColourSelections(IEnumerable<AbilityDraft> abilities)

@@ -35,9 +35,12 @@ public sealed class MultiRaceWizardVm : INotifyPropertyChanged
     private readonly Dictionary<string, IReadOnlyList<LifeScalePoint>> _lifeScaleCache = new(StringComparer.OrdinalIgnoreCase);
 
     private int _stepIndex;
+    private int _expansionVersion;
     private string _searchText = string.Empty;
     private MultiRaceSearchEntry? _selectedEntry;
     private int _selectedLevels;
+    private bool _isFilterModalOpen;
+    private readonly HashSet<string> _filterSnapshot = new(StringComparer.OrdinalIgnoreCase);
 
     public event PropertyChangedEventHandler? PropertyChanged;
     public event Func<Task>? CloseRequested;
@@ -50,6 +53,9 @@ public sealed class MultiRaceWizardVm : INotifyPropertyChanged
     public ICommand SelectClassCommand { get; }
     public ICommand ToggleExpandedCommand { get; }
     public ICommand ToggleFilterChipCommand { get; }
+    public ICommand OpenFiltersCommand { get; }
+    public ICommand CancelFiltersCommand { get; }
+    public ICommand ApplyFiltersCommand { get; }
     public ICommand BackCommand { get; }
     public ICommand NextCommand { get; }
 
@@ -69,6 +75,9 @@ public sealed class MultiRaceWizardVm : INotifyPropertyChanged
         SelectClassCommand = new Command<ClassCardVm>(OnSelectClass);
         ToggleExpandedCommand = new Command<ClassCardVm>(card => _ = OnToggleExpandedAsync(card));
         ToggleFilterChipCommand = new Command<MultiRaceFilterChipVm>(ToggleFilterChip);
+        OpenFiltersCommand = new Command(OpenFilters);
+        CancelFiltersCommand = new Command(CancelFilters);
+        ApplyFiltersCommand = new Command(ApplyFilters);
         BackCommand = new Command(() => _ = OnBackAsync());
         NextCommand = new Command(() => _ = OnNextAsync());
     }
@@ -83,6 +92,12 @@ public sealed class MultiRaceWizardVm : INotifyPropertyChanged
 
             Refilter();
         }
+    }
+
+    public bool IsFilterModalOpen
+    {
+        get => _isFilterModalOpen;
+        private set => Set(ref _isFilterModalOpen, value);
     }
 
     public bool IsSearchStep => _stepIndex == SearchStep;
@@ -145,10 +160,13 @@ public sealed class MultiRaceWizardVm : INotifyPropertyChanged
 
     public async Task LoadAsync()
     {
+        var session = LabyrintheSession.Shared;
+        var version = session.Version;
         var classesTask = ClassService.GetAllAsync();
         var racesTask = PeopleService.GetAllAsync();
         var catalogTask = MultiRaceService.GetCatalogAsync();
         await Task.WhenAll(classesTask, racesTask, catalogTask);
+        session.RequireVersion(version);
 
         _classes = classesTask.Result;
         _races = racesTask.Result;
@@ -159,7 +177,7 @@ public sealed class MultiRaceWizardVm : INotifyPropertyChanged
         var catalog = catalogTask.Result;
         foreach (var pair in catalog.MultiRaces.OrderBy(entry => entry.Key, StringComparer.OrdinalIgnoreCase))
         {
-            var entry = await BuildSearchEntryAsync(pair.Key, pair.Value);
+            var entry = BuildSearchEntry(pair.Key, pair.Value);
             if (entry == null)
                 continue;
 
@@ -178,9 +196,8 @@ public sealed class MultiRaceWizardVm : INotifyPropertyChanged
         if (selected != null)
         {
             SetSelectedEntry(selected);
-            if (_openDetailOnLoad)
+            if (_openDetailOnLoad && await LoadSelectedEntryRowsAsync(selected))
             {
-                LoadSelectedEntryRows(selected);
                 _stepIndex = DetailStep;
                 RaiseStepState();
             }
@@ -189,7 +206,7 @@ public sealed class MultiRaceWizardVm : INotifyPropertyChanged
         Raise(nameof(CanGoNext));
     }
 
-    private async Task<MultiRaceSearchEntry?> BuildSearchEntryAsync(string key, MultiRaceDefinition definition)
+    private MultiRaceSearchEntry? BuildSearchEntry(string key, MultiRaceDefinition definition)
     {
         var available = FindAvailableOption(definition.AvailabilityOptions);
         if (available == null)
@@ -200,18 +217,48 @@ public sealed class MultiRaceWizardVm : INotifyPropertyChanged
             : key;
 
         var maxLevel = ResolveMaxLevel(definition);
+        var bracketTags = ResolveBracketTags(definition, available);
+        var (icon, category, parsedBracketTags) = ClassCardVm.ParseBrackets(bracketTags);
+
+        var maxAc = ResolveMaxAc(definition);
+        var card = new ClassCardVm
+        {
+            Key = $"mr:{key}",
+            Name = displayName,
+            Category = category,
+            Icon = icon,
+            IconGlyph = (definition.IconGlyph ?? string.Empty).Trim(),
+            IconBackground = IconPalette.PickRandomIconPastel(),
+            MaxAc = maxAc,
+            PowerBase = ResolvePowerBase(definition),
+            BracketTags = parsedBracketTags.Count > 0 ? parsedBracketTags : bracketTags,
+            ShowBodyAndLoc = false,
+            RaceName = (_draft.Race ?? string.Empty).Trim()
+        };
+
+        return new MultiRaceSearchEntry(
+            key: key,
+            card: card,
+            definition: definition,
+            maxLevel: maxLevel,
+            availabilityDisplay: available.Display,
+            costsByLevel: ResolveCostsByLevel(available, maxLevel));
+    }
+
+    private async Task<IReadOnlyList<MultiRaceLevelRowVm>> BuildEntryRowsAsync(MultiRaceSearchEntry entry)
+    {
+        var session = LabyrintheSession.Shared;
+        var version = session.Version;
+        var definition = entry.Definition;
+        var maxLevel = entry.MaxLevel;
+        var costsByLevel = entry.CostsByLevel;
         var levelRows = new List<LevelAbilityRowVm>(maxLevel);
         var detailRows = new List<MultiRaceLevelRowVm>(maxLevel);
-        var lifeByLevel = new Dictionary<int, LifeScalePoint>();
-        var costsByLevel = ResolveCostsByLevel(available, maxLevel);
 
         for (var level = 1; level <= maxLevel; level++)
         {
             var abilities = ResolveAbilitiesForLevel(definition, level);
             var life = await ResolveLifeForLevelAsync(definition, level);
-            if (life.HasValue)
-                lifeByLevel[level] = life.Value;
-
             var abilityNames = abilities
                 .Select(ability => (ability.Name ?? string.Empty).Trim())
                 .Where(name => name.Length > 0)
@@ -266,40 +313,29 @@ public sealed class MultiRaceWizardVm : INotifyPropertyChanged
             });
         }
 
-        var bracketTags = ResolveBracketTags(definition, available);
-        var (icon, category, parsedBracketTags) = ClassCardVm.ParseBrackets(bracketTags);
+        session.RequireVersion(version);
+        foreach (var row in levelRows)
+            entry.Card.LevelRows.Add(row);
+        entry.Card.ShowBodyAndLoc = detailRows.Any(row => row.HasLife);
+        return detailRows;
+    }
 
-        var maxAc = ResolveMaxAc(definition);
-        var firstLife = lifeByLevel.TryGetValue(1, out var lifeAtOne)
-            ? lifeAtOne
-            : default;
-
-        var card = new ClassCardVm
+    private async Task<IReadOnlyList<MultiRaceLevelRowVm>?> EnsureEntryRowsAsync(MultiRaceSearchEntry entry)
+    {
+        var version = LabyrintheSession.Shared.Version;
+        var task = entry.DetailRowsTask ??= BuildEntryRowsAsync(entry);
+        try
         {
-            Key = $"mr:{key}",
-            Name = displayName,
-            Category = category,
-            Icon = icon,
-            IconGlyph = (definition.IconGlyph ?? string.Empty).Trim(),
-            IconBackground = IconPalette.PickRandomIconPastel(),
-            Summary = BuildSummary(detailRows),
-            MaxAc = maxAc,
-            TBLP = firstLife.Body,
-            PowerBase = ResolvePowerBase(definition),
-            LevelRows = new ObservableCollection<LevelAbilityRowVm>(levelRows),
-            BracketTags = parsedBracketTags.Count > 0 ? parsedBracketTags : bracketTags,
-            ShowBodyAndLoc = lifeByLevel.Count > 0,
-            RaceName = (_draft.Race ?? string.Empty).Trim()
-        };
-
-        return new MultiRaceSearchEntry(
-            key: key,
-            card: card,
-            definition: definition,
-            maxLevel: maxLevel,
-            availabilityDisplay: available.Display,
-            costsByLevel: costsByLevel,
-            detailRows: detailRows);
+            return await task;
+        }
+        catch (Exception exception)
+        {
+            if (ReferenceEquals(task, entry.DetailRowsTask))
+                entry.DetailRowsTask = null;
+            if (LabyrintheSession.Shared.Version == version)
+                RuntimeLog.Write("MULTIRACE_DETAILS", "Could not load multirace progression.", exception);
+            return null;
+        }
     }
 
     private static string ResolvePowerBase(MultiRaceDefinition definition)
@@ -331,9 +367,6 @@ public sealed class MultiRaceWizardVm : INotifyPropertyChanged
             MultiRaceLevelAbility,
             MultiRaceSystemEffect>(definition, level);
 
-    private static string BuildSummary(IReadOnlyList<MultiRaceLevelRowVm> detailRows)
-        => MultiPathWizardHelpers.BuildSummary(detailRows, row => row.AbilityEffectsText);
-
     private static string BuildAbilityEffectsText(IReadOnlyList<MultiRaceLevelAbility> abilities)
         => MultiPathWizardHelpers.BuildAbilityEffectsText(abilities);
 
@@ -348,16 +381,28 @@ public sealed class MultiRaceWizardVm : INotifyPropertyChanged
             MatchesRules);
 
     private async Task<LifeScalePoint?> ResolveLifeForLevelAsync(MultiRaceDefinition definition, int level)
-        => await MultiPathWizardHelpers.ResolveLifeForLevelAsync<
+    {
+        var existing = await MultiPathWizardHelpers.ResolveLifeForLevelAsync<
             MultiRaceDefinition,
             MultiRaceAvailabilityOption,
             MultiRaceLevelAbility,
             MultiRaceSystemEffect,
             MultiRaceLifeScaleReference>(
-            definition,
-            level,
-            MatchesRules,
-            ResolveLifeScaleReferenceAsync);
+            definition, level, MatchesRules, ResolveLifeScaleReferenceAsync);
+        if (!MultiRaceBaseLifeResolver.HasBaseLifeEffects(definition))
+            return existing;
+
+        var characterClass = _draft.Class ?? string.Empty;
+        var currentBaseLife = existing
+            ?? await MultiRaceBaseLifeResolver.FindRaceLifeAsync(
+                MultiRaceBaseLifeResolver.ResolveOriginalRaceScaleKey(_draft), characterClass, 8);
+        if (currentBaseLife == null)
+            return null;
+
+        return await MultiRaceBaseLifeResolver.ApplyAsync(definition, level, currentBaseLife.Value,
+            (race, stage) => MultiRaceBaseLifeResolver.FindRaceLifeAsync(race, characterClass, stage),
+            MultiRaceBaseLifeResolver.FindRaceLifeAsync);
+    }
 
     private async Task<LifeScalePoint?> ResolveLifeScaleReferenceAsync(
         MultiRaceLifeScaleReference? reference,
@@ -555,6 +600,27 @@ public sealed class MultiRaceWizardVm : INotifyPropertyChanged
             FilterChips.Add(new MultiRaceFilterChipVm(label, label, false));
     }
 
+    private void OpenFilters()
+    {
+        _filterSnapshot.Clear();
+        _filterSnapshot.UnionWith(FilterChips.Where(chip => chip.IsSelected).Select(chip => chip.Key));
+        IsFilterModalOpen = true;
+    }
+
+    private void CancelFilters()
+    {
+        foreach (var chip in FilterChips)
+            chip.IsSelected = _filterSnapshot.Contains(chip.Key);
+        IsFilterModalOpen = false;
+        Refilter();
+    }
+
+    private void ApplyFilters()
+    {
+        IsFilterModalOpen = false;
+        Refilter();
+    }
+
     private void ToggleFilterChip(MultiRaceFilterChipVm? chip)
     {
         if (chip == null)
@@ -565,7 +631,8 @@ public sealed class MultiRaceWizardVm : INotifyPropertyChanged
             foreach (var option in FilterChips)
                 option.IsSelected = option.IsAll;
 
-            Refilter();
+            if (!IsFilterModalOpen)
+                Refilter();
             return;
         }
 
@@ -577,7 +644,8 @@ public sealed class MultiRaceWizardVm : INotifyPropertyChanged
         if (!FilterChips.Any(option => !option.IsAll && option.IsSelected) && allChip != null)
             allChip.IsSelected = true;
 
-        Refilter();
+        if (!IsFilterModalOpen)
+            Refilter();
     }
 
     private void Refilter()
@@ -648,7 +716,11 @@ public sealed class MultiRaceWizardVm : INotifyPropertyChanged
 
     private async Task OnToggleExpandedAsync(ClassCardVm? card)
     {
-        if (card == null)
+        if (card == null || !_entriesByCardKey.TryGetValue(card.Key, out var selected))
+            return;
+
+        var version = ++_expansionVersion;
+        if (!card.IsExpanded && (await EnsureEntryRowsAsync(selected) == null || version != _expansionVersion))
             return;
 
         foreach (var entry in _allEntries)
@@ -660,7 +732,6 @@ public sealed class MultiRaceWizardVm : INotifyPropertyChanged
         }
 
         card.IsExpanded = !card.IsExpanded;
-        await Task.CompletedTask;
     }
 
     private async Task OnBackAsync()
@@ -683,7 +754,8 @@ public sealed class MultiRaceWizardVm : INotifyPropertyChanged
             if (_selectedEntry == null)
                 return;
 
-            LoadSelectedEntryRows(_selectedEntry);
+            if (!await LoadSelectedEntryRowsAsync(_selectedEntry))
+                return;
             _stepIndex = DetailStep;
             RaiseStepState();
             return;
@@ -722,10 +794,15 @@ public sealed class MultiRaceWizardVm : INotifyPropertyChanged
             await CloseRequested.Invoke();
     }
 
-    private void LoadSelectedEntryRows(MultiRaceSearchEntry entry)
+    private async Task<bool> LoadSelectedEntryRowsAsync(MultiRaceSearchEntry entry)
     {
+        var version = LabyrintheSession.Shared.Version;
+        var rows = await EnsureEntryRowsAsync(entry);
+        if (rows == null || LabyrintheSession.Shared.Version != version || !ReferenceEquals(entry, _selectedEntry))
+            return false;
+
         SelectedLevelRows.Clear();
-        foreach (var row in entry.DetailRows)
+        foreach (var row in rows)
             SelectedLevelRows.Add(row.Clone());
 
         var saved = 0;
@@ -747,6 +824,7 @@ public sealed class MultiRaceWizardVm : INotifyPropertyChanged
         Raise(nameof(SelectedAvailabilityText));
         Raise(nameof(HasSpecialisationStep));
         Raise(nameof(NextButtonText));
+        return true;
     }
 
     private void RefreshSelectedLevelHighlights()
@@ -841,8 +919,7 @@ public sealed class MultiRaceWizardVm : INotifyPropertyChanged
             MultiRaceDefinition definition,
             int maxLevel,
             string availabilityDisplay,
-            IReadOnlyDictionary<int, int> costsByLevel,
-            IReadOnlyList<MultiRaceLevelRowVm> detailRows)
+            IReadOnlyDictionary<int, int> costsByLevel)
         {
             Key = key;
             StorageKey = key;
@@ -851,7 +928,6 @@ public sealed class MultiRaceWizardVm : INotifyPropertyChanged
             MaxLevel = maxLevel;
             AvailabilityDisplay = availabilityDisplay;
             CostsByLevel = costsByLevel;
-            DetailRows = detailRows;
         }
 
         public string Key { get; }
@@ -861,7 +937,7 @@ public sealed class MultiRaceWizardVm : INotifyPropertyChanged
         public int MaxLevel { get; }
         public string AvailabilityDisplay { get; }
         public IReadOnlyDictionary<int, int> CostsByLevel { get; }
-        public IReadOnlyList<MultiRaceLevelRowVm> DetailRows { get; }
+        internal Task<IReadOnlyList<MultiRaceLevelRowVm>>? DetailRowsTask { get; set; }
     }
 }
 

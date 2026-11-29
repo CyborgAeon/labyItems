@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentView x:Class="labyItems.Pages.Characters.CharacterReviewView" x:Name="Root"
  xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
- xmlns:controls="clr-namespace:labyItems.Controls" xmlns:sliders="clr-namespace:labyItems.Controls.Sliders">
+ xmlns:controls="clr-namespace:labyItems.Controls" xmlns:sliders="clr-namespace:labyItems.Controls.Sliders" xmlns:models="clr-namespace:labyItems.Models.Characters">
  <ScrollView>
   <VerticalStackLayout Padding="16" Spacing="14">
    <VerticalStackLayout Margin="-16,0" Padding="12,10" Spacing="10" IsVisible="{Binding ShowBuilderSummary, Source={x:Reference Root}}">
@@ -22,9 +22,24 @@
     </Grid>
    </VerticalStackLayout>
 
-   <controls:LevelValueStripView Title="LIFESCALE"
-                                 Subtitle="BODY / LOC" ValueFontSize="10" CellPadding="2,7"
-                                 ItemsSource="{Binding LifeScaleRows, Source={x:Reference Root}}"/>
+    <VerticalStackLayout Spacing="8">
+     <Label Text="LIFESCALE" Style="{StaticResource SectionHeaderLabelStyle}"/>
+     <Grid ColumnDefinitions="*,1,*,1,*" ColumnSpacing="4" Padding="0,6">
+      <VerticalStackLayout VerticalOptions="Center"><Label Text="BASE LIFE" Style="{StaticResource KeyInfoLabelStyle}"/><Label Text="{Binding BaseLifeText, Source={x:Reference Root}}" Style="{StaticResource KeyInfoValueStyle}"/></VerticalStackLayout>
+      <BoxView Grid.Column="1" Color="{StaticResource SurfaceBorderColor}"/>
+      <VerticalStackLayout Grid.Column="2" VerticalOptions="Center"><Label Text="ADJUSTED" Style="{StaticResource KeyInfoLabelStyle}"/><Label Text="{Binding AdjustedLifeText, Source={x:Reference Root}}" Style="{StaticResource KeyInfoValueStyle}"/></VerticalStackLayout>
+      <BoxView Grid.Column="3" Color="{StaticResource SurfaceBorderColor}"/>
+      <Button Grid.Column="4" Text="Breakdown" Clicked="OnLifeBreakdownClicked" Background="{StaticResource SurfaceMutedBackgroundColor}" TextColor="{StaticResource Gray900}" BorderColor="{StaticResource SurfaceBorderColor}" BorderWidth="1" CornerRadius="8" Padding="4,8" FontSize="12"/>
+     </Grid>
+     <controls:AnimatedExpandView IsExpanded="{Binding IsLifeBreakdownExpanded, Source={x:Reference Root}}" AnimationName="LifeBreakdownExpand">
+      <VerticalStackLayout Spacing="0">
+        <Grid ColumnDefinitions="*,70,90" ColumnSpacing="8" Padding="8,4"><Label Text="SOURCE" Style="{StaticResource KeyInfoLabelStyle}" HorizontalTextAlignment="Start"/><Label Grid.Column="1" Text="AMOUNT" Style="{StaticResource KeyInfoLabelStyle}"/><Label Grid.Column="2" Text="TOTAL" Style="{StaticResource KeyInfoLabelStyle}"/></Grid>
+        <VerticalStackLayout BindableLayout.ItemsSource="{Binding LifeBreakdownRows, Source={x:Reference Root}}" Spacing="0">
+         <BindableLayout.ItemTemplate><DataTemplate x:DataType="models:LifeBreakdownRow"><Grid ColumnDefinitions="*,70,90" ColumnSpacing="8" Padding="8,7" Opacity="{Binding Opacity}"><VerticalStackLayout Spacing="2"><Label Text="{Binding Source}" FontSize="14"/><Label Text="{Binding Name}" FontSize="11" TextColor="{StaticResource MutedTextColor}"/></VerticalStackLayout><Label Grid.Column="1" Text="{Binding Amount}" HorizontalTextAlignment="Center" VerticalTextAlignment="Center"/><Label Grid.Column="2" Text="{Binding RunningTotal}" HorizontalTextAlignment="Center" VerticalTextAlignment="Center"/></Grid></DataTemplate></BindableLayout.ItemTemplate>
+        </VerticalStackLayout>
+      </VerticalStackLayout>
+     </controls:AnimatedExpandView>
+    </VerticalStackLayout>
 
    <VerticalStackLayout Spacing="7">
     <Label Text="PRE-8TH" Style="{StaticResource SectionHeaderLabelStyle}"/>

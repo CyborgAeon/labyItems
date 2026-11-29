@@ -290,6 +290,8 @@ public static class MultiClassService
             Effect = (ability?.Effect ?? string.Empty).Trim(),
             Count = ability?.Count,
             Progression = ability?.Progression,
+            Frequency = ability?.Frequency,
+            Duration = ability?.Duration,
             PreReqs = ability?.PreReqs?.ToList(),
             ChoiceSetRefs = choiceSetRefs.Count > 0 ? choiceSetRefs.ToList() : null
         };
@@ -527,6 +529,7 @@ public sealed class MultiClassDefinition :
     public string DisplayName { get; set; } = string.Empty;
     public string IconGlyph { get; set; } = string.Empty;
     public int MaxLevel { get; set; }
+    public PowerAllocationDefinition? PowerAllocation { get; set; }
     public Dictionary<string, List<MultiClassLevelAbility>> Levels { get; set; }
         = new(StringComparer.OrdinalIgnoreCase);
     public List<MultiClassAvailabilityOption> AvailabilityOptions { get; set; } = new();

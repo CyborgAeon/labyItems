@@ -8,6 +8,7 @@ using labyItems.Helpers;
 using labyItems.Infrastructure;
 using labyItems.Models.Characters;
 using labyItems.Models.Enums;
+using labyItems.Models.Rules;
 using labyItems.Services;
 using labyItems.Services.Specialisations;
 using Microsoft.Maui.ApplicationModel;
@@ -143,7 +144,7 @@ public sealed class CharacterSpecialisationVm : INotifyPropertyChanged, IDisposa
         _selectionRecalcLock.Dispose();
     }
 
-    public async Task ReloadAsync(CancellationToken cancellationToken = default)
+    public async Task ReloadAsync(CancellationToken cancellationToken = default, bool prepareEditor = true)
     {
         CancelPendingSelectionRecalculation();
         var reload = _reloadGate.Begin(cancellationToken);
@@ -194,6 +195,9 @@ public sealed class CharacterSpecialisationVm : INotifyPropertyChanged, IDisposa
             await MainThread.InvokeOnMainThreadAsync(() => ApplyScreenState(loaded.initialScreen, preserveExpanded: false));
 
             EnsureActive();
+            if (!prepareEditor)
+                return;
+
             await RefreshSpellCustomisationOptionsAsync();
             EnsureActive();
             await RefreshPrereqOptionsAsync();
@@ -297,7 +301,7 @@ public sealed class CharacterSpecialisationVm : INotifyPropertyChanged, IDisposa
             .ToList();
 
         var optionCustomisations = BuildOptionCustomisations(spec.Options);
-        var hasSpellCustomisation = optionCustomisations.Values.Any(custom => TryParseSpellCustomisation(custom.OptionEnum, out _));
+        var hasSpellCustomisation = optionCustomisations.Values.Any(custom => DynamicPowerSelection.ParseSpellStrategy(custom.OptionEnum) != null);
         var hasSingleOptionWithCustomisation = optionNames.Count == 1 && optionCustomisations.ContainsKey(optionNames[0]);
 
         var optionSource = ResolveOptionSource(spec, optionNames);
@@ -1426,30 +1430,9 @@ public sealed class CharacterSpecialisationVm : INotifyPropertyChanged, IDisposa
         if (customisation == null)
             return null;
 
-        if (!TryParseSpellCustomisation(customisation.OptionEnum, out var maxLevel))
-            return null;
-
-        return BuildSpellCustomisationOptions(maxLevel);
-    }
-
-    private static bool TryParseSpellCustomisation(string? optionEnum, out int maxLevel)
-    {
-        maxLevel = 0;
-        if (string.IsNullOrWhiteSpace(optionEnum))
-            return false;
-
-        var trimmed = optionEnum.Trim();
-        var parts = trimmed.Split(':', 2, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-        if (parts.Length != 2)
-            return false;
-
-        if (!parts[0].Equals("SpellUpTo", StringComparison.OrdinalIgnoreCase)
-            && !parts[0].Equals("Spell", StringComparison.OrdinalIgnoreCase))
-        {
-            return false;
-        }
-
-        return int.TryParse(parts[1], out maxLevel) && maxLevel > 0;
+        return DynamicPowerSelection.ParseSpellStrategy(customisation.OptionEnum) is { } strategy
+            ? BuildSpellCustomisationOptions(strategy)
+            : null;
     }
 
     private async Task RefreshSpellCustomisationOptionsAsync()
@@ -1521,7 +1504,7 @@ public sealed class CharacterSpecialisationVm : INotifyPropertyChanged, IDisposa
         foreach (var slot in group.Slots)
         {
             if (slot?.ForcedAbilityDefinition?.Customisation != null
-                && TryParseSpellCustomisation(slot.ForcedAbilityDefinition.Customisation.OptionEnum, out _))
+                && DynamicPowerSelection.ParseSpellStrategy(slot.ForcedAbilityDefinition.Customisation.OptionEnum) != null)
             {
                 return true;
             }
@@ -1532,14 +1515,14 @@ public sealed class CharacterSpecialisationVm : INotifyPropertyChanged, IDisposa
 
         foreach (var option in spec.Options)
         {
-            if (option?.Customisation != null && TryParseSpellCustomisation(option.Customisation.OptionEnum, out _))
+            if (option?.Customisation != null && DynamicPowerSelection.ParseSpellStrategy(option.Customisation.OptionEnum) != null)
                 return true;
         }
 
         return false;
     }
 
-    private Dictionary<string, string> BuildSpellCustomisationOptions(int maxLevel)
+    private Dictionary<string, string> BuildSpellCustomisationOptions(DynamicPowerSelection strategy)
     {
         var options = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         if (_spellCache.Count == 0)
@@ -1553,7 +1536,7 @@ public sealed class CharacterSpecialisationVm : INotifyPropertyChanged, IDisposa
 
         var spells = _spellCache
             .Where(spell => spell != null)
-            .Where(spell => spell.level >= 0 && spell.level <= maxLevel && (spell.isAdvanced ?? false) == false)
+            .Where(spell => strategy.MatchesLevel(spell.level) && (spell.isAdvanced ?? false) == false)
             .Where(spell => !filterByColour || SpellMatchesColours(spell, colourFilter))
             .OrderBy(spell => spell.level)
             .ThenBy(spell => spell.name, StringComparer.OrdinalIgnoreCase);
@@ -2068,7 +2051,7 @@ public sealed class CharacterSpecialisationVm : INotifyPropertyChanged, IDisposa
         if (definition?.Customisation == null)
             return customValue;
 
-        if (!TryParseSpellCustomisation(definition.Customisation.OptionEnum, out _))
+        if (DynamicPowerSelection.ParseSpellStrategy(definition.Customisation.OptionEnum) == null)
             return customValue;
 
         var text = (customValue ?? string.Empty).Trim();

@@ -30,4 +30,12 @@ public sealed class AbilityDraft
     public int? ApplicableLevel { get; set; }
     public int? LevelGained { get; set; }
     public int? TableGained { get; set; }
+
+    internal AbilityDraft WithEffectiveSkillLevels(int levels)
+    {
+        var result = (AbilityDraft)MemberwiseClone();
+        result.LevelGained ??= 1;
+        result.ApplicableLevel = result.LevelGained.Value - 1 + levels;
+        return result;
+    }
 }

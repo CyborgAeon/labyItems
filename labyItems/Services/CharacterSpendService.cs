@@ -22,6 +22,22 @@ public sealed class CharacterSpendService
         return spend;
     }
 
+    public void EnsureDefaultSpend(CharacterDraft draft)
+    {
+        ArgumentNullException.ThrowIfNull(draft);
+        draft.Spends ??= new Dictionary<string, CharacterSpend>(StringComparer.OrdinalIgnoreCase);
+        if (!draft.Spends.TryGetValue(DefaultSpendName, out var spend))
+        {
+            spend = new CharacterSpend { Name = DefaultSpendName };
+            draft.Spends.Add(DefaultSpendName, spend);
+        }
+
+        if (string.IsNullOrWhiteSpace(draft.SelectedSpendName))
+            draft.SelectedSpendName = DefaultSpendName;
+
+        SynchronizeCharacterCreationChoices(draft, spend);
+    }
+
     public CharacterSpend GetOrCreateSelected(CharacterDraft draft)
     {
         ArgumentNullException.ThrowIfNull(draft);
@@ -144,7 +160,7 @@ public sealed class CharacterSpendService
             .ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);
 
         var desiredByKey = new Dictionary<string, CharacterSpendEntry>(StringComparer.OrdinalIgnoreCase);
-        foreach (var ability in draft.Abilities ?? new List<AbilityDraft>())
+        foreach (var ability in draft.CreationSpecialisationAbilities ?? draft.Abilities ?? new List<AbilityDraft>())
         {
             var source = (ability?.Source ?? string.Empty).Trim();
             var name = (ability?.Name ?? string.Empty).Trim();
@@ -173,6 +189,7 @@ public sealed class CharacterSpendService
             }
 
             entry.Name = name;
+            entry.Cost = 0;
             desiredByKey[identity] = entry;
         }
 
@@ -200,7 +217,7 @@ public sealed class CharacterSpendService
 
     private static void ValidateNextLevel(IEnumerable<CharacterSpendEntry> existing, CharacterSpendEntry candidate)
     {
-        if (candidate.Type == CharacterSpendEntryType.Ability)
+        if (candidate.Type is not (CharacterSpendEntryType.MultiClass or CharacterSpendEntryType.MultiRace))
             return;
 
         var level = candidate.PurchaseLevel.GetValueOrDefault();

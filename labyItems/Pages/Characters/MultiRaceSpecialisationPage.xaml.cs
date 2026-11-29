@@ -1,8 +1,6 @@
 using labyItems.Models.Characters;
+using labyItems.Models.Rules;
 using labyItems.Pages.Characters.ViewModels;
-using labyItems.Services;
-using SpecialisationCardPage = labyItems.Pages.SpecialisationCard.SpecialisationCard;
-using AbilityCardPage = labyItems.Pages.AbilityCard.AbilityCard;
 
 namespace labyItems.Pages.Characters;
 
@@ -13,7 +11,8 @@ public partial class MultiRaceSpecialisationPage : ContentPage
 
     public MultiRaceSpecialisationPage(CharacterDraft draft)
     {
-        _vm = new MultiRaceSpecialisationVm(draft);
+        _vm = new MultiRaceSpecialisationVm(draft, ChoosePowerAsync,
+            message => DisplayAlert("Multi-Race Specialisation", message, "OK"));
         InitializeComponent();
         _vm.CloseRequested += OnCloseRequestedAsync;
         BindingContext = _vm;
@@ -37,6 +36,21 @@ public partial class MultiRaceSpecialisationPage : ContentPage
         }
     }
 
+    private async Task<DynamicPowerOption?> ChoosePowerAsync(
+        string title, IReadOnlyList<DynamicPowerOption> options)
+    {
+        var byLabel = new Dictionary<string, DynamicPowerOption>(StringComparer.OrdinalIgnoreCase);
+        foreach (var option in options)
+        {
+            var label = option.DisplayName;
+            if (!byLabel.TryAdd(label, option))
+                byLabel.TryAdd($"{label} ({option.Id})", option);
+        }
+
+        var selection = await DisplayActionSheet(title, "Cancel", null, byLabel.Keys.ToArray());
+        return selection != null ? byLabel.GetValueOrDefault(selection) : null;
+    }
+
     private async Task OnCloseRequestedAsync()
     {
         if (Navigation.NavigationStack.LastOrDefault() == this)
@@ -53,36 +67,5 @@ public partial class MultiRaceSpecialisationPage : ContentPage
 
         if (Shell.Current != null)
             await Shell.Current.GoToAsync("..");
-    }
-
-    private async void OnAbilityInfoClicked(object sender, EventArgs e)
-    {
-        if (sender is not Button button
-            || button.CommandParameter is not ChoiceSetAbilityRowVm row)
-        {
-            return;
-        }
-
-        var options = _vm.GetAbilityDetailsForRow(row)
-            .Where(option => option.IsValid)
-            .ToList();
-        if (options.Count == 0)
-            return;
-
-        var selected = options[0];
-        var detail = await DetailCardLookupService.ResolveDetailAsync(selected.LookupKey, selected.DisplayName);
-        if (detail?.Ability != null)
-        {
-            await Navigation.PushAsync(new AbilityCardPage(detail.Ability));
-            return;
-        }
-
-        if (detail?.Specialisation != null)
-        {
-            await Navigation.PushAsync(new SpecialisationCardPage(detail.Key, detail.Specialisation));
-            return;
-        }
-
-        await DisplayAlert("No Ability Card", $"Could not find a detail card for \"{selected.DisplayName}\".", "OK");
     }
 }

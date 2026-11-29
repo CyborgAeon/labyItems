@@ -4,6 +4,7 @@
     x:Name="Root"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:labyItems.Controls"
     xmlns:helpers="clr-namespace:labyItems.Helpers"
     xmlns:characters="clr-namespace:labyItems.Pages.Characters"
     xmlns:viewModels="clr-namespace:labyItems.Pages.Characters.ViewModels"
@@ -55,34 +56,14 @@
               RowDefinitions="*">
 
             <ContentView IsVisible="{Binding IsSearchStep}">
-                <Grid RowDefinitions="Auto,Auto,*"
+                <Grid RowDefinitions="Auto,*"
                       RowSpacing="8">
-                    <Entry Grid.Row="0"
-                           Placeholder="Search multi-races..."
-                           ClearButtonVisibility="WhileEditing"
-                           Text="{Binding SearchText, Mode=TwoWay}"/>
+                    <controls:SearchFilterBar Grid.Row="0"
+                                              Placeholder="Search multi-races..."
+                                              SearchText="{Binding SearchText, Mode=TwoWay}"
+                                              OpenFiltersCommand="{Binding OpenFiltersCommand}"/>
 
-                    <CollectionView Grid.Row="1"
-                                    ItemsSource="{Binding FilterChips}"
-                                    SelectionMode="None"
-                                    ItemsLayout="HorizontalList"
-                                    HeightRequest="38">
-                        <CollectionView.ItemTemplate>
-                            <DataTemplate>
-                                <Border Style="{StaticResource SelectableFilterPillBorderStyle}"
-                                        Margin="0,0,8,0">
-                                    <Border.GestureRecognizers>
-                                        <TapGestureRecognizer Command="{Binding ToggleFilterChipCommand, Source={x:Reference Root}}"
-                                                              CommandParameter="{Binding .}"/>
-                                    </Border.GestureRecognizers>
-                                    <Label Text="{Binding Label}"
-                                           Style="{StaticResource FilterPillLabelStyle}"/>
-                                </Border>
-                            </DataTemplate>
-                        </CollectionView.ItemTemplate>
-                    </CollectionView>
-
-                    <Grid Grid.Row="2">
+                    <Grid Grid.Row="1">
                         <CollectionView ItemsSource="{Binding FilteredClasses}"
                                         ItemTemplate="{StaticResource ClassCardTemplate}"
                                         SelectionMode="None"
@@ -316,5 +297,28 @@
                         IsEnabled="{Binding CanGoNext}"/>
             </Grid>
         </Grid>
+        <controls:SearchFilterModal Grid.RowSpan="3"
+                                    IsOpen="{Binding IsFilterModalOpen}"
+                                    IsVisible="{Binding IsFilterModalOpen}"
+                                    CancelCommand="{Binding CancelFiltersCommand}"
+                                    ApplyCommand="{Binding ApplyFiltersCommand}">
+            <controls:SearchFilterModal.FilterContent>
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Brackets" FontAttributes="Bold" FontSize="13"/>
+                    <FlexLayout BindableLayout.ItemsSource="{Binding FilterChips}" Wrap="Wrap">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource SelectableFilterPillBorderStyle}" Margin="0,0,8,8">
+                                    <Border.GestureRecognizers>
+                                        <TapGestureRecognizer Command="{Binding ToggleFilterChipCommand, Source={x:Reference Root}}" CommandParameter="{Binding .}"/>
+                                    </Border.GestureRecognizers>
+                                    <Label Text="{Binding Label}" Style="{StaticResource FilterPillLabelStyle}"/>
+                                </Border>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </FlexLayout>
+                </VerticalStackLayout>
+            </controls:SearchFilterModal.FilterContent>
+        </controls:SearchFilterModal>
     </Grid>
 </ContentPage>

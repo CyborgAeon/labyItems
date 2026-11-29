@@ -458,7 +458,9 @@
         ],
         "2": [
           {
-            "AbilityRef": "ability.mc.adept.l2"
+            "AbilityRef": "ability.mc.adept.l2",
+            "Type": "NAC",
+            "Count": 1
           }
         ],
         "3": [
@@ -466,12 +468,54 @@
             "AbilityRef": "ability.mc.adept.l3",
             "AsPerAbilityRefs": [
               "ability.oraculum-insight"
+            ],
+            "Rules": [
+              {
+                "Field": "OriginalClass",
+                "Operator": "NotIn",
+                "Value": [
+                  "Psionic Drowe",
+                  "Psi-Drowe",
+                  "Psycher",
+                  "Silver Folk Psycher",
+                  "Silverfolk Psycher",
+                  "Slayer",
+                  "Silver Folk Slayer",
+                  "Silverfolk Slayer",
+                  "Silver Warden",
+                  "Awakener"
+                ]
+              }
+            ]
+          },
+          {
+            "AbilityRef": "ability.half-damage-from-incoming-neuronics",
+            "Effect": "Half-damage from incoming neuronics as per other neuronic classes.",
+            "Rules": [
+              {
+                "Field": "OriginalClass",
+                "Operator": "In",
+                "Value": [
+                  "Psionic Drowe",
+                  "Psi-Drowe",
+                  "Psycher",
+                  "Silver Folk Psycher",
+                  "Silverfolk Psycher",
+                  "Slayer",
+                  "Silver Folk Slayer",
+                  "Silverfolk Slayer",
+                  "Silver Warden",
+                  "Awakener"
+                ]
+              }
             ]
           }
         ],
         "4": [
           {
-            "AbilityRef": "ability.mc.adept.l4"
+            "AbilityRef": "ability.mc.adept.l4",
+            "Type": "NAC",
+            "Count": 2
           }
         ],
         "5": [
@@ -481,13 +525,13 @@
         ],
         "6": [
           {
-            "AbilityRef": "ability.mc.adept.l6.1"
+            "AbilityRef": "ability.mc.adept.l6.1",
+            "Type": "NAC",
+            "Count": 3
           },
           {
             "AbilityRef": "ability.mc.adept.l6.2",
-            "AsPerAbilityRefs": [
-              "ability.half-damage-from-incoming-neuronics"
-            ]
+            "Effect": "May use Neural Foci to reduce casting damage from own neuronics to 1/6 original cost (rounded up), from 1/3."
           }
         ]
       },
@@ -648,6 +692,35 @@
               "Operator": "In",
               "Value": [
                 "Slayer"
+              ]
+            }
+          ],
+          "CostsByLevel": {
+            "1": 40,
+            "2": 60,
+            "3": 60,
+            "4": 60,
+            "5": 60,
+            "6": 170
+          }
+        },
+        {
+          "Source": "Silver Folk Psycher",
+          "Display": "1st class Silver Folk Psycher",
+          "Rules": [
+            {
+              "Field": "OriginalClass",
+              "Operator": "In",
+              "Value": [
+                "Psycher"
+              ]
+            },
+            {
+              "Field": "Race",
+              "Operator": "In",
+              "Value": [
+                "Silver Folk",
+                "Silverfolk"
               ]
             }
           ],
@@ -825,6 +898,26 @@
       "IconGlyph": ""
     },
     "Arch-Druid": {
+      "PowerAllocation": {
+        "Catalogue": "Evocation",
+        "PoolByLevel": [
+          6,
+          12,
+          18,
+          24,
+          30,
+          36
+        ],
+        "InnateBudgetByLevel": [
+          8,
+          16,
+          24,
+          32,
+          40,
+          48
+        ],
+        "PoolDoesNotStackWithMultiClass": true
+      },
       "DisplayName": "Arch-Druid",
       "MaxLevel": 6,
       "Levels": {
@@ -988,6 +1081,26 @@
       "IconGlyph": ""
     },
     "Arch-Mage": {
+      "PowerAllocation": {
+        "Catalogue": "Spell",
+        "PoolByLevel": [
+          6,
+          12,
+          18,
+          24,
+          30,
+          36
+        ],
+        "InnateBudgetByLevel": [
+          8,
+          16,
+          24,
+          32,
+          40,
+          48
+        ],
+        "PoolDoesNotStackWithMultiClass": true
+      },
       "DisplayName": "Arch-Mage",
       "MaxLevel": 6,
       "Levels": {
@@ -1252,12 +1365,14 @@
         "3": [
           {
             "AbilityRef": "ability.daring-deed",
+            "ShowEffectOnBattleboard": true,
             "Effect": "Daring Deed may now be used in response to an attack costing 6 extra life and applying against this attack only. Must be declared within 2 seconds of the attack, and may not be used for Salmon Leap"
           }
         ],
         "4": [
           {
             "AbilityRef": "ability.daring-deed",
+            "ShowEffectOnBattleboard": true,
             "Effect": "When using Daring Deed to gain a Salmon Leap gains Trap Wary with that Salmon Leap for +6TBLP"
           }
         ],
@@ -1274,6 +1389,7 @@
         "6": [
           {
             "AbilityRef": "ability.daring-deed",
+            "ShowEffectOnBattleboard": true,
             "Effect": "Daring Deed may now be used for Force Majeure vs. one opponent"
           }
         ]
@@ -4184,6 +4300,26 @@
       "IconGlyph": ""
     },
     "Devout Druid": {
+      "PowerAllocation": {
+        "Catalogue": "Evocation",
+        "PoolByLevel": [
+          4,
+          8,
+          12,
+          16,
+          20,
+          24
+        ],
+        "PoolDoesNotStackWithMultiClass": true,
+        "InnateBudgetByLevel": [
+          5,
+          10,
+          16,
+          21,
+          26,
+          32
+        ]
+      },
       "DisplayName": "Devout Druid",
       "MaxLevel": 6,
       "Levels": {
@@ -4297,6 +4433,26 @@
       "IconGlyph": ""
     },
     "Devout Priest": {
+      "PowerAllocation": {
+        "Catalogue": "Miracle",
+        "PoolByLevel": [
+          3,
+          6,
+          9,
+          12,
+          15,
+          18
+        ],
+        "PoolDoesNotStackWithMultiClass": true,
+        "InnateBudgetByLevel": [
+          4,
+          8,
+          12,
+          16,
+          20,
+          24
+        ]
+      },
       "DisplayName": "Devout Priest",
       "MaxLevel": 6,
       "Levels": {
@@ -4732,6 +4888,36 @@
       "IconGlyph": ""
     },
     "Elemental Student": {
+      "PowerAllocation": {
+        "Catalogue": "Spell",
+        "PoolByLevel": [
+          3,
+          6,
+          9,
+          12,
+          15,
+          18
+        ],
+        "PoolDoesNotStackWithMultiClass": true,
+        "PoolDoesNotStackWithMultiRace": true,
+        "InnateBudgetByLevel": [
+          4,
+          8,
+          12,
+          16,
+          20,
+          24
+        ],
+        "InnateRestrictions": [
+          {
+            "Field": "IsStandard",
+            "Operator": "In",
+            "Value": [
+              "True"
+            ]
+          }
+        ]
+      },
       "DisplayName": "Elemental Student",
       "MaxLevel": 6,
       "Levels": {
@@ -4824,12 +5010,37 @@
       "IconGlyph": ""
     },
     "Focal Mage": {
+      "PowerAllocation": {
+        "Catalogue": "Spell",
+        "PoolByLevel": [
+          3,
+          6,
+          9,
+          12,
+          15,
+          18
+        ],
+        "PoolDoesNotStackWithMultiClass": true,
+        "PoolDoesNotStackWithMultiRace": true,
+        "InnateBudgetByLevel": [
+          4,
+          8,
+          12,
+          16,
+          20,
+          24
+        ],
+        "PoolUseRestriction": "Casting with the Primary Magical Focus for additional casting levels"
+      },
       "DisplayName": "Focal Mage",
       "MaxLevel": 6,
       "Levels": {
         "1": [
           {
-            "AbilityRef": "ability.mc.focal-mage.l1"
+            "AbilityRef": "ability.mc.focal-mage.l1",
+            "ChoiceSetRefs": [
+              "choice.mc.focal-mage.primary-focus"
+            ]
           }
         ],
         "2": [
@@ -4844,7 +5055,20 @@
         ],
         "4": [
           {
-            "AbilityRef": "ability.mc.focal-mage.l4"
+            "AbilityRef": "ability.mc.focal-mage.primary-block",
+            "PreReqs": [
+              "ability.mc.focal-mage.primary-weapon"
+            ]
+          },
+          {
+            "AbilityRef": "ability.mc.focal-mage.l4",
+            "PreReqs": [
+              "ability.mc.focal-mage.primary-held"
+            ],
+            "ChoiceInstanceId": "choice.mc.focal-mage.secondary-focus",
+            "ChoiceSetRefs": [
+              "choice.mc.focal-mage.secondary-focus"
+            ]
           }
         ],
         "5": [
@@ -4872,6 +5096,14 @@
               "Value": [
                 "High-Wizard"
               ]
+            },
+            {
+              "Field": "OwnedAbility",
+              "Operator": "In",
+              "Value": [
+                "1|magical-focus-2",
+                "Magical Focus"
+              ]
             }
           ],
           "CostsByLevel": {
@@ -4892,6 +5124,14 @@
               "Operator": "In",
               "Value": [
                 "Wizard"
+              ]
+            },
+            {
+              "Field": "OwnedAbility",
+              "Operator": "In",
+              "Value": [
+                "1|magical-focus-3",
+                "Magical Focus"
               ]
             }
           ],
@@ -5214,6 +5454,28 @@
       "IconGlyph": ""
     },
     "High Warlock": {
+      "PowerAllocation": {
+        "Catalogue": "Spell",
+        "PoolByLevel": [
+          3,
+          6,
+          9,
+          12,
+          15,
+          18
+        ],
+        "PoolDoesNotStackWithMultiClass": true,
+        "InnateBudgetByLevel": [
+          4,
+          8,
+          12,
+          16,
+          20,
+          24
+        ],
+        "PoolUseRestriction": "Combat-related spells",
+        "InnateScope": "Combat-related spells"
+      },
       "DisplayName": "High Warlock",
       "MaxLevel": 6,
       "Levels": {
@@ -6175,32 +6437,66 @@
       "Levels": {
         "1": [
           {
-            "AbilityRef": "ability.mc.master-scout.l1"
+            "AbilityRef": "ability.mc.master-scout.l1",
+            "ChoiceSetRefs": [
+              "choice.standard-scout-skill.primary"
+            ],
+            "ChoiceInstanceId": "standard-scout-1",
+            "UseSourceLevelForChoiceRanks": true,
+            "DistinctChoiceOptions": true
           }
         ],
         "2": [
           {
-            "AbilityRef": "ability.mc.master-scout.l2"
+            "AbilityRef": "ability.mc.master-scout.l2",
+            "ChoiceSetRefs": [
+              "choice.standard-scout-skill.primary"
+            ],
+            "ChoiceInstanceId": "standard-scout-2",
+            "UseSourceLevelForChoiceRanks": true,
+            "DistinctChoiceOptions": true
           }
         ],
         "3": [
           {
-            "AbilityRef": "ability.mc.master-scout.l3"
+            "AbilityRef": "ability.mc.master-scout.l3",
+            "ChoiceSetRefs": [
+              "choice.standard-scout-skill.primary"
+            ],
+            "ChoiceInstanceId": "standard-scout-rank-increase-3",
+            "ChoiceSkillRankIncrease": 1,
+            "ChoiceSkillRankMaximum": 12
           }
         ],
         "4": [
           {
-            "AbilityRef": "ability.mc.master-scout.l4"
+            "AbilityRef": "ability.mc.master-scout.l4",
+            "ChoiceSetRefs": [
+              "choice.standard-scout-skill.primary"
+            ],
+            "ChoiceInstanceId": "standard-scout-4",
+            "UseSourceLevelForChoiceRanks": true,
+            "DistinctChoiceOptions": true
           }
         ],
         "5": [
           {
-            "AbilityRef": "ability.mc.master-scout.l5"
+            "AbilityRef": "ability.mc.master-scout.l5",
+            "ChoiceSetRefs": [
+              "choice.standard-scout-skill.primary"
+            ],
+            "ChoiceInstanceId": "standard-scout-5",
+            "UseSourceLevelForChoiceRanks": true,
+            "DistinctChoiceOptions": true
           }
         ],
         "6": [
           {
-            "AbilityRef": "ability.mc.master-scout.l6"
+            "AbilityRef": "ability.mc.master-scout.l6",
+            "ChoiceSetRefs": [
+              "choice.specialist-scout-skill.primary"
+            ],
+            "ChoiceInstanceId": "specialist-scout-6"
           }
         ]
       },
@@ -6235,7 +6531,10 @@
         "5": [],
         "6": []
       },
-      "IconGlyph": ""
+      "IconGlyph": "",
+      "Notes": [
+        "Classes, printed p. 41: Standard-skill ranks are calculated from the Master Scout level reached. Level three adds one level to an already owned standard Pathfinder skill, capped at twelve. Post-sixth, +3 skill levels may be bought repeatedly."
+      ]
     },
     "Master at Arms": {
       "DisplayName": "Master at Arms",
@@ -6373,6 +6672,27 @@
       "IconGlyph": ""
     },
     "Master of the Dead": {
+      "PowerAllocation": {
+        "Catalogue": "Miracle",
+        "PoolByLevel": [
+          3,
+          6,
+          9,
+          12,
+          15,
+          18
+        ],
+        "InnateBudgetByLevel": [
+          4,
+          8,
+          12,
+          16,
+          20,
+          24
+        ],
+        "InnateScope": "Control Undead Tree miracles",
+        "PoolUseRestriction": "Control Undead Tree miracles"
+      },
       "DisplayName": "Master of the Dead",
       "MaxLevel": 6,
       "Levels": {
@@ -6803,8 +7123,12 @@
         "1": [
           {
             "AbilityRef": "ability.neuronic-penetration",
-            "Type": "Static",
-            "Effect": "Neuronic Penetration x2/level. If not already in the neuronic bracket gains potion restrictions as a neuronic class based on levels in this class"
+            "Type": "Innate",
+            "Effect": "Neuronic Penetration x2/level. If not already in the neuronic bracket gains potion restrictions as a neuronic class based on levels in this class",
+            "Progression": {
+              "Amount": 2,
+              "PerLevels": 1
+            }
           }
         ],
         "2": [
@@ -6819,7 +7143,7 @@
         ],
         "3": [
           {
-            "AbilityRef": "ability.telekinesis",
+            "AbilityRef": "ability.neuronic-telekinesis",
             "Type": "Innate",
             "Effect": "Telekinesis x1/2 levels",
             "Progression": {
@@ -6870,6 +7194,13 @@
               "Value": [
                 "Tribal"
               ]
+            },
+            {
+              "Field": "CanAcquireNeuronics",
+              "Operator": "In",
+              "Value": [
+                "True"
+              ]
             }
           ],
           "CostsByLevel": {
@@ -6891,6 +7222,13 @@
               "Value": [
                 "Silverfolk"
               ]
+            },
+            {
+              "Field": "CanAcquireNeuronics",
+              "Operator": "In",
+              "Value": [
+                "True"
+              ]
             }
           ],
           "CostsByLevel": {
@@ -6911,7 +7249,10 @@
         "5": [],
         "6": []
       },
-      "IconGlyph": ""
+      "IconGlyph": "",
+      "Notes": [
+        "Classes, printed p. 42: Requires ownership of every available active neuronic-table ability, including ten Neuronic Penetrations unless already gained as a class. Farfolk may qualify despite being tribal; no Farfolk cost row was identified."
+      ]
     },
     "Power-House": {
       "DisplayName": "Power-House",
@@ -7466,6 +7807,17 @@
       "IconGlyph": ""
     },
     "Priestly Believer": {
+      "PowerAllocation": {
+        "Catalogue": "Miracle",
+        "InnateBudgetByLevel": [
+          4,
+          8,
+          12,
+          16,
+          20,
+          24
+        ]
+      },
       "DisplayName": "Priestly Believer",
       "MaxLevel": 6,
       "Levels": {
@@ -7560,7 +7912,11 @@
       "Levels": {
         "1": [
           {
-            "AbilityRef": "ability.mc.psycher.l1"
+            "AbilityRef": "ability.neuronic-dart",
+            "Progression": {
+              "Amount": 2,
+              "PerLevels": 1
+            }
           }
         ],
         "2": [
@@ -7593,7 +7949,7 @@
         ],
         "5": [
           {
-            "AbilityRef": "ability.mc.psycher.l5",
+            "AbilityRef": "ability.neuronic-bolt",
             "Progression": {
               "Amount": 1,
               "PerLevels": 3
@@ -7657,14 +8013,22 @@
           }
         },
         {
-          "Source": "Pure Priest",
-          "Display": "1st class Pure Priest",
+          "Source": "Silver Folk Psycher",
+          "Display": "1st class Silver Folk Psycher",
           "Rules": [
             {
               "Field": "OriginalClass",
               "Operator": "In",
               "Value": [
-                "Pure-Priest"
+                "Psycher"
+              ]
+            },
+            {
+              "Field": "Race",
+              "Operator": "In",
+              "Value": [
+                "Silver Folk",
+                "Silverfolk"
               ]
             }
           ],
@@ -8547,6 +8911,28 @@
       "IconGlyph": ""
     },
     "Spiritual Celebrant": {
+      "PowerAllocation": {
+        "Catalogue": "Miracle",
+        "PoolByLevel": [
+          3,
+          6,
+          9,
+          12,
+          15,
+          18
+        ],
+        "PoolDoesNotStackWithMultiClass": true,
+        "InnateBudgetByLevel": [
+          4,
+          8,
+          12,
+          16,
+          20,
+          24
+        ],
+        "PoolUseRestriction": "Benediction Tree or Sphere miracles",
+        "InnateScope": "Benediction Tree or Sphere miracles"
+      },
       "DisplayName": "Spiritual Celebrant",
       "MaxLevel": 6,
       "Levels": {
@@ -8839,6 +9225,28 @@
       "IconGlyph": ""
     },
     "Spiritual Diviner": {
+      "PowerAllocation": {
+        "Catalogue": "Miracle",
+        "PoolByLevel": [
+          3,
+          6,
+          9,
+          12,
+          15,
+          18
+        ],
+        "PoolDoesNotStackWithMultiClass": true,
+        "InnateBudgetByLevel": [
+          4,
+          8,
+          12,
+          16,
+          20,
+          24
+        ],
+        "PoolUseRestriction": "Communication Tree or Sphere miracles",
+        "InnateScope": "Communication Tree or Sphere miracles"
+      },
       "DisplayName": "Spiritual Diviner",
       "MaxLevel": 6,
       "Levels": {
@@ -9089,6 +9497,28 @@
       "IconGlyph": ""
     },
     "Spiritual Dominator": {
+      "PowerAllocation": {
+        "Catalogue": "Miracle",
+        "PoolByLevel": [
+          3,
+          6,
+          9,
+          12,
+          15,
+          18
+        ],
+        "PoolDoesNotStackWithMultiClass": true,
+        "InnateBudgetByLevel": [
+          4,
+          8,
+          12,
+          16,
+          20,
+          24
+        ],
+        "PoolUseRestriction": "Dominion Tree or Sphere miracles",
+        "InnateScope": "Dominion Tree or Sphere miracles"
+      },
       "DisplayName": "Spiritual Dominator",
       "MaxLevel": 6,
       "Levels": {
@@ -9336,6 +9766,27 @@
       "IconGlyph": ""
     },
     "Spiritual Exorcist": {
+      "PowerAllocation": {
+        "Catalogue": "Miracle",
+        "PoolByLevel": [
+          3,
+          6,
+          9,
+          12,
+          15,
+          18
+        ],
+        "InnateBudgetByLevel": [
+          4,
+          8,
+          12,
+          16,
+          20,
+          24
+        ],
+        "PoolUseRestriction": "Dismissal Tree or Sphere miracles",
+        "InnateScope": "Dismissal Tree or Sphere miracles"
+      },
       "DisplayName": "Spiritual Exorcist",
       "MaxLevel": 6,
       "Levels": {
@@ -9807,6 +10258,28 @@
       "IconGlyph": ""
     },
     "Spiritual Maelstrom": {
+      "PowerAllocation": {
+        "Catalogue": "Miracle",
+        "PoolByLevel": [
+          3,
+          6,
+          9,
+          12,
+          15,
+          18
+        ],
+        "PoolDoesNotStackWithMultiClass": true,
+        "InnateBudgetByLevel": [
+          4,
+          8,
+          12,
+          16,
+          20,
+          24
+        ],
+        "PoolUseRestriction": "Force Tree or Sphere miracles",
+        "InnateScope": "Force Tree or Sphere miracles"
+      },
       "DisplayName": "Spiritual Maelstrom",
       "MaxLevel": 6,
       "Levels": {
@@ -10132,6 +10605,27 @@
       "IconGlyph": ""
     },
     "Spiritual Summoner": {
+      "PowerAllocation": {
+        "Catalogue": "Miracle",
+        "PoolByLevel": [
+          3,
+          6,
+          9,
+          12,
+          15,
+          18
+        ],
+        "InnateBudgetByLevel": [
+          4,
+          8,
+          12,
+          16,
+          20,
+          24
+        ],
+        "PoolUseRestriction": "Necromancy Tree or Sphere miracles",
+        "InnateScope": "Necromancy Tree or Sphere miracles"
+      },
       "DisplayName": "Spiritual Summoner",
       "MaxLevel": 6,
       "Levels": {
@@ -10284,6 +10778,28 @@
       "IconGlyph": ""
     },
     "Spiritual Warden": {
+      "PowerAllocation": {
+        "Catalogue": "Miracle",
+        "PoolByLevel": [
+          3,
+          6,
+          9,
+          12,
+          15,
+          18
+        ],
+        "PoolDoesNotStackWithMultiClass": true,
+        "InnateBudgetByLevel": [
+          4,
+          8,
+          12,
+          16,
+          20,
+          24
+        ],
+        "PoolUseRestriction": "Warding Tree or Sphere miracles",
+        "InnateScope": "Warding Tree or Sphere miracles"
+      },
       "DisplayName": "Spiritual Warden",
       "MaxLevel": 6,
       "Levels": {
@@ -10988,14 +11504,14 @@
       "Levels": {
         "1": [
           {
-            "AbilityRef": "ability.telekinesis",
+            "AbilityRef": "ability.neuronic-telekinesis",
             "Type": "AtWill",
             "Effect": "Telekinesis at will"
           }
         ],
         "2": [
           {
-            "AbilityRef": "ability.mc.telekinetic.l2",
+            "AbilityRef": "ability.telekinetic-flash",
             "Progression": {
               "Amount": 1,
               "PerLevels": 2
@@ -11013,7 +11529,7 @@
         ],
         "4": [
           {
-            "AbilityRef": "ability.telekinesis",
+            "AbilityRef": "ability.greater-telekinesis",
             "Type": "Innate",
             "Effect": "Greater Telekinesis x1/2 levels.",
             "Progression": {
@@ -11027,7 +11543,7 @@
             "AbilityRef": "ability.mc.telekinetic.l5.1"
           },
           {
-            "AbilityRef": "ability.mc.telekinetic.l5.2",
+            "AbilityRef": "ability.telekinetic-crush",
             "Progression": {
               "Amount": 1,
               "PerLevels": 3
@@ -11036,9 +11552,7 @@
         ],
         "6": [
           {
-            "AbilityRef": "ability.neuronic-penetration",
-            "Type": "Static",
-            "Effect": "May now use any of Neuronic Penetration, Neuronic Blast, or Neuronic Flare as a telekinetic power; this means that they affect the physical world only rather than the neuronic, so inflict physical damage. Innate PAC (only) may be applied to this damage - e.g. a Telekinetic Penetration inflicts 6 tblp, 6 loc to the head - innate PAC 4 means 2 loc head, 2 tblp is taken, while PAC 1 means that 5 loc head and 5 tblp is taken. Telekinetic XXXXX must be declared for the effect to function. Base casting damage for these telekinetics is doubled before applying Neural Foci and other abilities to the final casting life cost"
+            "AbilityRef": "ability.mc.telekinetic.l6"
           }
         ]
       },
@@ -13022,6 +13536,28 @@
       "IconGlyph": ""
     },
     "Wound Bringer": {
+      "PowerAllocation": {
+        "Catalogue": "Miracle",
+        "PoolByLevel": [
+          3,
+          6,
+          9,
+          12,
+          15,
+          18
+        ],
+        "InnateBudgetByLevel": [
+          4,
+          8,
+          12,
+          16,
+          20,
+          24
+        ],
+        "InnateScope": "Causing Tree or Sphere miracles",
+        "PoolUseRestriction": "Causing Tree or Sphere miracles",
+        "PoolDoesNotStackWithMultiClass": true
+      },
       "DisplayName": "Wound Bringer",
       "MaxLevel": 6,
       "Levels": {

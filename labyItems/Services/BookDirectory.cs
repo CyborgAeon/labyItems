@@ -25,7 +25,7 @@ public static class BookDirectory
         Add(documents, "Manufacturers_guide/ISP-Tables.pdf", "ISP Tables");
         Add(documents, "Manufacturers_guide/The-Manufacturers-Guide.pdf", "Manufacturers Guide", "The Manufacturers Guide");
         Add(documents, "at_the_sharp_end/At-The-Sharp-End.pdf", "At the Sharp End");
-        Add(documents, "druids_way/Druid's_way.pdf", "Druid's Way", "Druids Way");
+        Add(documents, "druids_way/Druids_way.pdf", "Druid's Way", "Druids Way");
         Add(documents, "evolution_classes/Classes.pdf", "Classes", "evolution-classes");
         Add(documents, "grimoire/Wizard-Grimoire.pdf", "Advanced Grimoire", "Wizard Grimoire", "Wizard's Grimoire");
         Add(documents, "o-insight/Oraculum-Insight.pdf", "Oraculum Insight");

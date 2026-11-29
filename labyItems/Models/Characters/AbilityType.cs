@@ -20,5 +20,6 @@ public enum AbilityType
     CastingList,
     GuildOverride,
     Update,
-    LTM
+    LTM,
+    Nac
 }

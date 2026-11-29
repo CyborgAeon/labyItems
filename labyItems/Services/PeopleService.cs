@@ -151,6 +151,7 @@ public static class PeopleService
     {
         var merged = ClonePeopleRecord(packaged);
         merged.NonStandard = packaged.NonStandard || fromDb.NonStandard;
+        merged.CanAcquireNeuronics ??= fromDb.CanAcquireNeuronics;
 
         if (merged.PeopleType.Count == 0 && fromDb.PeopleType.Count > 0)
             merged.PeopleType = new List<string>(fromDb.PeopleType);
@@ -179,6 +180,7 @@ public static class PeopleService
         return new PeopleRecord
         {
             NonStandard = source.NonStandard,
+            CanAcquireNeuronics = source.CanAcquireNeuronics,
             PeopleType = new List<string>(source.PeopleType ?? new List<string>()),
             Tags = new List<string>(source.Tags ?? new List<string>()),
             Description = source.Description ?? string.Empty,
@@ -261,32 +263,6 @@ internal sealed class PeopleRow
     public string name { get; set; } = string.Empty;
     public string? data_json { get; set; }
 }
-public sealed class PeopleRecord
-{
-    public bool NonStandard { get; set; }
-
-    [JsonConverter(typeof(SingleOrArrayStringListConverter))]
-    public List<string> PeopleType { get; set; } = new();
-    [JsonConverter(typeof(SingleOrArrayStringListConverter))]
-    public List<string> Tags { get; set; } = new();
-    public string Description { get; set; } = "";
-
-    [JsonPropertyName("levelledAbilities")]
-    public Dictionary<string, List<AbilityDefinition>> LevelledAbilities { get; set; } = new();
-
-    public string? AdditionalInfo { get; set; }
-
-    public PeopleSubtypeRecord? Subtype { get; set; }
-
-    public GuildOverrideRules? GuildOverrides { get; set; }
-
-    // legacy fields you may still have in older JSON
-    [JsonPropertyName("Buy-as")]
-    public string? BuyAs { get; set; }
-    [JsonPropertyName("alignmentRule")]
-    public AlignmentRule? AlignmentRule { get; set; }
-}
-
 public sealed class PeopleSubtypeRecord
 {
     public string Key { get; set; } = "";

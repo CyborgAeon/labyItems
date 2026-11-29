@@ -289,7 +289,8 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
 
     public int MultiClassPointsSpent => MultiClasses.Sum(entry => entry.Cost);
     public int MultiRacePointsSpent => MultiRaceSelection?.Cost ?? 0;
-    public int AbilityPointsSpent => Abilities.Sum(a => a.Cost) + MultiClassPointsSpent + MultiRacePointsSpent;
+    public int AbilityPointsSpent => Abilities.Sum(a => a.Cost) + MultiClassPointsSpent + MultiRacePointsSpent
+        + MultiRaceTalentResolver.GetPointsSpent(_draft) + PathAcquisitionService.GetSurcharge(_draft);
     public string AbilityPointsSummary => $"Spent: {AbilityPointsSpent} / {Points} Pts";
     public bool HasMultiClasses => MultiClasses.Count > 0;
     public bool HasMultiClassChoiceSets => MultiClasses.Any(entry => entry.HasChoiceSets);
@@ -355,6 +356,27 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
             return 0;
 
         return ((points - 450) / 1000) + 1;
+    }
+
+    public async Task InitializeReviewSummaryAsync(CancellationToken cancellationToken)
+    {
+        var classes = await Task.Run(ClassService.GetAllAsync, cancellationToken);
+        var multiClasses = _draft.MultiClassLevels?.Count > 0
+            ? await Task.Run(MultiClassService.GetCatalogAsync, cancellationToken)
+            : null;
+        cancellationToken.ThrowIfCancellationRequested();
+
+        _classes = classes;
+        _multiClassDefinitionsByKey.Clear();
+        if (multiClasses != null)
+        {
+            foreach (var pair in multiClasses.MultiClasses)
+                _multiClassDefinitionsByKey[pair.Key] = pair.Value;
+        }
+
+        ApplyRaceSpecificVitaeRules();
+        UpdateTabVisibility();
+        ApplyDraftClassTabVisibilityFallback();
     }
 
     public async Task InitializeAsync()
@@ -684,11 +706,12 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
         var state = _tabVisibilityService.Resolve(_draft.Class, classRecord);
         var hasWizardTrackViaMultiClass = HasWizardTrackMultiClass();
         var hasWizardColourViaMultiClass = GetMultiClassWizardColourSelections().Count > 0;
+        var hasPath = _draft.Path is { IsActive: true };
 
-        ShowSpellsTab = state.ShowSpellsTab || hasWizardTrackViaMultiClass || hasWizardColourViaMultiClass;
-        ShowMiraclesTab = state.ShowMiraclesTab;
-        ShowPriestMiracleLists = state.ShowPriestMiracleLists;
-        ShowEvilStairway = state.ShowEvilStairway;
+        ShowSpellsTab = state.ShowSpellsTab || hasWizardTrackViaMultiClass || hasWizardColourViaMultiClass || hasPath;
+        ShowMiraclesTab = state.ShowMiraclesTab || hasPath;
+        ShowPriestMiracleLists = state.ShowPriestMiracleLists || hasPath;
+        ShowEvilStairway = state.ShowEvilStairway && (!hasPath || _draft.Path!.Alignment == MoralAxis.Evil);
         ShowEvocationsTab = state.ShowEvocationsTab;
     }
 
@@ -923,6 +946,8 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
         return new AbilityEntryVm(trimmed, 0, trimmed, OnAdvancementAbilityEntryChanged);
     }
 
+    public void RefreshTalentPurchasePoints() => UpdateAbilityPoints();
+
     private void UpdateAbilityPoints()
     {
         var running = 0;
@@ -1051,23 +1076,27 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
         if (!AreMultiClassSelectionsEqual(_draft.MultiClassLevels, normalizedSelections))
             _draft.MultiClassLevels = normalizedSelections;
 
+        PathAcquisitionService.Synchronize(_draft);
+
         var nextEntries = new List<MultiClassEntryVm>();
         var validChoiceSelectionKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var selection in normalizedSelections.OrderBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase))
+        foreach (var selection in _draft.MultiClassLevels.OrderBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase))
         {
             if (!TryResolveMultiClassDefinition(selection.Key, out var resolvedKey, out var definition))
                 continue;
 
             var selectedLevel = selection.Value;
             var maxLevel = ResolveMultiClassMaxLevel(definition);
-            var option = FindAvailableMultiClassOption(definition.AvailabilityOptions);
+            var option = _draft.Path is { IsActive: true } path && PathAcquisitionService.IsDestination(path, resolvedKey)
+                ? PathAcquisitionService.FindFirstClassCostOption(definition, _draft.Class)
+                : FindAvailableMultiClassOption(definition.AvailabilityOptions);
             var totalCost = CalculateMultiClassTotalCost(option, selectedLevel);
             var abilityLinks = BuildMultiClassAbilityLinks(definition, selectedLevel);
             var choiceSetRefs = CollectMultiClassChoiceSetRefs(definition, selectedLevel);
             var displayName = ResolveMultiClassDisplayName(definition, resolvedKey);
 
-            foreach (var choiceSetRef in choiceSetRefs)
-                validChoiceSelectionKeys.Add(BuildMultiClassChoiceSelectionKey(resolvedKey, choiceSetRef));
+            foreach (var (choiceSetRef, instanceId) in EnumerateMultiClassChoiceSets(definition, selectedLevel))
+                validChoiceSelectionKeys.Add(MultiClassAcquisitionResolver.ChoiceStorageKey(resolvedKey, choiceSetRef, instanceId));
 
             nextEntries.Add(new MultiClassEntryVm(
                 key: resolvedKey,
@@ -1500,11 +1529,12 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
     }
 
     private static IReadOnlyList<string> CollectMultiClassChoiceSetRefs(MultiClassDefinition definition, int selectedLevel)
-    {
-        if (selectedLevel <= 0)
-            return Array.Empty<string>();
+        => EnumerateMultiClassChoiceSets(definition, selectedLevel).Select(choice => choice.Reference)
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
 
-        var refs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    private static IEnumerable<(string Reference, string? InstanceId)> EnumerateMultiClassChoiceSets(
+        MultiClassDefinition definition, int selectedLevel)
+    {
         for (var level = 1; level <= selectedLevel; level++)
         {
             if (!definition.Levels.TryGetValue(level.ToString(), out var levelAbilities) || levelAbilities == null)
@@ -1512,16 +1542,13 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
 
             foreach (var ability in levelAbilities)
             {
-                foreach (var choiceSetRef in ability?.ChoiceSetRefs ?? new List<string>())
+                foreach (var choiceSetRef in ability?.ChoiceSetRefs ?? [])
                 {
-                    var key = (choiceSetRef ?? string.Empty).Trim();
-                    if (key.Length > 0)
-                        refs.Add(key);
+                    if (!string.IsNullOrWhiteSpace(choiceSetRef))
+                        yield return (choiceSetRef.Trim(), ability?.ChoiceInstanceId);
                 }
             }
         }
-
-        return refs.ToList();
     }
 
     public static string BuildMultiClassChoiceSelectionKey(string multiClassKey, string choiceSetRef)
@@ -1800,7 +1827,8 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
                 OnMiracleListValidationChanged,
                 () => _draft.Alignment,
                 () => _draft.Points,
-                OnMiracleListExpandRequested);
+                OnMiracleListExpandRequested,
+                () => _draft.Path);
             HookMiracleList(vm);
             MiracleLists.Add(vm);
         }
@@ -1936,6 +1964,9 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
 
     private IReadOnlyList<string> GetWizardColourSelections()
     {
+        if (_draft.Path is { IsActive: true, Colour: { } pathColour })
+            return [pathColour.ToString()];
+
         var selections = new List<string>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
@@ -2472,6 +2503,9 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
 
     private bool ShouldIncludeNonGreyWizardGreyBonus(IReadOnlyList<string> selectedColours)
     {
+        if (_draft.Path is { IsActive: true })
+            return false;
+
         if (selectedColours == null || selectedColours.Count == 0)
             return false;
 
@@ -2626,7 +2660,8 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
                 OnMiracleListValidationChanged,
                 () => _draft.Alignment,
                 () => _draft.Points,
-                OnMiracleListExpandRequested);
+                OnMiracleListExpandRequested,
+                () => _draft.Path);
             HookMiracleList(vm);
             MiracleLists.Add(vm);
             SetActiveMiracleList(vm);
@@ -2650,7 +2685,8 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
             OnMiracleListValidationChanged,
             () => _draft.Alignment,
             () => _draft.Points,
-            OnMiracleListExpandRequested);
+            OnMiracleListExpandRequested,
+            () => _draft.Path);
         HookMiracleList(scripturesVm);
         MiracleLists.Add(scripturesVm);
         SetActiveMiracleList(scripturesVm);

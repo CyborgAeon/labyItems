@@ -26,48 +26,6 @@ public enum WizardEditTarget
     Specialisation = 3
 }
 
-public static class ReviewSectionKeys
-{
-    public const string Details = "Details";
-    public const string Spells = "Spells";
-    public const string Miracles = "Miracles";
-    public const string Evocations = "Evocations";
-    public const string Neuronics = "Neuronics";
-    public const string Items = "Items";
-}
-
-public sealed class ReviewSectionOptionVm : INotifyPropertyChanged
-{
-    private bool _isSelected;
-
-    public ReviewSectionOptionVm(string key, string title)
-    {
-        Key = (key ?? string.Empty).Trim();
-        Title = (title ?? string.Empty).Trim();
-    }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
-
-    public string Key { get; }
-    public string Title { get; }
-
-    public bool IsSelected
-    {
-        get => _isSelected;
-        private set
-        {
-            if (_isSelected == value)
-                return;
-
-            _isSelected = value;
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsSelected)));
-        }
-    }
-
-    internal void SetSelected(bool isSelected)
-        => IsSelected = isSelected;
-}
-
 public sealed class WizardVm : INotifyPropertyChanged
 {
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -88,6 +46,9 @@ public sealed class WizardVm : INotifyPropertyChanged
     private readonly IBattleboardDocumentService _battleboardDocumentService;
     private readonly IExportService _exportService;
     private readonly ICharacterDraftStore _draftStore;
+    private readonly bool _usesSavedDraft;
+    private readonly long _accountVersion = LabyrintheSession.Shared.Version;
+    private bool _isSaving;
     private readonly ICharacterAdvancementDomainService _domainService;
     private readonly ICharacterCreationDataService _creationDataService;
     private readonly Func<Task>? _onFinished;
@@ -127,6 +88,9 @@ public sealed class WizardVm : INotifyPropertyChanged
     {
         get
         {
+            if (_isSaving)
+                return false;
+
             if (IsRaceClassStep && CharacterBuilderVm.IsRaceTabSelected)
                 return true;
 
@@ -138,6 +102,9 @@ public sealed class WizardVm : INotifyPropertyChanged
     {
         get
         {
+            if (_isSaving)
+                return false;
+
             if (IsRaceClassStep)
             {
                 if (CharacterBuilderVm.IsClassTabSelected)
@@ -167,7 +134,6 @@ public sealed class WizardVm : INotifyPropertyChanged
     public Command SaveToWalletCommand { get; }
     public ICommand ContinueToAdvancementCommand { get; }
     public ICommand ToggleAdvancementExpandedCommand { get; }
-    public Command<ReviewSectionOptionVm> SelectReviewSectionCommand { get; }
     public CharacterBuilderVm CharacterBuilderVm { get; }
     public GuildsVm GuildsVm { get; }
     private int _armourMaxBasePac;
@@ -192,8 +158,6 @@ public sealed class WizardVm : INotifyPropertyChanged
     private string _guildChoiceWarningText = string.Empty;
     private IReadOnlyList<string> _guildStackingWarnings = Array.Empty<string>();
     private IReadOnlyList<GuildReviewSummaryRowVm> _guildReviewRows = Array.Empty<GuildReviewSummaryRowVm>();
-    private IReadOnlyList<ReviewSectionOptionVm> _availableReviewSections = Array.Empty<ReviewSectionOptionVm>();
-    private string _selectedReviewSection = ReviewSectionKeys.Details;
 
     public ObservableCollection<AbilitySpendLine> AdvancementAbilityLines { get; } = new();
 
@@ -211,35 +175,6 @@ public sealed class WizardVm : INotifyPropertyChanged
         private set => Set(ref _advancementPointsSpent, value);
     }
 
-    public IReadOnlyList<ReviewSectionOptionVm> AvailableReviewSections => _availableReviewSections;
-
-    public string SelectedReviewSection
-    {
-        get => _selectedReviewSection;
-        set
-        {
-            var normalized = string.IsNullOrWhiteSpace(value)
-                ? ReviewSectionKeys.Details
-                : value.Trim();
-            if (!Set(ref _selectedReviewSection, normalized))
-                return;
-
-            UpdateReviewSectionSelectionState();
-            Raise(nameof(IsDetailsReviewSectionSelected));
-            Raise(nameof(IsSpellsReviewSectionSelected));
-            Raise(nameof(IsMiraclesReviewSectionSelected));
-            Raise(nameof(IsEvocationsReviewSectionSelected));
-            Raise(nameof(IsNeuronicsReviewSectionSelected));
-            Raise(nameof(IsItemsReviewSectionSelected));
-        }
-    }
-
-    public bool IsDetailsReviewSectionSelected => SelectedReviewSection == ReviewSectionKeys.Details;
-    public bool IsSpellsReviewSectionSelected => SelectedReviewSection == ReviewSectionKeys.Spells;
-    public bool IsMiraclesReviewSectionSelected => SelectedReviewSection == ReviewSectionKeys.Miracles;
-    public bool IsEvocationsReviewSectionSelected => SelectedReviewSection == ReviewSectionKeys.Evocations;
-    public bool IsNeuronicsReviewSectionSelected => SelectedReviewSection == ReviewSectionKeys.Neuronics;
-    public bool IsItemsReviewSectionSelected => SelectedReviewSection == ReviewSectionKeys.Items;
 
     public WizardVm(
         CharacterDraft? draft = null,
@@ -256,6 +191,7 @@ public sealed class WizardVm : INotifyPropertyChanged
         var resolvedDraft = draftStore?.Draft ?? draft ?? new CharacterDraft();
         _draftStore = draftStore ?? new CharacterDraftStore(resolvedDraft);
         Draft = _draftStore.Draft;
+        _usesSavedDraft = !runBuilderStartupPipeline && !runInitialSync;
         _onFinished = onFinished;
         _battleboardExportService = battleboardExportService
             ?? ServiceHelper.ResolveService<IBattleboardExportService>()
@@ -280,16 +216,9 @@ public sealed class WizardVm : INotifyPropertyChanged
         StepClickCommand = new Command<int>(async i => await TryGoToStepAsync(i));
         ExportToBattleboardCommand = new Command(async () => await ExportBattleboardAsync(), () => Draft.IsRaceAndClassSelected);
         ExportToExcelCommand = new Command(async () => await ExportBattleboardToExcelAsync(), () => Draft.IsRaceAndClassSelected);
-        SaveToWalletCommand = new Command(() => _ = SaveToWallet(), () => Draft.IsRaceAndClassSelected);
+        SaveToWalletCommand = new Command(async () => await SaveToWalletAsync(), () => Draft.IsRaceAndClassSelected && !_isSaving);
         ContinueToAdvancementCommand = new Command(async () => await ContinueToAdvancementAsync());
         ToggleAdvancementExpandedCommand = new Command(() => IsAdvancementExpanded = !IsAdvancementExpanded);
-        SelectReviewSectionCommand = new Command<ReviewSectionOptionVm>(section =>
-        {
-            if (section == null || string.IsNullOrWhiteSpace(section.Key))
-                return;
-
-            SelectedReviewSection = section.Key;
-        });
         CharacterBuilderVm = new CharacterBuilderVm(
             Draft,
             NotifyGatingChanged,
@@ -315,11 +244,10 @@ public sealed class WizardVm : INotifyPropertyChanged
 
         CurrentStep = _flow.CurrentStep;
         RefreshSpecialisationSummaryLines();
-        _ = EnsureSpecialisationAbilityLookupLoadedAsync();
 
         if (runInitialSync)
             UiDispatchHelper.RunFireAndForget(
-                () => RefreshReviewAsync(),
+                () => SyncDraftStateAsync(buildReview: false),
                 "WIZARD_INITIAL_REVIEW_SYNC");
     }
 
@@ -361,25 +289,26 @@ public sealed class WizardVm : INotifyPropertyChanged
                 {
                     ShowPost8Card = false
                 },
-                onEnterAsync: async () => await RefreshReviewAsync())
+                onEnterAsync: async () => await RefreshReviewAsync(projectOnly: true))
         };
 
-    public async Task RefreshReviewAsync(CancellationToken cancellationToken = default)
+    public async Task RefreshReviewAsync(CancellationToken cancellationToken = default, bool projectOnly = false)
     {
         var lockTaken = false;
         try
         {
-            await _reviewRefreshLock.WaitAsync(cancellationToken).ConfigureAwait(false);
-            lockTaken = true;
+            if (!projectOnly || _usesSavedDraft)
+            {
+                await _reviewRefreshLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+                lockTaken = true;
+            }
+
             cancellationToken.ThrowIfCancellationRequested();
 
-            await SyncDraftStateAsync(cancellationToken).ConfigureAwait(false);
-            cancellationToken.ThrowIfCancellationRequested();
-            await RefreshReviewSectionsAsync(cancellationToken).ConfigureAwait(false);
-            cancellationToken.ThrowIfCancellationRequested();
-            await MainThread.InvokeOnMainThreadAsync(RaiseReviewProperties);
-            cancellationToken.ThrowIfCancellationRequested();
-            await RefreshGuildWarningsAsync(cancellationToken).ConfigureAwait(false);
+            if (projectOnly)
+                await RefreshReviewRowsAsync(cancellationToken).ConfigureAwait(false);
+            else
+                await SyncDraftStateAsync(cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -389,7 +318,82 @@ public sealed class WizardVm : INotifyPropertyChanged
             if (lockTaken)
                 _reviewRefreshLock.Release();
         }
+        await RefreshGuildWarningsAsync(cancellationToken).ConfigureAwait(false);
     }
+
+    private async Task RestoreSavedSpecialisationAbilitiesAsync(CancellationToken cancellationToken)
+    {
+        LabyrintheSession.Shared.RequireVersion(_accountVersion);
+        if (_usesSavedDraft && Draft.CreationSpecialisationAbilities == null && Draft.SpecialisationSelections.Count > 0
+            && !Draft.Abilities.Any(ability => ability?.Source?.StartsWith(
+                "Specialisation:", StringComparison.OrdinalIgnoreCase) == true))
+        {
+            await CharacterBuilderVm.SpecialisationVm.ReloadAsync(cancellationToken, prepareEditor: false)
+                .ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
+            LabyrintheSession.Shared.RequireVersion(_accountVersion);
+            var resolved = await CharacterBuilderVm.SpecialisationVm.BuildSelectedResolutionAsync().ConfigureAwait(false);
+            await MainThread.InvokeOnMainThreadAsync(() =>
+            {
+                LabyrintheSession.Shared.RequireVersion(_accountVersion);
+                cancellationToken.ThrowIfCancellationRequested();
+                Draft.CreationSpecialisationAbilities = resolved.Abilities;
+            });
+        }
+    }
+
+    private async Task RefreshReviewRowsAsync(CancellationToken cancellationToken)
+    {
+        await RestoreSavedSpecialisationAbilitiesAsync(cancellationToken).ConfigureAwait(false);
+        var selectedAbilities = _usesSavedDraft
+            ? Draft.CreationSpecialisationAbilities ?? Draft.Abilities
+            : (await CharacterBuilderVm.SpecialisationVm.BuildSelectedResolutionAsync().ConfigureAwait(false)).Abilities;
+        var lifeAbilities = (_usesSavedDraft
+            ? await CharacterBuilderVm.GetSavedLifeBreakdownAbilitiesAsync().ConfigureAwait(false)
+            : CharacterBuilderVm.LifeBreakdownAbilities).ToList();
+        if (_usesSavedDraft)
+        {
+            var acquisitions = await MultiClassAcquisitionResolver.ResolveAsync(Draft).ConfigureAwait(false);
+            lifeAbilities.RemoveAll(ability => acquisitions.ReplacedAbilities.Contains(ability));
+            lifeAbilities.AddRange(acquisitions.Abilities.Where(ability => ability.AbilityType == AbilityType.Life));
+            if (Draft.AdvancementAbilities.Count > 0)
+            {
+                var definitions = await AbilityDefinitionLookupService.GetLookupAsync().ConfigureAwait(false);
+                var details = await AbilityDetailsLookupService.GetLookupAsync().ConfigureAwait(false);
+                foreach (var key in Draft.AdvancementAbilities)
+                {
+                    var detail = AbilityDetailsLookupService.FindByIndex(details, key);
+                    var definition = AbilityDefinitionLookupService.Find(definitions, key)
+                        ?? AbilityDefinitionLookupService.Find(definitions, detail?.AbilityRef)
+                        ?? AbilityDefinitionLookupService.Find(definitions, detail?.DisplayName);
+                    if (definition == null)
+                        continue;
+                    var abilities = AbilityDraftBuilder.ParseAbility(definition, null)
+                        .Where(ability => ability.AbilityType == AbilityType.Life);
+                    foreach (var ability in abilities)
+                    {
+                        ability.Source = "Tables";
+                        lifeAbilities.Add(ability);
+                    }
+                }
+            }
+            lifeAbilities.AddRange(BattleboardLifeCalculator.GetItemLifeAbilities(BattleboardInnateCalculator.ResolveAssignedItems(Draft)));
+        }
+        var (classRows, raceRows) = await Task.Run(
+            () => BuildReviewLevelAbilityRowsAsync(selectedAbilities), cancellationToken).ConfigureAwait(false);
+        var lifeReplacement = await MultiRaceBaseLifeResolver.ResolvePurchasedReplacementAsync(Draft).ConfigureAwait(false);
+        await MainThread.InvokeOnMainThreadAsync(() =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            LabyrintheSession.Shared.RequireVersion(_accountVersion);
+            LifeBreakdownAbilities = lifeAbilities;
+            PurchasedBaseLife = lifeReplacement;
+            ApplyReviewLevelAbilityRows(classRows, raceRows);
+        });
+    }
+
+    public IReadOnlyList<AbilityDraft> LifeBreakdownAbilities { get; private set; } = Array.Empty<AbilityDraft>();
+    public LifeScalePoint? PurchasedBaseLife { get; private set; }
 
     public string PlayerName
     {
@@ -729,7 +733,7 @@ public sealed class WizardVm : INotifyPropertyChanged
 
     private async Task OnBackAsync()
     {
-        if (_isBackNavigationInProgress)
+        if (_isSaving || _isBackNavigationInProgress)
             return;
 
         _isBackNavigationInProgress = true;
@@ -775,8 +779,7 @@ public sealed class WizardVm : INotifyPropertyChanged
 
         if (CurrentStep == StepSteps.Count - 1)
         {
-            await SyncDraftStateAsync();
-            var saved = SaveToWallet();
+            var saved = await SaveToWalletAsync();
             if (!saved)
                 return;
 
@@ -825,8 +828,7 @@ public sealed class WizardVm : INotifyPropertyChanged
         if (CurrentStep != StepSteps.Count - 1)
             return;
 
-        await SyncDraftStateAsync();
-        var saved = SaveToWallet();
+        var saved = await SaveToWalletAsync();
         if (!saved)
             return;
 
@@ -839,7 +841,7 @@ public sealed class WizardVm : INotifyPropertyChanged
         });
     }
 
-    private async Task SyncDraftStateAsync(CancellationToken cancellationToken = default)
+    private async Task SyncDraftStateAsync(CancellationToken cancellationToken = default, bool buildReview = true, bool refreshEditor = true)
     {
         cancellationToken.ThrowIfCancellationRequested();
         await MainThread.InvokeOnMainThreadAsync(() =>
@@ -849,29 +851,38 @@ public sealed class WizardVm : INotifyPropertyChanged
         }).ConfigureAwait(false);
 
         cancellationToken.ThrowIfCancellationRequested();
-        await CharacterBuilderVm.RefreshDraftAbilitiesAsync(cancellationToken).ConfigureAwait(false);
+        await RestoreSavedSpecialisationAbilitiesAsync(cancellationToken).ConfigureAwait(false);
+        await CharacterBuilderVm.RefreshDraftAbilitiesAsync(
+            cancellationToken, refreshEditor, useSavedSpecialisations: _usesSavedDraft).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
+        if (!buildReview)
+            return;
+
         await EnsureAbilityCostIndexAsync().ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
-        var (freshClassRows, freshRaceRows) = await BuildReviewLevelAbilityRowsAsync().ConfigureAwait(false);
+        var (freshClassRows, freshRaceRows) = await BuildReviewLevelAbilityRowsAsync(Draft.Abilities).ConfigureAwait(false);
+        var lifeReplacement = await MultiRaceBaseLifeResolver.ResolvePurchasedReplacementAsync(Draft).ConfigureAwait(false);
 
         cancellationToken.ThrowIfCancellationRequested();
         await MainThread.InvokeOnMainThreadAsync(() =>
         {
+            LifeBreakdownAbilities = CharacterBuilderVm.LifeBreakdownAbilities;
+            PurchasedBaseLife = lifeReplacement;
             ApplyReviewLevelAbilityRows(freshClassRows, freshRaceRows);
             ApplyAdvancementSummary();
         }).ConfigureAwait(false);
     }
 
     private async Task<(IReadOnlyList<LevelAbilityRowVm> ClassRows, IReadOnlyList<LevelAbilityRowVm> RaceRows)>
-        BuildReviewLevelAbilityRowsAsync()
+        BuildReviewLevelAbilityRowsAsync(IReadOnlyList<AbilityDraft> selectedAbilities)
     {
-        var classRows = await BuildClassLevelAbilityRowsAsync();
-        var raceRows = await BuildRaceLevelAbilityRowsAsync();
-        return (classRows, raceRows);
+        var classRows = BuildClassLevelAbilityRowsAsync(selectedAbilities);
+        var raceRows = BuildRaceLevelAbilityRowsAsync();
+        await Task.WhenAll(classRows, raceRows).ConfigureAwait(false);
+        return (await classRows.ConfigureAwait(false), await raceRows.ConfigureAwait(false));
     }
 
-    private async Task<IReadOnlyList<LevelAbilityRowVm>> BuildClassLevelAbilityRowsAsync()
+    private async Task<IReadOnlyList<LevelAbilityRowVm>> BuildClassLevelAbilityRowsAsync(IReadOnlyList<AbilityDraft> selectedAbilities)
     {
         var className = (Draft.Class ?? string.Empty).Trim();
         if (className.Length == 0)
@@ -895,7 +906,7 @@ public sealed class WizardVm : INotifyPropertyChanged
             var body = lifeByLevel.Count >= level ? lifeByLevel[level - 1].Body.ToString() : string.Empty;
             var loc = lifeByLevel.Count >= level ? lifeByLevel[level - 1].Loc.ToString() : string.Empty;
             var row = LevelAbilityRowBuilder.Build(level, abilities, body, loc);
-            ApplySelectedSpecialisationAbilities(row, abilities, level);
+            ApplySelectedSpecialisationAbilities(row, abilities, selectedAbilities, level);
             rows.Add(row);
         }
 
@@ -905,6 +916,7 @@ public sealed class WizardVm : INotifyPropertyChanged
     private void ApplySelectedSpecialisationAbilities(
         LevelAbilityRowVm row,
         IReadOnlyList<AbilityDefinition> levelDefinitions,
+        IReadOnlyList<AbilityDraft> selectedAbilities,
         int level)
     {
         if (row == null || levelDefinitions == null || levelDefinitions.Count == 0)
@@ -930,7 +942,7 @@ public sealed class WizardVm : INotifyPropertyChanged
             if (selectionKey.Length == 0)
                 continue;
 
-            var selected = (Draft.Abilities ?? new List<AbilityDraft>())
+            var selected = selectedAbilities
                 .Where(ability => ability != null
                     && ability.LevelGained == level
                     && IsAbilityFromSpecialisation(ability, selectionKey))
@@ -1047,7 +1059,7 @@ public sealed class WizardVm : INotifyPropertyChanged
 
     private async Task TryGoToStepAsync(int targetIndex)
     {
-        if (targetIndex == CurrentStep) return;
+        if (_isSaving || targetIndex == CurrentStep) return;
 
         var movingForward = targetIndex > CurrentStep;
         var moved = await _flow.TryTransitionAsync(targetIndex, deferEnter: movingForward);
@@ -1062,7 +1074,7 @@ public sealed class WizardVm : INotifyPropertyChanged
             // Set loading before constructing the next step. Otherwise the view binds
             // the previous sections for a frame, then clears them and flashes a loader.
             CurrentStep = _flow.CurrentStep;
-            _ = RunPostTransitionSyncAsync(deferredEnter);
+            _ = RunPostTransitionSyncAsync(deferredEnter, CurrentStep == StepSteps.Count - 1);
             return;
         }
 
@@ -1082,13 +1094,16 @@ public sealed class WizardVm : INotifyPropertyChanged
         }
     }
 
-    private async Task RunPostTransitionSyncAsync(Func<Task>? deferredEnter)
+    private async Task RunPostTransitionSyncAsync(Func<Task>? deferredEnter, bool enteringReview)
     {
         try
         {
             await Task.Yield();
-            await Task.Delay(220);
-            await SyncDraftStateAsync();
+            if (!enteringReview)
+            {
+                await Task.Delay(220);
+                await SyncDraftStateAsync(buildReview: false);
+            }
             if (deferredEnter != null)
                 await deferredEnter();
         }
@@ -1450,16 +1465,7 @@ public sealed class WizardVm : INotifyPropertyChanged
         Raise(nameof(GuildSummary));
         Raise(nameof(GuildReviewRows));
         Raise(nameof(HasGuildReviewRows));
-        Raise(nameof(AvailableReviewSections));
-        Raise(nameof(SelectedReviewSection));
-        Raise(nameof(IsDetailsReviewSectionSelected));
-        Raise(nameof(IsSpellsReviewSectionSelected));
-        Raise(nameof(IsMiraclesReviewSectionSelected));
-        Raise(nameof(IsEvocationsReviewSectionSelected));
-        Raise(nameof(IsNeuronicsReviewSectionSelected));
-        Raise(nameof(IsItemsReviewSectionSelected));
         RefreshSpecialisationSummaryLines();
-        _ = EnsureSpecialisationAbilityLookupLoadedAsync();
         Raise(nameof(NotesSummary));
         Raise(nameof(AlignmentSummary));
         Raise(nameof(AdvancementPointsSummary));
@@ -1471,100 +1477,6 @@ public sealed class WizardVm : INotifyPropertyChanged
         RefreshGuildStackingWarnings();
     }
 
-    private async Task RefreshReviewSectionsAsync(CancellationToken cancellationToken)
-    {
-        var hasAssignedItems = LiteDbService.GetItemsAssignedToCharacter(
-                Draft.CharacterRecordId,
-                Draft.Name,
-                Draft.PlayerName)
-            .Any();
-
-        var hasSpells = Draft.SpellLists?.Any(list => (list?.Entries?.Count ?? 0) > 0) == true;
-        var hasMiracles = (Draft.MiracleLists?.Any(list => (list?.Entries?.Count ?? 0) > 0) == true)
-                          || (Draft.EvilStairwayList?.Entries?.Count ?? 0) > 0;
-        var hasEvocations = Draft.EvocationLists?.Any(list => (list?.Entries?.Count ?? 0) > 0) == true;
-        var hasNeuronics = HasNeuronicAccessFromDraft(hasAssignedItems);
-
-        var className = (Draft.Class ?? string.Empty).Trim();
-        var classes = await _creationDataService.GetClassesAsync();
-        cancellationToken.ThrowIfCancellationRequested();
-
-        CharacterClassRecord? classRecord = null;
-        var classKey = ResolveRecordKey(classes, className ?? string.Empty);
-        if (!string.IsNullOrWhiteSpace(classKey))
-            classes.TryGetValue(classKey, out classRecord);
-
-        var tabState = new AdvancementTabVisibilityService().Resolve(className, classRecord);
-        tabState = new AdvancementTabVisibilityService().ApplyNameFallback(className, tabState);
-
-        var sections = new List<ReviewSectionOptionVm>
-        {
-            new(ReviewSectionKeys.Details, ReviewSectionKeys.Details)
-        };
-
-        if (tabState.ShowSpellsTab || hasSpells)
-            sections.Add(new ReviewSectionOptionVm(ReviewSectionKeys.Spells, ReviewSectionKeys.Spells));
-
-        if (tabState.ShowMiraclesTab || hasMiracles)
-            sections.Add(new ReviewSectionOptionVm(ReviewSectionKeys.Miracles, ReviewSectionKeys.Miracles));
-
-        if (tabState.ShowEvocationsTab || hasEvocations)
-            sections.Add(new ReviewSectionOptionVm(ReviewSectionKeys.Evocations, ReviewSectionKeys.Evocations));
-
-        if (hasNeuronics)
-            sections.Add(new ReviewSectionOptionVm(ReviewSectionKeys.Neuronics, ReviewSectionKeys.Neuronics));
-
-        sections.Add(new ReviewSectionOptionVm(ReviewSectionKeys.Items, ReviewSectionKeys.Items));
-
-        var selectedKey = sections.Any(section => section.Key == SelectedReviewSection)
-            ? SelectedReviewSection
-            : ReviewSectionKeys.Details;
-
-        _availableReviewSections = sections;
-        if (!string.Equals(_selectedReviewSection, selectedKey, StringComparison.Ordinal))
-            _selectedReviewSection = selectedKey;
-
-        UpdateReviewSectionSelectionState();
-    }
-
-    private void UpdateReviewSectionSelectionState()
-    {
-        foreach (var section in _availableReviewSections)
-            section.SetSelected(string.Equals(section.Key, SelectedReviewSection, StringComparison.Ordinal));
-    }
-
-    private bool HasNeuronicAccessFromDraft(bool hasAssignedItems)
-    {
-        if (hasAssignedItems && LiteDbService.GetItemsAssignedToCharacter(Draft.CharacterRecordId, Draft.Name, Draft.PlayerName)
-                .Any(item => item.ItemType == global::labyItems.Models.ItemTypeEnum.Neuronic))
-        {
-            return true;
-        }
-
-        var className = (Draft.Class ?? string.Empty).Trim();
-        if (className.Contains("Neuro", StringComparison.OrdinalIgnoreCase)
-            || className.Contains("Monk", StringComparison.OrdinalIgnoreCase)
-            || className.Contains("Mind", StringComparison.OrdinalIgnoreCase))
-        {
-            return true;
-        }
-
-        return (Draft.Abilities ?? new List<AbilityDraft>())
-            .Any(ability =>
-            {
-                var name = (ability?.Name ?? string.Empty).Trim();
-                var key = (ability?.AbilityKey ?? string.Empty).Trim();
-                var source = (ability?.Source ?? string.Empty).Trim();
-
-                return name.Contains("neuro", StringComparison.OrdinalIgnoreCase)
-                       || name.Contains("neuronic", StringComparison.OrdinalIgnoreCase)
-                       || key.Contains("neuro", StringComparison.OrdinalIgnoreCase)
-                       || key.Contains("neuronic", StringComparison.OrdinalIgnoreCase)
-                       || source.Contains("neuro", StringComparison.OrdinalIgnoreCase)
-                       || source.Contains("neuronic", StringComparison.OrdinalIgnoreCase);
-            });
-    }
-
     private async Task RefreshGuildWarningsAsync(CancellationToken cancellationToken = default)
     {
         IReadOnlyList<string> warnings;
@@ -1572,9 +1484,17 @@ public sealed class WizardVm : INotifyPropertyChanged
         try
         {
             cancellationToken.ThrowIfCancellationRequested();
-            warnings = await GuildsVm.BuildIncompleteChoiceWarningsAsync();
-            cancellationToken.ThrowIfCancellationRequested();
-            reviewRows = await GuildsVm.BuildSelectedGuildReviewRowsAsync();
+            if (Draft.Guilds.Any(name => !string.IsNullOrWhiteSpace(name)))
+            {
+                warnings = await GuildsVm.BuildIncompleteChoiceWarningsAsync();
+                cancellationToken.ThrowIfCancellationRequested();
+                reviewRows = await GuildsVm.BuildSelectedGuildReviewRowsAsync();
+            }
+            else
+            {
+                warnings = Array.Empty<string>();
+                reviewRows = Array.Empty<GuildReviewSummaryRowVm>();
+            }
             cancellationToken.ThrowIfCancellationRequested();
         }
         catch (Exception ex)
@@ -1602,6 +1522,8 @@ public sealed class WizardVm : INotifyPropertyChanged
 
         void ApplyWarningState()
         {
+            if (cancellationToken.IsCancellationRequested || LabyrintheSession.Shared.Version != _accountVersion)
+                return;
             var hasChanged = _hasGuildChoiceWarning != hasWarning;
             if (hasChanged)
             {
@@ -1808,12 +1730,31 @@ public sealed class WizardVm : INotifyPropertyChanged
         return $"Battleboard_{sanitized}.pdf";
     }
 
-    private bool SaveToWallet()
+    private async Task<bool> SaveToWalletAsync()
     {
+        if (_isSaving)
+            return false;
+
+        _isSaving = true;
+        Raise(nameof(CanGoNext));
+        Raise(nameof(CanGoBack));
+        SaveToWalletCommand.ChangeCanExecute();
+        await _reviewRefreshLock.WaitAsync();
         try
         {
-            _draftStore.Save();
-            RaiseReviewProperties();
+            LabyrintheSession.Shared.RequireVersion(_accountVersion);
+            await SyncDraftStateAsync(buildReview: false, refreshEditor: false);
+            var resolved = await CharacterBuilderVm.SpecialisationVm.BuildSelectedResolutionAsync();
+            LabyrintheSession.Shared.RequireVersion(_accountVersion);
+            Draft.CreationSpecialisationAbilities = resolved.Abilities;
+            await Task.Run(() =>
+            {
+                using var read = AccountDataAccess.Workspace?.BeginRead();
+                LabyrintheSession.Shared.RequireVersion(_accountVersion);
+                new CharacterSpendService().EnsureDefaultSpend(Draft);
+                _draftStore.Save();
+            });
+            LabyrintheSession.Shared.RequireVersion(_accountVersion);
             return true;
         }
         catch (Exception ex)
@@ -1827,6 +1768,14 @@ public sealed class WizardVm : INotifyPropertyChanged
                     await page.DisplayAlert("Save failed", $"{ex.Message}\n\nLog: {RuntimeLog.LogPath}", "OK");
             });
             return false;
+        }
+        finally
+        {
+            _reviewRefreshLock.Release();
+            _isSaving = false;
+            Raise(nameof(CanGoNext));
+            Raise(nameof(CanGoBack));
+            SaveToWalletCommand.ChangeCanExecute();
         }
     }
 
@@ -1861,6 +1810,7 @@ public sealed class WizardVm : INotifyPropertyChanged
 
     private void ApplyAdvancementSummary()
     {
+        _ = EnsureSpecialisationAbilityLookupLoadedAsync();
         AdvancementAbilityLines.Clear();
         var lines = _domainService.BuildAbilityPointSpendLines(
             Draft.AdvancementAbilities ?? new List<string>(),

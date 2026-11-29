@@ -11,6 +11,9 @@ using Microsoft.Maui.Handlers;
 using MigrationsLib.Migrations;
 using labyItems.Services;
 using labyItems.Helpers;
+#if MAUI_DEVFLOW
+using Microsoft.Maui.DevFlow.Agent;
+#endif
 #if ANDROID
 using Android.Views;
 #endif
@@ -25,6 +28,9 @@ public static class MauiProgram
 	public static MauiApp CreateMauiApp()
 	{
 		var builder = MauiApp.CreateBuilder();
+#if MAUI_DEVFLOW
+		builder.AddMauiDevFlowAgent();
+#endif
 #if ANDROID
         builder.ConfigureMauiHandlers(handlers => handlers.AddHandler<labyItems.Controls.LoginEntry, labyItems.Platforms.Android.LoginEntryHandler>());
 #endif

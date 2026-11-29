@@ -1,5 +1,5 @@
 {
-  "$schemaVersion": 2,
+  "$schemaVersion": 3,
   "metadata": {
     "Source": "Races.pdf pages 80-103",
     "MultiRaceRules": [
@@ -441,6 +441,17 @@
         "5": [],
         "6": []
       },
+      "PostLevelPurchases": [
+        {
+          "Id": "utilise-good-spirit-item",
+          "AbilityRef": "ability.utilise-good-spirit-item",
+          "Terms": {
+            "AvailableFromLevel": 6,
+            "Cost": 100,
+            "MaxAvailable": "1"
+          }
+        }
+      ],
       "Notes": [
         "Post-6th: may buy one additional Minor (100), Medium (150), and Major (200) power.",
         "May buy Spirit Sight innates as per a Paladin.",
@@ -641,7 +652,15 @@
         {
           "Source": "Any",
           "Display": "Any",
-          "Rules": [],
+          "Rules": [
+            {
+              "Field": "Alignment.Moral",
+              "Operator": "In",
+              "Value": [
+                "Evil"
+              ]
+            }
+          ],
           "CostsByLevel": {
             "1": 50,
             "2": 50,
@@ -660,6 +679,17 @@
         "5": [],
         "6": []
       },
+      "PostLevelPurchases": [
+        {
+          "Id": "utilise-evil-spirit-item",
+          "AbilityRef": "ability.utilise-evil-spirit-item",
+          "Terms": {
+            "AvailableFromLevel": 6,
+            "Cost": 100,
+            "MaxAvailable": "1"
+          }
+        }
+      ],
       "Notes": [
         "Character must have a spirit and be Evil.",
         "Post-6th: may buy one additional Minor (100), Medium (150), and Major (200) power.",
@@ -763,7 +793,7 @@
             "1": 50,
             "2": 10,
             "3": 60,
-            "4": 50,
+            "4": 60,
             "5": 50,
             "6": 150
           }
@@ -826,7 +856,7 @@
             "1": 50,
             "2": 10,
             "3": 60,
-            "4": 50,
+            "4": 60,
             "5": 50,
             "6": 150
           }
@@ -1351,6 +1381,8 @@
         "Half-Elf may only multi-race to the elf type matching their elven half.",
         "Post-6th buys as Elf. Pre-bought Full Elf innates do not stack until level 6; at level 6 they replace Double Elven Innates from tables."
       ],
+      "RacialProgressionRef": "choice.elfcolourabilities.mapped",
+      "InnateLevelOverride": 8,
       "IconGlyph": ""
     },
     "Golem": {
@@ -1488,13 +1520,13 @@
       "AvailabilityOptions": [
         {
           "Source": "Mana User",
-          "Display": "Mana User",
+          "Display": "Magical power from class or race",
           "Rules": [
             {
-              "Field": "AnyClassBracket",
+              "Field": "HasMagicalPower",
               "Operator": "In",
               "Value": [
-                "🧙 Wizard"
+                "True"
               ]
             }
           ],
@@ -1509,7 +1541,23 @@
         }
       ],
       "SystemEffectsByLevel": {
-        "1": [],
+        "1": [
+          {
+            "EffectType": "BaseLifeFromOriginalLifeBand",
+            "Display": "Use the Golem life scale for the original eighth-level TBLP band.",
+            "Value": [
+              { "MaximumOriginalTBLP": 32, "Race": "Human", "Class": "Battle-Priest" },
+              { "MaximumOriginalTBLP": 39, "Race": "Human", "Class": "Thug" },
+              { "MaximumOriginalTBLP": 47, "Race": "Human", "Class": "Spiritual Warrior" },
+              { "MaximumOriginalTBLP": 56, "Race": "Human", "Class": "Warrior" },
+              { "Race": "Ogre", "Class": "Warrior" }
+            ],
+            "SourceCategory": "base",
+            "LinkedAbilityRefs": [
+              "ability.mr.golem.l1.2"
+            ]
+          }
+        ],
         "2": [],
         "3": [],
         "4": [],
@@ -2458,6 +2506,17 @@
           }
         ]
       },
+      "PostLevelPurchases": [
+        {
+          "Id": "true-immortal",
+          "AbilityRef": "ability.mr.immortal.true-immortal",
+          "Terms": {
+            "AvailableFromLevel": 6,
+            "Cost": 100,
+            "MaxAvailable": "1"
+          }
+        }
+      ],
       "AvailabilityOptions": [
         {
           "Source": "Any",
@@ -2707,27 +2766,24 @@
         "2": [
           {
             "AbilityRef": "ability.mr.primal-soul.l2",
-            "PreReqs": [
-              "ability.mr.primal-soul.tree.primal-bound"
-            ],
+            "RequiredChoiceSetRef": "choice.multi-race.primal-soul.tree",
+            "RequiredOptionKey": "Primal Bound",
             "ChoiceSetRefs": [
               "choice.multi-race.primal-soul.primal-bound.minor"
             ]
           },
           {
             "AbilityRef": "ability.mr.primal-soul.l2.2",
-            "PreReqs": [
-              "ability.mr.primal-soul.tree.predator"
-            ],
+            "RequiredChoiceSetRef": "choice.multi-race.primal-soul.tree",
+            "RequiredOptionKey": "Predator",
             "ChoiceSetRefs": [
               "choice.multi-race.primal-soul.predator.minor"
             ]
           },
           {
             "AbilityRef": "ability.mr.primal-soul.l2.3",
-            "PreReqs": [
-              "ability.mr.primal-soul.tree.prey"
-            ],
+            "RequiredChoiceSetRef": "choice.multi-race.primal-soul.tree",
+            "RequiredOptionKey": "Prey",
             "ChoiceSetRefs": [
               "choice.multi-race.primal-soul.prey.minor"
             ]
@@ -2741,27 +2797,24 @@
         "4": [
           {
             "AbilityRef": "ability.mr.primal-soul.l4",
-            "PreReqs": [
-              "ability.mr.primal-soul.tree.primal-bound"
-            ],
+            "RequiredChoiceSetRef": "choice.multi-race.primal-soul.tree",
+            "RequiredOptionKey": "Primal Bound",
             "ChoiceSetRefs": [
               "choice.multi-race.primal-soul.primal-bound.medium"
             ]
           },
           {
             "AbilityRef": "ability.mr.primal-soul.l4.2",
-            "PreReqs": [
-              "ability.mr.primal-soul.tree.predator"
-            ],
+            "RequiredChoiceSetRef": "choice.multi-race.primal-soul.tree",
+            "RequiredOptionKey": "Predator",
             "ChoiceSetRefs": [
               "choice.multi-race.primal-soul.predator.medium"
             ]
           },
           {
             "AbilityRef": "ability.mr.primal-soul.l4.3",
-            "PreReqs": [
-              "ability.mr.primal-soul.tree.prey"
-            ],
+            "RequiredChoiceSetRef": "choice.multi-race.primal-soul.tree",
+            "RequiredOptionKey": "Prey",
             "ChoiceSetRefs": [
               "choice.multi-race.primal-soul.prey.medium"
             ]
@@ -2775,27 +2828,24 @@
         "6": [
           {
             "AbilityRef": "ability.mr.primal-soul.l6",
-            "PreReqs": [
-              "ability.mr.primal-soul.tree.primal-bound"
-            ],
+            "RequiredChoiceSetRef": "choice.multi-race.primal-soul.tree",
+            "RequiredOptionKey": "Primal Bound",
             "ChoiceSetRefs": [
               "choice.multi-race.primal-soul.primal-bound.major"
             ]
           },
           {
             "AbilityRef": "ability.mr.primal-soul.l6.2",
-            "PreReqs": [
-              "ability.mr.primal-soul.tree.predator"
-            ],
+            "RequiredChoiceSetRef": "choice.multi-race.primal-soul.tree",
+            "RequiredOptionKey": "Predator",
             "ChoiceSetRefs": [
               "choice.multi-race.primal-soul.predator.major"
             ]
           },
           {
             "AbilityRef": "ability.mr.primal-soul.l6.3",
-            "PreReqs": [
-              "ability.mr.primal-soul.tree.prey"
-            ],
+            "RequiredChoiceSetRef": "choice.multi-race.primal-soul.tree",
+            "RequiredOptionKey": "Prey",
             "ChoiceSetRefs": [
               "choice.multi-race.primal-soul.prey.major"
             ]
@@ -3314,6 +3364,27 @@
           }
         ]
       },
+      "PostLevelPurchases": [
+        {
+          "Id": "spiritual-nature",
+          "AbilityRef": "ability.mr.spiritual-vessel.spiritual-nature",
+          "Terms": {
+            "AvailableFromLevel": 6,
+            "Cost": 200,
+            "MaxAvailable": "1"
+          }
+        },
+        {
+          "Id": "formless-being",
+          "AbilityRef": "ability.mr.formless-being",
+          "Terms": {
+            "AvailableFromLevel": 6,
+            "MinimumTable": 10,
+            "Cost": 250,
+            "MaxAvailable": "1"
+          }
+        }
+      ],
       "AvailabilityOptions": [
         {
           "Source": "Weapon Using Priest",
@@ -3561,6 +3632,18 @@
           }
         ]
       },
+      "PostLevelPurchases": [
+        {
+          "Id": "titans-body",
+          "AbilityRef": "ability.mr.titan.titans-body",
+          "Terms": {
+            "AvailableFromLevel": 6,
+            "MinimumTable": 10,
+            "Cost": 250,
+            "MaxAvailable": "1"
+          }
+        }
+      ],
       "Notes": [
         "Post-6th: Titan’s Stamina (100, table 11) and Titan’s Body (250, table 10)."
       ],
@@ -3973,10 +4056,31 @@
         ],
         "6": [
           {
-            "AbilityRef": "ability.mr.vessel-of-the-dead.l6"
+            "AbilityRef": "ability.mr.vessel-of-the-dead.l6",
+            "Usage": {
+              "Uses": 1,
+              "Minutes": 60
+            }
           }
         ]
       },
+      "PostLevelPurchases": [
+        {
+          "Id": "animate-thirty-minutes",
+          "AbilityRef": "ability.mr.vessel-of-the-dead.l6",
+          "UsageOverride": { "Uses": 1, "Minutes": 30 },
+          "UsageWording": "The level-six animation ability can be used once per thirty minutes.",
+          "Terms": { "AvailableFromLevel": 6, "Cost": 100, "MaxAvailable": "1", "MinimumTable": 9 }
+        },
+        {
+          "Id": "animate-fifteen-minutes",
+          "AbilityRef": "ability.mr.vessel-of-the-dead.l6",
+          "RequiresPurchaseId": "animate-thirty-minutes",
+          "UsageOverride": { "Uses": 1, "Minutes": 15 },
+          "UsageWording": "The level-six animation ability can be used once per fifteen minutes.",
+          "Terms": { "AvailableFromLevel": 6, "Cost": 100, "MaxAvailable": "1", "MinimumTable": 10 }
+        }
+      ],
       "AvailabilityOptions": [
         {
           "Source": "Any",
@@ -4055,6 +4159,18 @@
           }
         ]
       },
+      "PostLevelPurchases": [
+        {
+          "Id": "formless-being",
+          "AbilityRef": "ability.mr.formless-being",
+          "Terms": {
+            "AvailableFromLevel": 6,
+            "MinimumTable": 10,
+            "Cost": 250,
+            "MaxAvailable": "1"
+          }
+        }
+      ],
       "AvailabilityOptions": [
         {
           "Source": "Elf/Spiritless 1st Class Wizard/High Wizard",
@@ -4482,6 +4598,17 @@
       "Notes": [
         "At level 1 character counts as Tribal and may join Winter Barbarian tribe only.",
         "Post-6th: buys as tribal creatures and may gain life as 8th-level Human for 100 points."
+      ],
+      "PostLevelPurchases": [
+        {
+          "Id": "human-life-8",
+          "AbilityRef": "ability.mr.winter-barbarian.human-life-8",
+          "Terms": {
+            "Cost": 100,
+            "MaxAvailable": "1",
+            "AvailableFromLevel": 6
+          }
+        }
       ],
       "IconGlyph": ""
     }

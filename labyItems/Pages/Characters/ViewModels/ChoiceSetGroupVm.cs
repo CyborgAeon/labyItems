@@ -1,6 +1,5 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
-using System.Windows.Input;
 using labyItems.Models.Characters;
 using labyItems.Services.Specialisations;
 
@@ -8,10 +7,12 @@ namespace labyItems.Pages.Characters.ViewModels;
 
 public sealed class ChoiceSetGroupVm : INotifyPropertyChanged
 {
-    private readonly Dictionary<string, ChoiceOption> _optionsByLabel = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, ChoiceOption> _optionsByKey = new(StringComparer.OrdinalIgnoreCase);
     private readonly Action<ChoiceSetGroupVm> _onSelectionChanged;
     private readonly IReadOnlyDictionary<string, AbilityDefinition> _abilityRefs;
-    private string _selectedOptionDisplay = string.Empty;
+    private readonly Func<ChoiceOption, AbilityGrant, ChoiceSetPowerChoiceVm?>? _createPowerChoice;
+    private readonly Func<ChoiceOption, AbilityGrant, string>? _getGrantId;
+    private readonly int? _achievedLevel;
     private string _selectedOptionKey = string.Empty;
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -24,7 +25,11 @@ public sealed class ChoiceSetGroupVm : INotifyPropertyChanged
         SpecialisationChoiceSet choiceSet,
         IReadOnlyDictionary<string, AbilityDefinition> abilityRefs,
         string? savedSelection,
-        Action<ChoiceSetGroupVm> onSelectionChanged)
+        Action<ChoiceSetGroupVm> onSelectionChanged,
+        Func<ChoiceOption, AbilityGrant, ChoiceSetPowerChoiceVm?>? createPowerChoice = null,
+        Func<ChoiceOption, bool>? isAvailable = null,
+        Func<ChoiceOption, AbilityGrant, string>? getGrantId = null,
+        int? achievedLevel = null)
     {
         StorageKey = storageKey;
         ChoiceSetRef = choiceSetRef;
@@ -32,25 +37,21 @@ public sealed class ChoiceSetGroupVm : INotifyPropertyChanged
         Title = title;
         _onSelectionChanged = onSelectionChanged;
         _abilityRefs = abilityRefs;
+        _createPowerChoice = createPowerChoice;
+        _getGrantId = getGrantId;
+        _achievedLevel = achievedLevel;
         foreach (var option in choiceSet.Options ?? Array.Empty<ChoiceOption>())
         {
-            var label = (option.Label ?? option.Key ?? string.Empty).Trim();
-            if (label.Length == 0)
+            if (isAvailable?.Invoke(option) == false)
                 continue;
 
-            if (_optionsByLabel.ContainsKey(label))
-                continue;
-
-            _optionsByLabel[label] = option;
-            Options.Add(label);
-            SearchOptions[label] = label;
+            var key = (option.Key ?? string.Empty).Trim();
+            if (key.Length > 0)
+                _optionsByKey.TryAdd(key, option);
         }
 
+        _selectedOptionKey = ResolveInitialSelectionKey(savedSelection);
         RebuildOptionCells();
-
-        var initial = ResolveInitialSelectionLabel(savedSelection);
-        _selectedOptionDisplay = initial;
-        _selectedOptionKey = ResolveSelectedOptionKey(initial);
         RefreshAbilityRows(abilityRefs);
     }
 
@@ -59,29 +60,26 @@ public sealed class ChoiceSetGroupVm : INotifyPropertyChanged
     public int UnlockLevel { get; }
     public string UnlockLevelText => $"Level {UnlockLevel}";
     public string Title { get; }
-    public ObservableCollection<string> Options { get; } = new();
     public ObservableCollection<ChoiceSetOptionCellVm> OptionCells { get; } = new();
-    public Dictionary<string, string> SearchOptions { get; } = new(StringComparer.OrdinalIgnoreCase);
+    public int OptionRowCount => (OptionCells.Count + 1) / 2;
     public ObservableCollection<ChoiceSetAbilityRowVm> AbilityRows { get; } = new();
+    public ObservableCollection<ChoiceSetPowerChoiceVm> PowerChoices { get; } = new();
     public bool HasAbilityRows => AbilityRows.Count > 0;
+    public string SelectedOptionDescription
+        => _optionsByKey.TryGetValue(_selectedOptionKey, out var option) ? option.Description : "";
+    public bool HasSelectedOptionDescription => !string.IsNullOrWhiteSpace(SelectedOptionDescription);
 
-    public string SelectedOptionDisplay
+    private void ToggleOption(string key)
     {
-        get => _selectedOptionDisplay;
-        set
-        {
-            var next = (value ?? string.Empty).Trim();
-            if (_selectedOptionDisplay.Equals(next, StringComparison.OrdinalIgnoreCase))
-                return;
-
-            _selectedOptionDisplay = next;
-            _selectedOptionKey = ResolveSelectedOptionKey(next);
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SelectedOptionDisplay)));
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SelectedOptionKey)));
-            RefreshOptionSelection();
-            RefreshAbilityRows(_abilityRefs);
-            _onSelectionChanged(this);
-        }
+        _selectedOptionKey = string.Equals(key, _selectedOptionKey, StringComparison.OrdinalIgnoreCase)
+            ? string.Empty
+            : key;
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SelectedOptionKey)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SelectedOptionDescription)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HasSelectedOptionDescription)));
+        RefreshOptionSelection();
+        RefreshAbilityRows(_abilityRefs);
+        _onSelectionChanged(this);
     }
 
     public string SelectedOptionKey => _selectedOptionKey;
@@ -89,8 +87,9 @@ public sealed class ChoiceSetGroupVm : INotifyPropertyChanged
     public void RefreshAbilityRows(IReadOnlyDictionary<string, AbilityDefinition> abilityRefs)
     {
         AbilityRows.Clear();
+        PowerChoices.Clear();
 
-        if (!_optionsByLabel.TryGetValue(_selectedOptionDisplay, out var option))
+        if (!_optionsByKey.TryGetValue(_selectedOptionKey, out var option))
         {
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HasAbilityRows)));
             return;
@@ -98,8 +97,14 @@ public sealed class ChoiceSetGroupVm : INotifyPropertyChanged
 
         foreach (var grant in option.Grants ?? Array.Empty<AbilityGrant>())
         {
+            if (grant != null && _createPowerChoice?.Invoke(option, grant) is { } powerChoice)
+            {
+                PowerChoices.Add(powerChoice);
+                continue;
+            }
+
             var ability = grant?.Ability;
-            var lookup = (ability?.Key ?? string.Empty).Trim();
+            var lookup = (ability?.AbilityRef ?? ability?.Key ?? string.Empty).Trim();
             if (lookup.Length == 0)
                 continue;
 
@@ -114,53 +119,43 @@ public sealed class ChoiceSetGroupVm : INotifyPropertyChanged
             if (displayName.Length == 0)
                 displayName = lookup;
 
-            AbilityRows.Add(new ChoiceSetAbilityRowVm(displayName, lookup));
+            AbilityRows.Add(new ChoiceSetAbilityRowVm(displayName, lookup, ability,
+                _getGrantId?.Invoke(option, grant!), grant?.Level ?? UnlockLevel, _achievedLevel));
         }
 
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HasAbilityRows)));
     }
 
-    private string ResolveInitialSelectionLabel(string? savedSelection)
+    private string ResolveInitialSelectionKey(string? savedSelection)
     {
         var saved = (savedSelection ?? string.Empty).Trim();
         if (saved.Length == 0)
             return string.Empty;
 
-        foreach (var pair in _optionsByLabel)
-        {
-            if (pair.Key.Equals(saved, StringComparison.OrdinalIgnoreCase)
-                || pair.Value.Key.Equals(saved, StringComparison.OrdinalIgnoreCase))
-            {
-                return pair.Key;
-            }
-        }
+        if (_optionsByKey.TryGetValue(saved, out var direct))
+            return direct.Key.Trim();
 
-        return string.Empty;
-    }
-
-    private string ResolveSelectedOptionKey(string selectedLabel)
-    {
-        if (_optionsByLabel.TryGetValue(selectedLabel, out var option))
-            return (option.Key ?? option.Label ?? string.Empty).Trim();
-
-        return string.Empty;
+        var matches = _optionsByKey.Where(pair => string.Equals(pair.Value.Label, saved, StringComparison.OrdinalIgnoreCase))
+            .Take(2).ToArray();
+        return matches.Length == 1 ? matches[0].Key : string.Empty;
     }
 
     private void RebuildOptionCells()
     {
         OptionCells.Clear();
-        for (var index = 0; index < Options.Count; index++)
+        var index = 0;
+        foreach (var (key, option) in _optionsByKey)
         {
-            var label = Options[index];
-            var isLastOddCell = Options.Count % 2 == 1 && index == Options.Count - 1;
+            var label = string.IsNullOrWhiteSpace(option.Label) ? key : option.Label.Trim();
+            var isLastOddCell = _optionsByKey.Count % 2 == 1 && index == _optionsByKey.Count - 1;
             OptionCells.Add(new ChoiceSetOptionCellVm(
+                key,
                 label,
                 row: index / 2,
                 column: isLastOddCell ? 0 : index % 2,
                 columnSpan: isLastOddCell ? 2 : 1,
-                select: () => SelectedOptionDisplay = label.Equals(_selectedOptionDisplay, StringComparison.OrdinalIgnoreCase)
-                    ? string.Empty
-                    : label));
+                select: () => ToggleOption(key)));
+            index++;
         }
 
         RefreshOptionSelection();
@@ -169,6 +164,6 @@ public sealed class ChoiceSetGroupVm : INotifyPropertyChanged
     private void RefreshOptionSelection()
     {
         foreach (var option in OptionCells)
-            option.IsSelected = option.Label.Equals(_selectedOptionDisplay, StringComparison.OrdinalIgnoreCase);
+            option.IsSelected = option.Key.Equals(_selectedOptionKey, StringComparison.OrdinalIgnoreCase);
     }
 }

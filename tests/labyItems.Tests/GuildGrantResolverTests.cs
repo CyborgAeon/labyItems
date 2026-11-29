@@ -74,7 +74,7 @@ public sealed class GuildGrantResolverTests : ServiceTestBase
     }
 
     [Fact]
-    public async Task ApothecarySociety_KeepsMembershipSelectionOutOfAdventureState()
+    public async Task ApothecarySociety_UsesDaySelectionInsteadOfLegacyMembershipChoice()
     {
         var nodes = await LoadAsync("Apothecary Society", 1);
         var result = GuildGrantResolver.Resolve(nodes, new()
@@ -85,9 +85,9 @@ public sealed class GuildGrantResolverTests : ServiceTestBase
         });
 
         var choice = Assert.Single(result.Choices);
-        Assert.Equal("OnJoin", choice.Timing);
-        Assert.Equal(["drinker"], choice.SelectedOptions);
-        Assert.All(result.Grants, grant => Assert.Contains("/drinker~1/", grant.InstanceId));
+        Assert.Equal("OnDayStart", choice.Timing);
+        Assert.Equal(["maker"], choice.SelectedOptions);
+        Assert.All(result.Grants, grant => Assert.Contains("/maker~1/", grant.InstanceId));
         Assert.NotEmpty(result.Grants);
     }
 

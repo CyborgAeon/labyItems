@@ -68,6 +68,7 @@ public static class EvolutionService
         public string? GrantDuration { get; init; }
         public string? GrantFrequency { get; init; }
         public int? GrantInnateCount { get; init; }
+        public string? PurchasedInnateRef { get; init; }
         public IReadOnlyList<labyItems.Models.Rules.RuleReference>? RuleReferences { get; init; }
         public string Available { get; init; } = string.Empty;
         public string SourceBook { get; init; } = string.Empty;
@@ -166,6 +167,35 @@ public static class EvolutionService
             ServiceHelper.LogDbError("Find ability", ex);
             return null;
         }
+    }
+
+    internal static async Task<IReadOnlyList<AbilityResult>> GetPurchasedInnateOptionsAsync()
+    {
+        var session = LabyrintheSession.Shared;
+        var version = session.Version;
+        if (_abilityCache is { } loaded)
+            return loaded.Where(IsPurchasedInnate).ToArray();
+
+        await EnsureDatabaseInitializedAsync().ConfigureAwait(false);
+        session.RequireVersion(version);
+        try
+        {
+            using var connection = ServiceHelper.OpenReadOnlyConnection();
+            var rows = connection.Query<AbilityRow>(
+                "SELECT idx, display_name, description, cost, available, table_id, can_buy_multiple, prereqs_json, data_json "
+                + "FROM evolution WHERE instr(data_json, ?) > 0 ORDER BY table_id, idx;", "\"purchasedInnateCount\"");
+            var options = rows.Select(ToAbilityResult).Where(IsPurchasedInnate).ToArray();
+            session.RequireVersion(version);
+            return options;
+        }
+        catch (Exception exception) when (session.Version == version)
+        {
+            ServiceHelper.LogDbError("Get purchased innates", exception);
+            throw;
+        }
+
+        static bool IsPurchasedInnate(AbilityResult option)
+            => option.PurchasedInnateRef != null && option.GrantInnateCount > 0;
     }
 
     public static async Task<IReadOnlyList<EvolutionResult>> SearchByIndexAsync(string? query, int? table = null)
@@ -433,6 +463,7 @@ public static class EvolutionService
     private static AbilityResult ToAbilityResult(AbilityRow row)
     {
         var availability = ParseAvailability(row.available);
+        var purchasedInnate = ParsePurchasedInnate(row.data_json);
 
         return new AbilityResult
         {
@@ -442,6 +473,8 @@ public static class EvolutionService
             Cost = row.cost,
             Table = row.table_id,
             AbilityRef = ParseAbilityRef(row.data_json),
+            PurchasedInnateRef = purchasedInnate.Reference,
+            GrantInnateCount = purchasedInnate.Count,
             Available = row.available ?? string.Empty,
             SourceBook = ParseSourceBook(row.data_json),
             AvailabilityDisplay = availability.DisplayText,
@@ -454,6 +487,29 @@ public static class EvolutionService
             ChoiceSetRefs = ParseChoiceSetRefs(row.data_json),
             IsNonStandard = ParseNonStandard(row.data_json)
         };
+    }
+
+    private static (string? Reference, int? Count) ParsePurchasedInnate(string? dataJson)
+    {
+        if (string.IsNullOrEmpty(dataJson) || !dataJson.Contains("\"purchasedInnateCount\"", StringComparison.Ordinal))
+            return default;
+
+        try
+        {
+            using var document = JsonDocument.Parse(dataJson);
+            if (document.RootElement.TryGetProperty("data", out var data)
+                && data.ValueKind == JsonValueKind.Object
+                && data.TryGetProperty("purchasedInnateCount", out var count)
+                && count.ValueKind == JsonValueKind.Number && count.TryGetInt32(out var amount) && amount > 0
+                && data.TryGetProperty("abilityRef", out var reference) && reference.ValueKind == JsonValueKind.String)
+                return (reference.GetString(), amount);
+        }
+        catch (JsonException)
+        {
+            // A malformed row cannot grant a purchased innate.
+        }
+
+        return default;
     }
 
     private static EvolutionResult ToEvolutionResult(EvoRow row)

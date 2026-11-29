@@ -14,6 +14,7 @@ public partial class AdvanceListSearchPage : ContentPage
     {
         _vm = vm;
         InitializeComponent();
+        BackButton.Command = new Command(() => OnCancelClicked(this, EventArgs.Empty));
         BindingContext = _vm;
     }
 

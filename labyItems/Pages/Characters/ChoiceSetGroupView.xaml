@@ -17,7 +17,8 @@
                 <Label Grid.Column="1" Text="{Binding UnlockLevelText}" FontSize="11" Opacity="0.7"/>
             </Grid>
 
-            <Grid ColumnDefinitions="*,*"
+            <Grid x:Name="OptionGrid"
+                  ColumnDefinitions="*,*"
                   ColumnSpacing="6"
                   RowSpacing="6"
                   BindableLayout.ItemsSource="{Binding OptionCells}">
@@ -32,6 +33,34 @@
                     </DataTemplate>
                 </BindableLayout.ItemTemplate>
             </Grid>
+
+            <Label Text="{Binding SelectedOptionDescription}"
+                   IsVisible="{Binding HasSelectedOptionDescription}"
+                   LineBreakMode="WordWrap"
+                   TextColor="{StaticResource MutedTextColor}"/>
+
+            <VerticalStackLayout BindableLayout.ItemsSource="{Binding PowerChoices}" Spacing="6">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="viewModels:ChoiceSetPowerChoiceVm">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <Button Text="{Binding ButtonText}"
+                                    Command="{Binding SelectCommand}"
+                                    SemanticProperties.Description="{Binding Label}"/>
+                            <Label Grid.Column="1"
+                                   Text="{x:Static helpers:FontAwesomeGlyphs.InfoCircle}"
+                                   FontFamily="FASolid"
+                                   TextColor="{StaticResource SubtleTextColor}"
+                                   IsVisible="{Binding HasInfo}"
+                                   VerticalOptions="Center"
+                                   SemanticProperties.Description="Selected power details">
+                                <Label.GestureRecognizers>
+                                    <TapGestureRecognizer Tapped="OnAbilityInfoTapped" CommandParameter="{Binding InfoRow}"/>
+                                </Label.GestureRecognizers>
+                            </Label>
+                        </Grid>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
 
             <VerticalStackLayout IsVisible="{Binding HasAbilityRows}" Spacing="4">
                 <Label Text="Granted abilities" FontSize="11" Opacity="0.7"/>

@@ -4,5 +4,6 @@ public enum CharacterSpendEntryType
 {
     Ability,
     MultiClass,
-    MultiRace
+    MultiRace,
+    TalentEnhancement
 }

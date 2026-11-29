@@ -13,6 +13,72 @@ namespace labyItems.Tests;
 public sealed class BattleboardServiceTests : ServiceTestBase
 {
     [Fact]
+    public async Task ExportAsync_IncludesActivePathAndOtherMulticlassesInClassSummary()
+    {
+        var draft = new CharacterDraft
+        {
+            Name = "Path class summary fixture",
+            Class = "Wizard",
+            Race = "Human",
+            MultiRaceKey = "Vessel of the Dead",
+            MultiRaceLevel = 6,
+            MultiClassLevels = { ["Pure-Priest"] = 2, ["Art of Battle"] = 5, ["Master Scout"] = 0 },
+            Path = new CharacterPathSelection("Wizard", "Priest", 2,
+                labyItems.Models.Enums.MagicColours.Red, MoralAxis.Good)
+            {
+                FromClass = "Wizard",
+                ToClass = "Pure-Priest"
+            }
+        };
+
+        var file = await new BattleboardExportService(_ => []).ExportAsync(draft);
+
+        using var workbook = new XLWorkbook(file);
+        Assert.Equal("Wizard, Pure-Priest 2 (Path, Red, Good), Art of Battle 5",
+            workbook.Worksheet("BBoard").Cell("T37").GetString());
+        Assert.Equal("Human, Vessel of the Dead 6", workbook.Worksheet("BBoard").Cell("AA35").GetString());
+
+        var rules = workbook.Worksheet("BBoard").Range("N4:N54").Cells().Select(cell => cell.GetString());
+        Assert.Contains(rules, text => text.Contains("within 2 seconds") && text.Contains("6 extra life"));
+        Assert.Contains(rules, text => text.Contains("Salmon Leap gains Trap Wary") && text.Contains("+6TBLP"));
+        Assert.Contains(rules, text => text.Contains("Daring Deed (2/10 min)") && text.Contains("6 TBLP extra"));
+        Assert.DoesNotContain(rules, text => text.Contains("Force Majeure"));
+    }
+
+    [Fact]
+    public async Task ExportAsync_PreservesResolvedTalentInnateTotalsAboveEight()
+    {
+        const string minor = "choice.multi-race.elder-fey.minor";
+        var draft = new CharacterDraft
+        {
+            Name = "Elder Fey fixture",
+            Class = "Fighter",
+            Race = "Human",
+            MultiRaceKey = "Elder Fey",
+            MultiRaceLevel = 6
+        };
+        draft.MultiRaceChoiceSelections[minor] = "Neuronic Penetration x1/Level";
+        var offer = Assert.Single(await MultiRaceTalentResolver.GetAvailablePurchasesAsync(draft),
+            option => option.Grant != null);
+        for (var i = 0; i < 8; i++)
+            await MultiRaceTalentResolver.PurchaseAsync(draft, offer.Id, null);
+        var grants = await MultiRaceTalentResolver.ResolveAbilitiesAsync(draft);
+
+        foreach (var grant in grants.Where(grant => grant.AbilityType == AbilityType.Innate))
+        {
+            draft.Abilities.Add(grant);
+            draft.Innates.Add(new InnateAbilityDraft { Name = grant.Name, Rank = AbilityDraftBuilder.ResolveInnateRank(grant) });
+        }
+
+        var interactive = Assert.Single(await BattleboardInnateCalculator.CalculateAsync(draft, []));
+        Assert.Equal(14, interactive.Rank);
+        var outputPath = await new BattleboardExportService(_ => []).ExportAsync(draft);
+        using var workbook = new XLWorkbook(outputPath);
+        Assert.Contains(workbook.Worksheet("BBoard").CellsUsed(), cell =>
+            cell.GetString() == $"{interactive.Name} ×14");
+    }
+
+    [Fact]
     public async Task ExportAsync_UsesTheSameConditionalGuildEffectsAsTheInteractiveBoard()
     {
         const string guild = "Knights Errant";

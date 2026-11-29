@@ -45,6 +45,7 @@ public sealed class BattleboardDamageModalViewModel : ObservableObject
         {
             "Pure spirit",
             "Pure magic",
+            "Neuronic",
             "Through"
         });
 
@@ -235,7 +236,7 @@ public sealed class BattleboardDamageModalViewModel : ObservableObject
             ArmourType.MAC => _board.Mac,
             ArmourType.SAC => _board.Sac,
             ArmourType.InnatePac => _board.InnatePac,
-            ArmourType.NAC => 0,
+            ArmourType.NAC => _board.Nac,
             _ => _board.Mac
         };
         var tblp = Math.Max(0, part.Tblp - (ac * Math.Max(0, part.MacTblp)));
@@ -271,6 +272,7 @@ public sealed class BattleboardDamageModalViewModel : ObservableObject
             "" => Math.Max(0, _board.Pac + _board.Dac),
             _ when type.Equals("Pure spirit", StringComparison.OrdinalIgnoreCase) => Math.Max(0, _board.Sac + _board.Dac),
             _ when type.Equals("Pure magic", StringComparison.OrdinalIgnoreCase) => Math.Max(0, _board.Mac + _board.Dac),
+            _ when type.Equals("Neuronic", StringComparison.OrdinalIgnoreCase) => Math.Max(0, _board.Nac),
             _ when type.Equals("Through", StringComparison.OrdinalIgnoreCase) => Math.Max(0, _board.Dac),
             _ => Math.Max(0, _board.Pac + _board.Dac),
         };
@@ -279,7 +281,7 @@ public sealed class BattleboardDamageModalViewModel : ObservableObject
     private void ApplyGradeDamage(int grade, string locationKey, DamageChannel channel)
     {
         var baseDamage = grade * 6;
-        var final = Math.Max(1, baseDamage - GetDamageReduction());
+        var final = Math.Max(channel == DamageChannel.Neuro ? 0 : 1, baseDamage - GetDamageReduction());
         ApplyResolvedDamage(final, final, locationKey, applyToAllLocations: false, channel, sourceKind: "Manual", isMantic: false);
     }
 
@@ -477,6 +479,8 @@ public sealed class BattleboardDamageModalViewModel : ObservableObject
 
     private static DamageChannel ResolveSourceDamageChannel(DamagePart part, DamageSpell sourceSpell)
     {
+        if (part.ArmourType == ArmourType.NAC)
+            return DamageChannel.Neuro;
         var token = (part.DamType ?? string.Empty).Trim();
         if (token.Contains("neur", StringComparison.OrdinalIgnoreCase))
             return DamageChannel.Neuro;
@@ -532,7 +536,9 @@ public sealed class BattleboardDamageModalViewModel : ObservableObject
             _board.GetDamagePerSixthLevel,
             _board.HasInfiniteResistance,
             sourceKind.Equals("Miracle", StringComparison.OrdinalIgnoreCase),
-            isMantic);
+            isMantic,
+            _board.HalfNeuronicDamage,
+            _board.RoundNeuronicDamageDown);
 
         _board.ApplyDamage(resolvedTblp, resolvedLoc, locationKey, applyToAllLocations);
     }

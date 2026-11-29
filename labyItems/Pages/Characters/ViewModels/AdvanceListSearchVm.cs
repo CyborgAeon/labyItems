@@ -387,6 +387,7 @@ public sealed class AdvanceListSearchVm : INotifyPropertyChanged, IDisposable
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var miracle in list.AllMiracles
                      .Where(m => !string.IsNullOrWhiteSpace(m?.name))
+                     .Where(list.AllowsOwnMiracle)
                      .OrderBy(m => m.power)
                      .ThenBy(m => m.name, StringComparer.OrdinalIgnoreCase))
         {

@@ -1,10 +1,38 @@
 using labyItems.Controls;
+using System.Xml.Linq;
 using Xunit;
 
 namespace labyItems.Tests;
 
-public class SearchPagesAndMenuTests
+public class SearchPagesAndMenuTests : ServiceTestBase
 {
+    [Fact]
+    public void SearchPages_DoNotForceTheClosedNavigationMenuVisible()
+    {
+        XNamespace controls = "clr-namespace:labyItems.Controls";
+        XNamespace maui = "http://schemas.microsoft.com/dotnet/2021/maui";
+        var directory = Path.Combine(ServiceTestEnvironment.RepoRoot, "labyItems", "Pages", "Search");
+        var pages = Directory.GetFiles(directory, "*.xaml");
+        var menus = pages.SelectMany(path => XDocument.Load(path).Descendants(controls + "ToolsetNavigationMenu")).ToList();
+
+        Assert.NotEmpty(menus);
+        Assert.All(menus, menu => Assert.Null(menu.Attribute("IsVisible")));
+
+        var menuPath = Path.Combine(ServiceTestEnvironment.RepoRoot, "labyItems", "Controls", "ToolsetNavigationMenu.xaml");
+        var root = XDocument.Load(menuPath).Root;
+        Assert.Equal(maui + "ContentView", root?.Name);
+        Assert.Equal("False", (string?)root?.Attribute("IsVisible"));
+    }
+
+    [Fact]
+    public void SearchFilterModal_HidesTheOuterOverlayWhenClosed()
+    {
+        var path = Path.Combine(ServiceTestEnvironment.RepoRoot, "labyItems", "Controls", "SearchFilterModal.xaml");
+        var root = XDocument.Load(path).Root;
+
+        Assert.Equal("{Binding IsOpen, Source={x:Reference Root}}", (string?)root?.Attribute("IsVisible"));
+    }
+
     [Fact]
     public void ToolsetRouteKeys_ContainsAllSearchRoutes()
     {

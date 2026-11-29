@@ -36,7 +36,8 @@ public static class BattleboardLifeCalculator
 
     public static BattleboardLifeTotals Calculate(
         CharacterDraft? draft,
-        IEnumerable<Item>? assignedItems = null)
+        IEnumerable<Item>? assignedItems = null,
+        LifeScalePoint? baseLifeOverride = null)
     {
         var character = draft ?? new CharacterDraft();
         var draftContributions = CollectDraftContributions(character.Abilities);
@@ -48,6 +49,12 @@ public static class BattleboardLifeCalculator
             baseTblp = Math.Max(0, character.TBLP);
         if (baseLoc == 0 && character.Loc > 0)
             baseLoc = Math.Max(0, character.Loc);
+
+        if (baseLifeOverride is { } replacement)
+        {
+            baseTblp = replacement.Body;
+            baseLoc = replacement.Loc;
+        }
 
         var resolvedItems = (assignedItems ?? ResolveAssignedItems(character)).ToList();
 
@@ -75,6 +82,31 @@ public static class BattleboardLifeCalculator
             BaseLoc: baseLoc,
             ExtraLifeLevels: extraLifeLevels);
     }
+
+    public static async Task<BattleboardLifeTotals> CalculateResolvedAsync(
+        CharacterDraft draft, IEnumerable<Item> assignedItems, IReadOnlyList<AbilityDraft> resolvedAbilities)
+    {
+        var replacement = await MultiRaceBaseLifeResolver.ResolvePurchasedReplacementAsync(draft.Class, resolvedAbilities)
+            .ConfigureAwait(false);
+        var totals = Calculate(draft, assignedItems, replacement);
+        var permanentLifeCap = resolvedAbilities.Select(GetFormlessLifeCap).FirstOrDefault(cap => cap > 0);
+        if (permanentLifeCap == 0)
+            return totals;
+
+        var permanentTblp = Math.Min(totals.TotalTblp, permanentLifeCap);
+        return totals with
+        {
+            TotalTblp = permanentTblp,
+            TotalLoc = permanentTblp / 3,
+            TblpCap = totals.TblpCap > 0 ? Math.Min(totals.TblpCap, permanentLifeCap) : permanentLifeCap,
+            HasFormlessBody = true,
+            LifeConvertedToLiveToMinus = totals.TotalTblp - permanentTblp
+        };
+    }
+
+    internal static int GetFormlessLifeCap(AbilityDraft ability)
+        => ability.GrantSystemEffects?.FirstOrDefault(effect =>
+            effect.EffectType.Equals("FormlessBody", StringComparison.OrdinalIgnoreCase))?.Level ?? 0;
 
     private static ContributionTotals CollectDraftContributions(IEnumerable<AbilityDraft>? abilities)
     {
@@ -298,6 +330,42 @@ public static class BattleboardLifeCalculator
         return false;
     }
 
+    public static (int Tblp, int Loc)? GetLifeAmount(AbilityDraft ability)
+        => TryReadLifePair(ability, out var amount) ? (amount.Tblp, amount.Loc) : null;
+
+    public static string GetLifeSource(string? source) => NormalizeSource(source);
+
+    public static IReadOnlyList<AbilityDraft> GetItemLifeAbilities(IEnumerable<Item> items)
+    {
+        var result = new List<AbilityDraft>();
+        foreach (var item in items ?? Enumerable.Empty<Item>())
+        {
+            var payload = ItemEmailService.TryDeserializeItemPayload(item?.PayloadJson);
+            foreach (var ability in payload?.Item?.Abilities ?? new List<CalcResult>())
+            {
+                if (ability == null)
+                    continue;
+                if (string.Equals(ability.AbilityType?.Trim(), "Life", StringComparison.OrdinalIgnoreCase)
+                    && TryReadLifePair(ability, out var itemLife))
+                    Add(ability.AbilityName, "Item", itemLife);
+                else if (string.Equals(ability.AbilityType?.Trim(), "General", StringComparison.OrdinalIgnoreCase))
+                {
+                    var names = ExtractSelectedGeneralAbilityNames(ability).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                    if (!string.IsNullOrWhiteSpace(ability.AbilityName))
+                        names.Add(ability.AbilityName.Trim());
+                    foreach (var name in names)
+                        if (TryReadLifePairFromText(name, out var tableLife))
+                            Add(name, "Tables", tableLife);
+                }
+            }
+        }
+        return result;
+
+        void Add(string? name, string source, LifeAmount amount)
+            => result.Add(new AbilityDraft { Name = name ?? string.Empty, Source = source,
+                AbilityType = AbilityType.Life, Amount = [amount.Tblp, amount.Loc] });
+    }
+
     private static bool TryReadLifePair(CalcResult ability, out LifeAmount amount)
     {
         amount = default;
@@ -438,4 +506,9 @@ public readonly record struct BattleboardLifeTotals(
     int TblpCap,
     int BaseTblp,
     int BaseLoc,
-    int ExtraLifeLevels);
+    int ExtraLifeLevels)
+{
+    public bool HasFormlessBody { get; init; }
+
+    public int LifeConvertedToLiveToMinus { get; init; }
+}

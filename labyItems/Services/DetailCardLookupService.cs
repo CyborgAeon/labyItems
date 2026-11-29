@@ -133,7 +133,9 @@ public static class DetailCardLookupService
     public static EvolutionService.AbilityResult ToAbilityResult(
         AbilityDefinition source,
         string resolvedKey,
-        string requestedKey)
+        string requestedKey,
+        string? grantInstanceId = null,
+        int? innateCount = null)
     {
         var name = (source.Name ?? string.Empty).Trim();
         if (name.Length == 0)
@@ -149,12 +151,12 @@ public static class DetailCardLookupService
             DisplayName = name,
             Description = source.Effect ?? string.Empty,
             AbilityRef = source.AbilityRef ?? source.Key ?? resolvedKey,
-            GrantId = source.GrantId,
+            GrantId = grantInstanceId ?? source.GrantId,
             RuleSource = source.Source,
             GrantDuration = source.Duration,
             GrantFrequency = source.Frequency,
             GrantInnateCount = string.Equals(source.GrantType ?? source.Type, "Innate", StringComparison.OrdinalIgnoreCase)
-                ? source.Count
+                ? innateCount ?? source.Count
                 : null,
             RuleReferences = source.RuleReferences,
             Cost = 0,

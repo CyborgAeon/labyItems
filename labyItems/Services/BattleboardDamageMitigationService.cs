@@ -12,7 +12,9 @@ public static class BattleboardDamageMitigationService
         Func<string, int>? getDamagePerSixthLevel,
         Func<string, bool>? hasInfiniteResistance,
         bool isMiracleSource,
-        bool isMantic)
+        bool isMantic,
+        bool halfNeuronicDamage = false,
+        bool roundNeuronicDamageDown = false)
     {
         tblp = Math.Max(0, tblp);
         loc = Math.Max(0, loc);
@@ -60,6 +62,20 @@ public static class BattleboardDamageMitigationService
         var perSixthLevel = Math.Clamp(getDamagePerSixthLevel?.Invoke(reductionChannel) ?? 0, 0, 6);
         if (perSixthLevel >= 6)
             return (0, 0);
+
+        if (normalizedChannel.Equals("Neuro", StringComparison.OrdinalIgnoreCase))
+        {
+            // NAC has already been deducted. Apply reductions before the single final rounding step.
+            var divisor = (halfNeuronicDamage ? 2 : 1) * 6;
+            var remainingSixths = 6 - perSixthLevel;
+            return (ResolveNeuronicDamage(tblp), ResolveNeuronicDamage(loc));
+
+            int ResolveNeuronicDamage(int value)
+            {
+                var numerator = (long)value * remainingSixths;
+                return (int)((numerator + (roundNeuronicDamageDown ? 0 : divisor - 1)) / divisor);
+            }
+        }
 
         if (perSixthLevel > 0)
         {

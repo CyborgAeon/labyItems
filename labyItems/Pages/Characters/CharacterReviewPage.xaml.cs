@@ -33,6 +33,10 @@ public partial class CharacterReviewPage : ContentPage
     private bool _isActionMenuExpanded;
     private bool _isActionMenuAnimating;
     private bool _isSectionAnimating;
+    private bool _advanceReviewInitialized;
+    private bool _initializingReviewVitae;
+    private readonly HashSet<string> _loadedReviewSections = new();
+    private readonly long _accountVersion = LabyrintheSession.Shared.Version;
     private readonly CharacterSpendService _spendService = new();
     private CharacterSpend? _selectedSpend;
     private string _captureAdvancementSpendName = string.Empty;
@@ -110,7 +114,7 @@ public partial class CharacterReviewPage : ContentPage
         DetailsSectionView.ConfigureVitae(_advanceVm);
         _advanceVm.PropertyChanged += (_, args) =>
         {
-            if (args.PropertyName == nameof(AdvanceCharacterVm.CurrentVitae))
+            if (!_initializingReviewVitae && args.PropertyName == nameof(AdvanceCharacterVm.CurrentVitae))
                 LiteDbService.UpsertDraft(_draft);
         };
     }
@@ -118,7 +122,6 @@ public partial class CharacterReviewPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        LoadStoredSpendRowsImmediately();
         await RefreshReviewSafelyAsync();
     }
 
@@ -278,7 +281,7 @@ public partial class CharacterReviewPage : ContentPage
 
     private async Task SwitchSectionAsync(string newSection)
     {
-        if (_isSectionAnimating)
+        if (_isSectionAnimating || _refreshCts != null)
             return;
 
         var currentView = ResolveSectionView(_selectedReviewSection);
@@ -290,6 +293,9 @@ public partial class CharacterReviewPage : ContentPage
         try
         {
             var fromKey = _selectedReviewSection;
+            LabyrintheSession.Shared.RequireVersion(_accountVersion);
+            await EnsureReviewRowsAsync(newSection);
+            LabyrintheSession.Shared.RequireVersion(_accountVersion);
             _selectedReviewSection = newSection;
             ApplySelectedSectionStyling();
             RaiseReviewSectionProperties();
@@ -319,6 +325,14 @@ public partial class CharacterReviewPage : ContentPage
             currentView.Opacity = 1;
             currentView.TranslationX = 0;
             nextView.InputTransparent = false;
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)
+        {
+            RuntimeLog.Write("CHARACTER_REVIEW_SECTION", "Failed loading review section.", ex);
+            await DisplayAlert("Review failed", ex.Message, "OK");
         }
         finally
         {
@@ -359,21 +373,37 @@ public partial class CharacterReviewPage : ContentPage
             lockTaken = true;
             cts.Token.ThrowIfCancellationRequested();
 
-            await _vm.RefreshReviewAsync(cts.Token);
-            await _advanceVm.InitializeAsync().ConfigureAwait(false);
+            await Task.WhenAll(
+                _vm.RefreshReviewAsync(cts.Token, projectOnly: true),
+                ApplyProfileHeaderStateAsync(cts.Token));
             cts.Token.ThrowIfCancellationRequested();
-            await InitializeSpendEditorAsync(cts.Token).ConfigureAwait(false);
-            cts.Token.ThrowIfCancellationRequested();
-
-            await MainThread.InvokeOnMainThreadAsync(() =>
+            LabyrintheSession.Shared.RequireVersion(_accountVersion);
+            _initializingReviewVitae = true;
+            try
             {
-                BuildReviewSections();
-                BuildReviewGroups();
-                RaiseReviewSectionProperties();
-                ApplySelectedSectionVisibility(forceImmediate: true);
-            });
+                await _advanceVm.InitializeReviewSummaryAsync(cts.Token);
+            }
+            finally
+            {
+                _initializingReviewVitae = false;
+            }
+            _advanceReviewInitialized = false;
+            cts.Token.ThrowIfCancellationRequested();
+            LabyrintheSession.Shared.RequireVersion(_accountVersion);
 
-            await ApplyProfileHeaderStateAsync(cts.Token);
+            _loadedReviewSections.Clear();
+            BuildReviewSections();
+            if (_captureAdvancementSpendName.Length > 0)
+            {
+                await EnsureAdvanceReviewInitializedAsync(cts.Token);
+                await InitializeSpendEditorAsync(cts.Token);
+                _loadedReviewSections.Add(ReviewSectionKeys.Spends);
+            }
+
+            await EnsureReviewRowsAsync(_selectedReviewSection, cts.Token);
+            cts.Token.ThrowIfCancellationRequested();
+            RaiseReviewSectionProperties();
+            ApplySelectedSectionVisibility(forceImmediate: true);
         }
         catch (OperationCanceledException) when (cts.IsCancellationRequested)
         {
@@ -404,22 +434,28 @@ public partial class CharacterReviewPage : ContentPage
     private async Task InitializeSpendEditorAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        if ((_draft.CreationSpecialisationAbilities ?? _draft.Abilities).Any(ability => ability?.Source?.StartsWith("Specialisation:", StringComparison.OrdinalIgnoreCase) == true))
+            _spendService.EnsureDefaultSpend(_draft);
         var spend = _spendService.GetOrCreateSelected(_draft);
         var captureCurrentAdvancement = _captureAdvancementSpendName.Length > 0
             && string.Equals(spend.Name, _captureAdvancementSpendName, StringComparison.OrdinalIgnoreCase);
         if (captureCurrentAdvancement)
         {
-            await ReconcileCurrentAdvancementIntoSpendAsync(spend, cancellationToken).ConfigureAwait(false);
-            _captureAdvancementSpendName = string.Empty;
+            await ReconcileCurrentAdvancementIntoSpendAsync(spend, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            LabyrintheSession.Shared.RequireVersion(_accountVersion);
             LiteDbService.UpsertDraft(_draft);
+            _captureAdvancementSpendName = string.Empty;
         }
-        else if (!(spend.Entries ?? new List<CharacterSpendEntry>()).Any(entry => !entry.IsCharacterCreationChoice))
+        else if (_advanceReviewInitialized && !(spend.Entries ?? new List<CharacterSpendEntry>()).Any(entry => !entry.IsCharacterCreationChoice))
         {
             await SeedCurrentAdvancementIntoSpendAsync(spend, cancellationToken).ConfigureAwait(false);
         }
 
         await MainThread.InvokeOnMainThreadAsync(() =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            LabyrintheSession.Shared.RequireVersion(_accountVersion);
             _selectedSpend = spend;
             AvailableSpendNames.Clear();
             foreach (var name in (_draft.Spends ?? new Dictionary<string, CharacterSpend>())
@@ -450,7 +486,7 @@ public partial class CharacterReviewPage : ContentPage
         var reconciled = new List<CharacterSpendEntry>();
         foreach (var existing in spend.Entries.OrderBy(entry => entry.Position))
         {
-            if (existing.IsCharacterCreationChoice)
+            if (existing.IsCharacterCreationChoice || existing.Type == CharacterSpendEntryType.TalentEnhancement)
             {
                 reconciled.Add(existing);
                 continue;
@@ -481,25 +517,6 @@ public partial class CharacterReviewPage : ContentPage
     private static string SpendEntryIdentity(CharacterSpendEntry entry)
         => $"{entry.Type}:{entry.Key.Trim()}:{entry.PurchaseLevel.GetValueOrDefault()}";
 
-    private void LoadStoredSpendRowsImmediately()
-    {
-        try
-        {
-            _selectedSpend = _spendService.GetOrCreateSelected(_draft);
-            AvailableSpendNames.Clear();
-            foreach (var name in _draft.Spends.Keys.OrderBy(name => name, StringComparer.OrdinalIgnoreCase))
-                AvailableSpendNames.Add(name);
-            _selectedSpendName = _selectedSpend.Name;
-            OnPropertyChanged(nameof(SelectedSpendName));
-            RefreshSpendRows();
-            LiteDbService.UpsertDraft(_draft);
-        }
-        catch (Exception ex)
-        {
-            RuntimeLog.Write("CHARACTER_SPEND_IMMEDIATE_LOAD", "Failed loading stored spend rows.", ex);
-        }
-    }
-
     private async Task SeedCurrentAdvancementIntoSpendAsync(
         CharacterSpend spend,
         CancellationToken cancellationToken)
@@ -516,11 +533,25 @@ public partial class CharacterReviewPage : ContentPage
             });
         }
 
-        var multiClassCatalog = await MultiClassService.GetCatalogAsync().ConfigureAwait(false);
+        var pathCost = PathAcquisitionService.GetSurcharge(_draft);
+        if (pathCost > 0)
+        {
+            _spendService.AddEntry(spend, new CharacterSpendEntry
+            {
+                Type = CharacterSpendEntryType.Ability,
+                Key = PathAcquisitionService.SpendKey,
+                Name = "Path",
+                Cost = pathCost
+            });
+        }
+
+        var multiClassCatalog = _advanceVm.MultiClasses.Count > 0
+            ? await MultiClassService.GetCatalogAsync().ConfigureAwait(false)
+            : null;
         foreach (var selected in _advanceVm.MultiClasses)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var definition = ResolveMultiClassDefinition(multiClassCatalog.MultiClasses, selected.Key, selected.Name);
+            var definition = ResolveMultiClassDefinition(multiClassCatalog!.MultiClasses, selected.Key, selected.Name);
             var costs = ResolvePerLevelCosts(
                 definition?.AvailabilityOptions.Select(option => option.CostsByLevel),
                 selected.Level,
@@ -642,7 +673,75 @@ public partial class CharacterReviewPage : ContentPage
         ApplySelectedSectionStyling();
     }
 
-    private void BuildReviewGroups()
+    private async Task EnsureAdvanceReviewInitializedAsync(CancellationToken cancellationToken)
+    {
+        if (_advanceReviewInitialized)
+            return;
+
+        cancellationToken.ThrowIfCancellationRequested();
+        LabyrintheSession.Shared.RequireVersion(_accountVersion);
+        await _advanceVm.InitializeAsync();
+        cancellationToken.ThrowIfCancellationRequested();
+        LabyrintheSession.Shared.RequireVersion(_accountVersion);
+        _advanceReviewInitialized = true;
+    }
+
+    private async Task EnsureReviewRowsAsync(string section, CancellationToken cancellationToken = default)
+    {
+        if (_loadedReviewSections.Contains(section))
+            return;
+
+        cancellationToken.ThrowIfCancellationRequested();
+        LabyrintheSession.Shared.RequireVersion(_accountVersion);
+        if (section == ReviewSectionKeys.Details)
+            return;
+
+        switch (section)
+        {
+            case ReviewSectionKeys.Spends:
+                if (_draft.AdvancementAbilities?.Count > 0 || _draft.MultiClassLevels?.Count > 0
+                    || _draft.MultiRaceLevel > 0)
+                {
+                    await EnsureAdvanceReviewInitializedAsync(cancellationToken);
+                }
+                await InitializeSpendEditorAsync(cancellationToken);
+                break;
+            case ReviewSectionKeys.Spells:
+                await EnsureAdvanceReviewInitializedAsync(cancellationToken);
+                BuildSpellReviewGroups();
+                break;
+            case ReviewSectionKeys.Miracles:
+                await EnsureAdvanceReviewInitializedAsync(cancellationToken);
+                BuildMiracleReviewGroups();
+                break;
+            case ReviewSectionKeys.Evocations:
+                BuildEvocationReviewGroups();
+                break;
+            case ReviewSectionKeys.Neuronics:
+                BuildNeuronicReviewGroups();
+                break;
+            case ReviewSectionKeys.Items:
+                var id = _draft.CharacterRecordId;
+                var name = _draft.Name;
+                var player = _draft.PlayerName;
+                var items = await Task.Run(() =>
+                {
+                    using var read = AccountDataAccess.Workspace?.BeginRead();
+                    LabyrintheSession.Shared.RequireVersion(_accountVersion);
+                    return LiteDbService.GetItemsAssignedToCharacter(id, name, player);
+                }, cancellationToken);
+                cancellationToken.ThrowIfCancellationRequested();
+                LabyrintheSession.Shared.RequireVersion(_accountVersion);
+                BuildItemReviewEntries(items);
+                break;
+            default:
+                return;
+        }
+
+        _loadedReviewSections.Add(section);
+    }
+
+    private void BuildSpellReviewGroups()
     {
         SpellReviewGroups.Clear();
         foreach (var spellList in _draft.SpellLists.Where(list => list.Entries.Count > 0))
@@ -666,6 +765,11 @@ public partial class CharacterReviewPage : ContentPage
                     .ToList()));
         }
 
+        OnPropertyChanged(nameof(HasSpellReviewGroups));
+    }
+
+    private void BuildMiracleReviewGroups()
+    {
         MiracleReviewGroups.Clear();
         foreach (var miracleList in _draft.MiracleLists.Where(list => list.Entries.Count > 0))
         {
@@ -706,6 +810,11 @@ public partial class CharacterReviewPage : ContentPage
                     .ToList()));
         }
 
+        OnPropertyChanged(nameof(HasMiracleReviewGroups));
+    }
+
+    private void BuildEvocationReviewGroups()
+    {
         EvocationReviewGroups.Clear();
         foreach (var evocationList in _draft.EvocationLists.Where(list => list.Entries.Count > 0))
         {
@@ -726,6 +835,11 @@ public partial class CharacterReviewPage : ContentPage
                     .ToList()));
         }
 
+        OnPropertyChanged(nameof(HasEvocationReviewGroups));
+    }
+
+    private void BuildNeuronicReviewGroups()
+    {
         NeuronicReviewGroups.Clear();
         if (_draft.PowerPools.Count > 0)
         {
@@ -742,8 +856,16 @@ public partial class CharacterReviewPage : ContentPage
                     .ToList()));
         }
 
+        OnPropertyChanged(nameof(HasNeuronicReviewGroups));
+    }
+
+    private void BuildItemReviewEntries()
+        => BuildItemReviewEntries(LiteDbService.GetItemsAssignedToCharacter(_draft.CharacterRecordId, _draft.Name, _draft.PlayerName));
+
+    private void BuildItemReviewEntries(IEnumerable<Item> items)
+    {
         ItemReviewEntries.Clear();
-        foreach (var item in LiteDbService.GetItemsAssignedToCharacter(_draft.CharacterRecordId, _draft.Name, _draft.PlayerName))
+        foreach (var item in items)
         {
             ItemReviewEntries.Add(new ReviewEntryVm(
                 ReviewEntryKind.Item,
@@ -758,10 +880,6 @@ public partial class CharacterReviewPage : ContentPage
                 ItemReviewEntries.Add(new ReviewEntryVm(ReviewEntryKind.Item, name.Trim(), string.Empty));
         }
 
-        OnPropertyChanged(nameof(HasSpellReviewGroups));
-        OnPropertyChanged(nameof(HasMiracleReviewGroups));
-        OnPropertyChanged(nameof(HasEvocationReviewGroups));
-        OnPropertyChanged(nameof(HasNeuronicReviewGroups));
         OnPropertyChanged(nameof(HasItemReviewEntries));
     }
 
@@ -917,13 +1035,22 @@ public partial class CharacterReviewPage : ContentPage
             row.IsSelected = true;
         }
 
-        var action = await DisplayActionSheet(
-            row.Name,
-            "Cancel",
-            null,
-            "Set position…",
-            "Move to top",
-            "Move to bottom");
+        var spend = _selectedSpend;
+        var account = LabyrintheSession.Shared;
+        var version = account.Version;
+        var actions = new List<string> { "Set position…", "Move to top", "Move to bottom" };
+        if (row.Type == CharacterSpendEntryType.TalentEnhancement)
+            actions.Add("Remove talent purchase");
+        var action = await DisplayActionSheet(row.Name, "Cancel", null, actions.ToArray());
+        if (account.Version != version || !ReferenceEquals(spend, _selectedSpend))
+            return;
+
+        if (action == "Remove talent purchase")
+        {
+            _spendService.RemoveEntries(spend, [row.Id]);
+            PersistSpendOrderAndRefresh();
+            return;
+        }
         var ids = SelectedSpendRowIds();
         if (ids.Count == 0)
             return;
@@ -1064,7 +1191,7 @@ public partial class CharacterReviewPage : ContentPage
     private CharacterItemEditor CreateItemEditor() => new(this, _advanceVm, () =>
     {
         LiteDbService.UpsertDraft(_draft);
-        BuildReviewGroups();
+        BuildItemReviewEntries();
     });
 
     private void OnDeleteReviewItemClicked(object sender, EventArgs e)
@@ -1079,7 +1206,7 @@ public partial class CharacterReviewPage : ContentPage
         else
             _draft.AdvancementItems.Remove(entry.PrimaryText);
         LiteDbService.UpsertDraft(_draft);
-        BuildReviewGroups();
+        BuildItemReviewEntries();
     }
 
     private async void OnAddMpItemClicked(object sender, EventArgs e)
@@ -1245,16 +1372,9 @@ public partial class CharacterReviewPage : ContentPage
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        var classBrackets = await ResolveClassBracketsAsync(_character, cancellationToken);
-        var parsed = ClassBracketIconHelper.ParseBrackets(classBrackets);
-
+        LabyrintheSession.Shared.RequireVersion(_accountVersion);
         var portraitReference = BuildAvatarReference(_character);
         var portraitSource = DocumentReferenceImageSourceHelper.CreateImageSource(portraitReference);
-
-        var hasSplitIcon = classBrackets.Count >= 2;
-        var singleGlyph = classBrackets.Count == 0 ? parsed.Icon : ClassBracketIconHelper.GetBracketGlyph(classBrackets[0]);
-        var splitLeftKey = classBrackets.Count > 0 ? classBrackets[0] : parsed.Category;
-        var splitRightKey = classBrackets.Count > 1 ? classBrackets[1] : splitLeftKey;
 
         var points = Math.Max(0, _draft.Points);
         var table = CharacterProgressionTables.GetHighestTableReached(points);
@@ -1289,16 +1409,9 @@ public partial class CharacterReviewPage : ContentPage
 
         await MainThread.InvokeOnMainThreadAsync(() =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            LabyrintheSession.Shared.RequireVersion(_accountVersion);
             ProfilePortrait.AvatarImageSource = portraitSource;
-            ProfilePortrait.HasSplitIcon = hasSplitIcon;
-            ProfilePortrait.SingleGlyph = singleGlyph;
-            ProfilePortrait.SingleIconFontFamily = string.Empty;
-            ProfilePortrait.SingleBackground = ClassBracketIconHelper.GetBracketColor(splitLeftKey);
-            ProfilePortrait.SplitLeftGlyph = ClassBracketIconHelper.GetBracketGlyph(splitLeftKey);
-            ProfilePortrait.SplitRightGlyph = ClassBracketIconHelper.GetBracketGlyph(splitRightKey);
-            ProfilePortrait.SplitLeftBackground = ClassBracketIconHelper.GetBracketColor(splitLeftKey);
-            ProfilePortrait.SplitRightBackground = ClassBracketIconHelper.GetBracketColor(splitRightKey);
-
             ProfileNameLabel.Text = nameText;
             ProfileMetaLabel.Text = string.Join(" · ", summaryParts);
             ProfileRaceLabel.Text = raceName;
@@ -1312,16 +1425,37 @@ public partial class CharacterReviewPage : ContentPage
 
             ApplyAlignmentTrack(alignment);
         });
+
+        var classBrackets = await ResolveClassBracketsAsync(_draft.Class, cancellationToken);
+        var parsed = ClassBracketIconHelper.ParseBrackets(classBrackets);
+        var hasSplitIcon = classBrackets.Count >= 2;
+        var singleGlyph = classBrackets.Count == 0 ? parsed.Icon : ClassBracketIconHelper.GetBracketGlyph(classBrackets[0]);
+        var splitLeftKey = classBrackets.Count > 0 ? classBrackets[0] : parsed.Category;
+        var splitRightKey = classBrackets.Count > 1 ? classBrackets[1] : splitLeftKey;
+
+        await MainThread.InvokeOnMainThreadAsync(() =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            LabyrintheSession.Shared.RequireVersion(_accountVersion);
+            ProfilePortrait.HasSplitIcon = hasSplitIcon;
+            ProfilePortrait.SingleGlyph = singleGlyph;
+            ProfilePortrait.SingleIconFontFamily = string.Empty;
+            ProfilePortrait.SingleBackground = ClassBracketIconHelper.GetBracketColor(splitLeftKey);
+            ProfilePortrait.SplitLeftGlyph = ClassBracketIconHelper.GetBracketGlyph(splitLeftKey);
+            ProfilePortrait.SplitRightGlyph = ClassBracketIconHelper.GetBracketGlyph(splitRightKey);
+            ProfilePortrait.SplitLeftBackground = ClassBracketIconHelper.GetBracketColor(splitLeftKey);
+            ProfilePortrait.SplitRightBackground = ClassBracketIconHelper.GetBracketColor(splitRightKey);
+        });
     }
 
-    private async Task<IReadOnlyList<string>> ResolveClassBracketsAsync(Character character, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<string>> ResolveClassBracketsAsync(string? selectedClass, CancellationToken cancellationToken)
     {
-        var classes = await ClassService.GetAllAsync();
-        cancellationToken.ThrowIfCancellationRequested();
-
-        var className = (character.Class ?? string.Empty).Trim();
+        var className = (selectedClass ?? string.Empty).Trim();
         if (className.Length == 0)
             return Array.Empty<string>();
+
+        var classes = await Task.Run(ClassService.GetAllAsync, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
 
         if (classes.TryGetValue(className, out var exact))
             return exact.Brackets;

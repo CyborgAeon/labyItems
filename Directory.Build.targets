@@ -1,0 +1,9 @@
+<Project>
+  <Target Name="RemoveInjectedMauiDevFlowFromNonMauiProjects"
+          BeforeTargets="CollectPackageReferences"
+          Condition="'$(MauiDevFlowEnabled)' == 'true' and '$(UseMaui)' != 'true'">
+    <ItemGroup>
+      <PackageReference Remove="Microsoft.Maui.DevFlow.Agent" />
+    </ItemGroup>
+  </Target>
+</Project>

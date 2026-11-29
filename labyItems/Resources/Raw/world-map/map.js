@@ -8,17 +8,17 @@ svg.appendChild(layer);svg.removeAttribute('viewBox');svg.removeAttribute('width
 if(background){const image=document.createElementNS(ns,'image');image.setAttribute('href',background);image.setAttribute('width','2048');image.setAttribute('height','1536');image.setAttribute('preserveAspectRatio','none');layer.prepend(image);document.body.classList.add('artwork');}
 const paths=[...svg.querySelectorAll('path[data-type]')];
 const viewport=new MapViewport(2048,1536), pointers=new Map();
-let dragged=false,pinched=false,start=null,selected=null,tooltipHidden=false;
+let dragged=false,pinched=false,start=null,selected=null;
 const draw=()=>layer.setAttribute('transform',`translate(${viewport.x} ${viewport.y}) scale(${viewport.scale})`);
 new ResizeObserver(()=>{viewport.resize(host.clientWidth,host.clientHeight);draw();}).observe(host);
 const point=e=>{const r=host.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};};
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const midpoint=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
-svg.addEventListener('pointerdown',e=>{e.preventDefault();svg.setPointerCapture(e.pointerId);const p=point(e);pointers.set(e.pointerId,p);if(pointers.size===1){tooltipHidden=false;start=p;dragged=false;pinched=false;}else pinched=true;});
+svg.addEventListener('pointerdown',e=>{e.preventDefault();svg.setPointerCapture(e.pointerId);const p=point(e);pointers.set(e.pointerId,p);if(pointers.size===1){start=p;dragged=false;pinched=false;}else pinched=true;});
 svg.addEventListener('pointermove',e=>{
  if(!pointers.has(e.pointerId))return;
  const p=point(e),old=pointers.get(e.pointerId);
- if(!tooltipHidden&&(pointers.size>1||distance(p,start)>8)){notify('primus://hide');tooltipHidden=true;}
+ if(pointers.size>1||distance(p,start)>8){notify('primus://hide');}
  if(pointers.size===1){if(distance(p,start)>8)dragged=true;viewport.pan(p.x-old.x,p.y-old.y);}
  else if(pointers.size===2){const before=[...pointers.values()];const midBefore=midpoint(...before);const d=distance(...before);pointers.set(e.pointerId,p);const after=[...pointers.values()],midAfter=midpoint(...after);if(d>0)viewport.zoomAt(distance(...after)/d,midBefore.x,midBefore.y);viewport.pan(midAfter.x-midBefore.x,midAfter.y-midBefore.y);}
  pointers.set(e.pointerId,p);draw();

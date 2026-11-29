@@ -142,11 +142,11 @@ public sealed class MultiClassSpecialisationVm : INotifyPropertyChanged
                     if (!_choiceSetsByRef.TryGetValue(item.ChoiceSetRef, out var choiceSet))
                         continue;
 
-                    var storageKey = BuildChoiceSelectionStorageKey(selectedClass.ResolvedKey, item.ChoiceSetRef);
+                    var storageKey = item.StorageKey;
                     validStorageKeys.Add(storageKey);
                     _draft.MultiClassChoiceSelections.TryGetValue(storageKey, out var saved);
 
-                    var setTitle = (choiceSet.Title ?? string.Empty).Trim();
+                    var setTitle = item.RankIncrease ? "Improve an owned skill" : (choiceSet.Title ?? string.Empty).Trim();
                     if (setTitle.Length == 0)
                         setTitle = item.ChoiceSetRef;
                     var title = selectedClasses.Count == 1
@@ -161,7 +161,9 @@ public sealed class MultiClassSpecialisationVm : INotifyPropertyChanged
                         choiceSet: choiceSet,
                         abilityRefs: _abilityRefs,
                         savedSelection: saved,
-                        onSelectionChanged: OnGroupSelectionChanged);
+                        onSelectionChanged: OnGroupSelectionChanged,
+                        isAvailable: item.Filter,
+                        achievedLevel: selectedClass.Level);
                     Groups.Add(group);
                 }
             }
@@ -267,7 +269,9 @@ public sealed class MultiClassSpecialisationVm : INotifyPropertyChanged
                          selectedClass.ResolvedKey,
                          selections))
             {
-                unlockedKeys.Add(BuildChoiceSelectionStorageKey(selectedClass.ResolvedKey, unlocked.ChoiceSetRef));
+                if (unlocked.RankIncrease || unlocked.DistinctChoices)
+                    return true;
+                unlockedKeys.Add(unlocked.StorageKey);
             }
         }
 
@@ -285,6 +289,16 @@ public sealed class MultiClassSpecialisationVm : INotifyPropertyChanged
         IReadOnlyDictionary<string, string> savedSelections)
     {
         var grantedAbilityRefs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var ability in _draft.Abilities ?? [])
+        {
+            if (ability == null || MultiClassAcquisitionResolver.IsDerivedAbility(ability))
+                continue;
+            if (!string.IsNullOrWhiteSpace(ability.AbilityKey))
+                grantedAbilityRefs.Add(ability.AbilityKey);
+            if (!string.IsNullOrWhiteSpace(ability.Name))
+                grantedAbilityRefs.Add(ability.Name);
+        }
+
         var unlockedRefs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var unlocked = new List<UnlockedChoiceSet>();
 
@@ -311,10 +325,17 @@ public sealed class MultiClassSpecialisationVm : INotifyPropertyChanged
                     if (choiceSetRef.Length == 0)
                         continue;
 
-                    if (unlockedRefs.Add(choiceSetRef))
-                        unlocked.Add(new UnlockedChoiceSet(choiceSetRef, level));
+                    var storageKey = MultiClassAcquisitionResolver.ChoiceStorageKey(multiClassKey, choiceSetRef, ability.ChoiceInstanceId);
+                    var rankIncrease = ability.ChoiceSkillRankIncrease is > 0;
+                    var distinct = ability.DistinctChoiceOptions;
+                    var ownedAtStage = rankIncrease || distinct
+                        ? grantedAbilityRefs.Select(AbilityDefinitionLookupService.NormalizeKey).ToHashSet(StringComparer.OrdinalIgnoreCase)
+                        : null;
+                    Func<ChoiceOption, bool>? filter = ownedAtStage == null ? null : option =>
+                        MultiClassAcquisitionResolver.HasOwnedChoiceGrant(option, ownedAtStage) == rankIncrease;
+                    if (unlockedRefs.Add(storageKey))
+                        unlocked.Add(new UnlockedChoiceSet(choiceSetRef, level, storageKey, rankIncrease, distinct, filter));
 
-                    var storageKey = BuildChoiceSelectionStorageKey(multiClassKey, choiceSetRef);
                     if (!savedSelections.TryGetValue(storageKey, out var savedSelection))
                         continue;
 
@@ -324,7 +345,7 @@ public sealed class MultiClassSpecialisationVm : INotifyPropertyChanged
                     var selectedOption = choiceSet.Options.FirstOrDefault(option =>
                         option.Key.Equals(savedSelection, StringComparison.OrdinalIgnoreCase)
                         || option.Label.Equals(savedSelection, StringComparison.OrdinalIgnoreCase));
-                    if (selectedOption == null)
+                    if (selectedOption == null || filter?.Invoke(selectedOption) == false)
                         continue;
 
                     foreach (var grantRef in ResolveGrantAbilityRefs(selectedOption))
@@ -415,9 +436,6 @@ public sealed class MultiClassSpecialisationVm : INotifyPropertyChanged
         return name.Length > 0 ? name : fallbackKey;
     }
 
-    private static string BuildChoiceSelectionStorageKey(string multiClassKey, string choiceSetRef)
-        => $"{(multiClassKey ?? string.Empty).Trim()}::{(choiceSetRef ?? string.Empty).Trim()}";
-
     private static string NormalizeToken(string? raw)
         => new string((raw ?? string.Empty)
             .Where(char.IsLetterOrDigit)
@@ -452,7 +470,8 @@ public sealed class MultiClassSpecialisationVm : INotifyPropertyChanged
     private static readonly IReadOnlyDictionary<string, string> EmptySelections =
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-    private sealed record UnlockedChoiceSet(string ChoiceSetRef, int UnlockLevel);
+    private sealed record UnlockedChoiceSet(
+        string ChoiceSetRef, int UnlockLevel, string StorageKey, bool RankIncrease, bool DistinctChoices, Func<ChoiceOption, bool>? Filter);
     private sealed record SelectedMultiClassVm(
         string ResolvedKey,
         string DisplayName,

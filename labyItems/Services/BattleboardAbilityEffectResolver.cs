@@ -129,11 +129,12 @@ public static class BattleboardAbilityEffectResolver
             perSixths);
     }
 
-    public static async Task<BattleboardAdvancementEffects> ResolveAsync(CharacterDraft? draft)
+    public static async Task<BattleboardAdvancementEffects> ResolveAsync(
+        CharacterDraft? draft, IReadOnlyList<AbilityDraft>? effectiveAbilities = null)
     {
         var character = draft ?? new CharacterDraft();
 
-        var baseEffectsTask = ResolveAsync(character.Abilities);
+        var baseEffectsTask = ResolveAsync(effectiveAbilities ?? character.Abilities);
         var supplementalEffectsTask = ResolveSupplementalEffectsAsync(character);
         await Task.WhenAll(baseEffectsTask, supplementalEffectsTask);
 

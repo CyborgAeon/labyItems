@@ -82,6 +82,9 @@ public static class ArmourBonusResolver
             return resolved;
         }
 
+        if (MultiClassAcquisitionResolver.IsDerivedAbility(ability))
+            return resolved;
+
         var parsed = ParseArmourTokens(ability.Effect);
         if (parsed.Count == 0)
             parsed = ParseArmourTokens(ability.Name);
@@ -97,6 +100,7 @@ public static class ArmourBonusResolver
             AbilityType.Dac => "DAC",
             AbilityType.Mac => "MAC",
             AbilityType.Sac => "SAC",
+            AbilityType.Nac => "NAC",
             _ => string.Empty
         };
 

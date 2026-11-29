@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using labyItems.Helpers;
 using labyItems.Models.Characters;
+using labyItems.Models.Rules;
 
 namespace labyItems.Services.Specialisations;
 
@@ -19,7 +20,7 @@ public static class SpecialisationDefinitionRepository
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = true,
-        Converters = { new GuildOverrideRulesConverter() }
+        Converters = { new GuildOverrideRulesConverter(), new JsonStringEnumConverter() }
     };
 
     private static readonly HashSet<string> ReservedTopLevelKeys = new(StringComparer.OrdinalIgnoreCase)
@@ -555,6 +556,9 @@ public static class SpecialisationDefinitionRepository
             Level = source.Level,
             Table = source.Table,
             Ability = CloneAbility(source.Ability),
+            Id = source.Id,
+            DynamicSelection = source.DynamicSelection,
+            AdditionalPurchase = source.AdditionalPurchase,
             StrategyIds = source.StrategyIds.ToList(),
             Metadata = new ReadOnlyDictionary<string, string>(
                 source.Metadata.ToDictionary(kvp => kvp.Key, kvp => kvp.Value, StringComparer.OrdinalIgnoreCase))
@@ -729,17 +733,33 @@ public static class SpecialisationDefinitionRepository
         var level = ReadNullableIntProperty(grantElement, "Level", "level");
         var table = ReadNullableIntProperty(grantElement, "Table", "table");
         var abilityRef = ReadStringProperty(grantElement, "AbilityRef", "abilityRef", "$ref");
+        var strategyId = ReadStringProperty(grantElement, "StrategyId");
+        var selectionRules = grantElement.TryGetProperty("SelectionRules", out var ruleElement)
+            ? ruleElement.Deserialize<RuleClause[]>(JsonOptions) ?? []
+            : [];
+        DynamicPowerSelection.TryParse(strategyId, selectionRules, out var dynamicSelection);
+        if (dynamicSelection != null && grantElement.TryGetProperty("RestrictToPath", out var restrictToPath)
+            && restrictToPath.ValueKind == JsonValueKind.True)
+            dynamicSelection = dynamicSelection with { RestrictToPath = true };
+        var additionalPurchase = grantElement.TryGetProperty("AdditionalPurchase", out var purchaseElement)
+            ? purchaseElement.Deserialize<AcquisitionPurchaseTerms>(JsonOptions)
+            : null;
 
         AbilityDefinition ability;
         if (abilityRef.Length > 0)
         {
-            ability = ResolveAbilityByReference(abilityRef, references);
+            var grantOverride = ParseAbilityWithoutReference(grantElement);
+            ability = MergeAbilityOverride(ResolveAbilityByReference(abilityRef, references), grantOverride);
+            if (grantOverride.Progression != null)
+                ability.Count = grantOverride.Count;
 
             if (TryGetAnyProperty(grantElement, out var overrideElement, "Overrides", "overrides")
                 && overrideElement.ValueKind == JsonValueKind.Object)
             {
                 var overrides = ParseAbilityWithoutReference(overrideElement);
                 ability = MergeAbilityOverride(ability, overrides);
+                if (overrides.Progression != null)
+                    ability.Count = overrides.Count;
             }
         }
         else if (TryGetAnyProperty(grantElement, out var abilityElement, "Ability", "ability"))
@@ -751,11 +771,14 @@ public static class SpecialisationDefinitionRepository
             ability = ResolveAbilityDefinition(grantElement, references);
         }
 
-        if (string.IsNullOrWhiteSpace(ability.Name))
+        if (string.IsNullOrWhiteSpace(ability.Name) && dynamicSelection == null)
             return null;
 
         return new AbilityGrant
         {
+            Id = ReadStringProperty(grantElement, "Id", "GrantId"),
+            DynamicSelection = dynamicSelection,
+            AdditionalPurchase = additionalPurchase,
             Level = level,
             Table = table,
             Ability = ability,
