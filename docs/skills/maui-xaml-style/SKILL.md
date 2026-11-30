@@ -46,6 +46,6 @@ Prefer a bounded `CollectionView` for large lists. Do not nest it inside a `Scro
 
 ## Verification
 
-Parse all changed XAML, resolve renamed resource keys, and search XAML/C# for obsolete `Frame` references. Compile with `dotnet build labyItems/labyItems.csproj -f net10.0-android -t:Compile --no-restore`. For surface/interaction changes, check phone-width layout, large text, selection, expansion, navigation, and light/dark contrast on available devices; compilation alone does not validate rendering.
+Parse all changed XAML, resolve renamed resource keys, and search XAML/C# for obsolete `Frame` references. Compile with `dotnet build labyItems/labyItems.csproj -f net10.0-android -t:Compile --no-restore`. Do not start or use simulators or emulators for verification. Review phone-width layout, large text, selection, expansion, navigation, and light/dark contrast from the XAML and relevant code. Use an already connected physical device when available, and report any rendering or interaction checks that remain unverified.
 
 For the audited baseline and outstanding inconsistencies, read [the XAML audit](references/xaml-audit.md). Official references: [Border](https://learn.microsoft.com/en-us/dotnet/maui/user-interface/controls/border?view=net-maui-10.0), [performance and layouts](https://learn.microsoft.com/en-us/dotnet/maui/deployment/performance?view=net-maui-10.0), [accessibility](https://learn.microsoft.com/en-us/dotnet/maui/fundamentals/accessibility?view=net-maui-10.0).
