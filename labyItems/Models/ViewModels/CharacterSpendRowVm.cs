@@ -40,7 +40,6 @@ public sealed class CharacterSpendRowVm : INotifyPropertyChanged
             Raise();
             Raise(nameof(RowBackgroundColor));
             Raise(nameof(BorderColor));
-            Raise(nameof(BorderThickness));
         }
     }
 
@@ -48,7 +47,6 @@ public sealed class CharacterSpendRowVm : INotifyPropertyChanged
         ? Color.FromArgb("#F4E7C4")
         : Position % 2 == 0 ? Color.FromArgb("#FAF8F3") : Color.FromArgb("#FFFFFF");
     public Color BorderColor => IsSelected ? Color.FromArgb("#530000") : Color.FromArgb("#00000000");
-    public double BorderThickness => IsSelected ? 1 : 0;
     public Color TypeBackgroundColor => Type switch
     {
         CharacterSpendEntryType.MultiClass => Color.FromArgb("#EEE9FA"),

@@ -26,6 +26,8 @@ public sealed class CharacterSpecialisationVm : INotifyPropertyChanged, IDisposa
     private readonly SemaphoreSlim _selectionRecalcLock = new(1, 1);
     private CancellationTokenSource? _selectionRecalcCts;
     private int _selectionRecalcVersion;
+    private Task _selectionRecalculation = Task.CompletedTask;
+    private (string? Race, string? Class) _editorIdentity;
 
     private SpecialisationIndex _specialisationIndex = new();
     private IReadOnlyDictionary<string, CharacterClassRecord> _allClasses = new Dictionary<string, CharacterClassRecord>(StringComparer.OrdinalIgnoreCase);
@@ -131,7 +133,7 @@ public sealed class CharacterSpecialisationVm : INotifyPropertyChanged, IDisposa
 
     public async Task ReleaseSearchCacheAsync()
     {
-        CancelPendingSelectionRecalculation();
+        await _selectionRecalculation;
         _spellCacheLoaded = false;
         _spellCache.Clear();
         await MainThread.InvokeOnMainThreadAsync(() => IsLoading = false);
@@ -144,10 +146,31 @@ public sealed class CharacterSpecialisationVm : INotifyPropertyChanged, IDisposa
         _selectionRecalcLock.Dispose();
     }
 
+    public async Task EnsureEditorAsync()
+    {
+        var identity = (Draft.Race, Draft.Class);
+        if (_screenState == null || _editorIdentity != identity)
+        {
+            await ReloadAsync();
+            return;
+        }
+
+        try
+        {
+            await RefreshSpellCustomisationOptionsAsync();
+            await RefreshPrereqOptionsAsync();
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
     public async Task ReloadAsync(CancellationToken cancellationToken = default, bool prepareEditor = true)
     {
         CancelPendingSelectionRecalculation();
         var reload = _reloadGate.Begin(cancellationToken);
+        var identity = (Draft.Race, Draft.Class);
 
         try
         {
@@ -156,6 +179,7 @@ public sealed class CharacterSpecialisationVm : INotifyPropertyChanged, IDisposa
             EnsureActive();
             await MainThread.InvokeOnMainThreadAsync(() =>
             {
+                EnsureActive();
                 IsLoading = true;
                 Sections.Clear();
                 _specBySectionId.Clear();
@@ -189,10 +213,15 @@ public sealed class CharacterSpecialisationVm : INotifyPropertyChanged, IDisposa
                 return (context, requiredChoices, sectionSpecs, initialScreen);
             }).ConfigureAwait(false);
 
-            _context = loaded.context;
-            _requiredChoices = loaded.requiredChoices;
-            _sectionSpecs = loaded.sectionSpecs;
-            await MainThread.InvokeOnMainThreadAsync(() => ApplyScreenState(loaded.initialScreen, preserveExpanded: false));
+            await MainThread.InvokeOnMainThreadAsync(() =>
+            {
+                EnsureActive();
+                _context = loaded.context;
+                _requiredChoices = loaded.requiredChoices;
+                _sectionSpecs = loaded.sectionSpecs;
+                _editorIdentity = identity;
+                ApplyScreenState(loaded.initialScreen, preserveExpanded: false);
+            });
 
             EnsureActive();
             if (!prepareEditor)
@@ -701,7 +730,7 @@ public sealed class CharacterSpecialisationVm : INotifyPropertyChanged, IDisposa
         previous?.Dispose();
 
         var version = Interlocked.Increment(ref _selectionRecalcVersion);
-        _ = RecalculateFromCurrentSelectionsAsync(version, cts.Token);
+        _selectionRecalculation = RecalculateFromCurrentSelectionsAsync(version, cts.Token);
     }
 
     private void CancelPendingSelectionRecalculation()
@@ -778,10 +807,13 @@ public sealed class CharacterSpecialisationVm : INotifyPropertyChanged, IDisposa
                     return;
 
                 var lostSelections = ResolveLostSelections(previousScreen, result.recalculated);
-                if (lostSelections.Count > 0 && ConfirmDependentSelectionLossAsync != null)
+                if (lostSelections.Count > 0 && ConfirmDependentSelectionLossAsync is { } confirmSelectionLoss)
                 {
                     var accepted = await MainThread.InvokeOnMainThreadAsync(
-                        () => ConfirmDependentSelectionLossAsync(lostSelections));
+                        () => confirmSelectionLoss(lostSelections));
+                    if (cancellationToken.IsCancellationRequested || !IsLatestSelectionRecalc(version))
+                        return;
+
                     if (!accepted)
                     {
                         _context = previousContext;
@@ -931,6 +963,9 @@ public sealed class CharacterSpecialisationVm : INotifyPropertyChanged, IDisposa
 
     private void ApplyDraftState(SpecialisationScreenState screenState)
     {
+        if (!Draft.IsRaceAndClassSelected)
+            return;
+
         var currentManagedKeys = _sectionSpecs
             .Where(spec => spec.Kind != SpecialisationSectionKind.RaceSubtype)
             .Select(spec => spec.Title)

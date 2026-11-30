@@ -621,6 +621,9 @@ public static class GuildsService
         return list;
     }
 
+    public static bool MatchesTypeFilter(string? type, IReadOnlySet<string> selectedTypes)
+        => selectedTypes.Count == 0 || selectedTypes.Contains((type ?? string.Empty).Trim());
+
     public static AlignmentRule? GetAlignmentRule(GuildRecord? record)
     {
         if (record == null)

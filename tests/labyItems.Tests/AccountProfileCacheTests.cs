@@ -29,4 +29,31 @@ public sealed class AccountProfileCacheTests
         Assert.Null(await unavailable.GetAsync("email", "password"));
         await unavailable.SaveAsync("email", "password", new AccountProfile("Bradley", "Barfoot"));
     }
+
+    [Fact]
+    public async Task ListsAndRemovesOnlyTheRequestedAccount()
+    {
+        string? stored = null;
+        var cache = new AccountProfileCache(() => Task.FromResult(stored), value => { stored = value; return Task.CompletedTask; });
+        await cache.SaveAsync("A@example.com", "one", new AccountProfile("Ann", "Archer"));
+        await cache.SaveAsync("b@example.com", "two", new AccountProfile("Ben", "Brown"));
+
+        var accounts = await cache.ListAsync();
+        Assert.Equal(["a@example.com", "b@example.com"], accounts.Select(account => account.Key));
+
+        await cache.RemoveAsync("A@Example.com");
+
+        Assert.Equal(["b@example.com"], (await cache.ListAsync()).Select(account => account.Key));
+        Assert.Null(await cache.GetAsync("a@example.com", "one"));
+        Assert.NotNull(await cache.GetAsync("b@example.com", "two"));
+    }
+
+    [Fact]
+    public async Task RemovalFailureIsReported()
+    {
+        var cache = new AccountProfileCache(
+            () => Task.FromResult<string?>("{\"a@example.com\":{\"CredentialKey\":\"k\",\"Profile\":{\"FirstName\":\"A\",\"LastName\":\"B\"}}}"),
+            _ => throw new InvalidOperationException("storage unavailable"));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => cache.RemoveAsync("a@example.com"));
+    }
 }

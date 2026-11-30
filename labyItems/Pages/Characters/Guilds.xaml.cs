@@ -1,7 +1,7 @@
 using System.Windows.Input;
 using labyItems.Controls;
-using labyItems.Pages.Characters.ViewModels;
 using labyItems.Helpers;
+using labyItems.Services;
 
 namespace labyItems.Pages.Characters;
 
@@ -29,8 +29,8 @@ public partial class Guilds : ContentView
                 guilds.UpdateHeaderLeadingView(null);
         });
 
-    public static readonly BindableProperty UseTypePillsProperty = BindableProperty.Create(
-        nameof(UseTypePills),
+    public static readonly BindableProperty ShowBenefitChoicesProperty = BindableProperty.Create(
+        nameof(ShowBenefitChoices),
         typeof(bool),
         typeof(Guilds),
         false);
@@ -74,10 +74,10 @@ public partial class Guilds : ContentView
         set => SetValue(BackCommandProperty, value);
     }
 
-    public bool UseTypePills
+    public bool ShowBenefitChoices
     {
-        get => (bool)GetValue(UseTypePillsProperty);
-        set => SetValue(UseTypePillsProperty, value);
+        get => (bool)GetValue(ShowBenefitChoicesProperty);
+        set => SetValue(ShowBenefitChoicesProperty, value);
     }
 
     public bool ShowSelectedChips
@@ -134,6 +134,28 @@ public partial class Guilds : ContentView
             vm.ToggleSelectedCommand.Execute(item);
         else if (!vm.CanSelectGuilds)
             await OpenGuildDetailAsync(item);
+    }
+
+    private async void OnBenefitChoicesClicked(object? sender, EventArgs e)
+    {
+        if (sender is not Button { CommandParameter: GuildCardVm guild }
+            || BindingContext is not GuildsVm vm)
+            return;
+
+        Element? host = this;
+        while (host != null && host is not Page)
+            host = host.Parent;
+        if (host is not Page page)
+            return;
+
+        try
+        {
+            await GuildBenefitChoicePromptHelper.EditChoicesForGuildAsync(page, vm, guild.Name);
+        }
+        catch (Exception ex)
+        {
+            RuntimeLog.Write("GUILD_PICKER_CHOICES_FAILED", "Failed to open guild benefit choices.", ex);
+        }
     }
 
     private async void OnGuildInfoTapped(object? sender, TappedEventArgs e)

@@ -2,7 +2,7 @@
 <ContentView x:Class="labyItems.Controls.SearchFilterModal" x:Name="Root" IsVisible="{Binding IsOpen, Source={x:Reference Root}}" xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" xmlns:controls="clr-namespace:labyItems.Controls">
  <Grid IsVisible="{Binding IsOpen, Source={x:Reference Root}}" BackgroundColor="#66000000">
   <Grid.GestureRecognizers><TapGestureRecognizer Command="{Binding CancelCommand, Source={x:Reference Root}}"/></Grid.GestureRecognizers>
-  <Border HorizontalOptions="Center" VerticalOptions="Center" WidthRequest="360" MaximumWidthRequest="420" MaximumHeightRequest="560" Stroke="{StaticResource SurfaceBorderColor}" StrokeThickness="1" StrokeShape="RoundRectangle 12" BackgroundColor="{StaticResource White}" Padding="14">
+  <Border HorizontalOptions="Fill" VerticalOptions="Center" Margin="16,0" MaximumWidthRequest="420" MaximumHeightRequest="560" Stroke="{StaticResource SurfaceBorderColor}" StrokeThickness="1" StrokeShape="RoundRectangle 12" BackgroundColor="{StaticResource White}" Padding="14">
    <Border.GestureRecognizers><TapGestureRecognizer/></Border.GestureRecognizers>
    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="10">
     <Label Text="Filters" FontAttributes="Bold" FontSize="18"/>

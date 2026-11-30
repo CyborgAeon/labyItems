@@ -147,6 +147,39 @@ public sealed class AccountWorkspaceTests
     }
 
     [Fact]
+    public void ExportedCharactersMergeIntoAnotherDeviceWithoutRegressingNewerData()
+    {
+        var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        var previousWorkspace = AccountDataAccess.Workspace;
+        var previousProvider = LiteDbService.PersonalDatabasePathProvider;
+        try
+        {
+            AccountDataAccess.Workspace = null;
+            var origin = Path.Combine(root, "origin.db");
+            var other = Path.Combine(root, "other.db");
+
+            LiteDbService.PersonalDatabasePathProvider = () => origin;
+            LiteDbService.UpsertCharacter(new Character { Id = "c1", Name = "First", UpdatedUtc = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc) });
+            var firstExport = LiteDbService.ExportCharacterRows();
+            LiteDbService.UpsertCharacter(new Character { Id = "c1", Name = "Renamed", UpdatedUtc = new DateTime(2026, 2, 1, 0, 0, 0, DateTimeKind.Utc) });
+            var secondExport = LiteDbService.ExportCharacterRows();
+
+            LiteDbService.PersonalDatabasePathProvider = () => other;
+            Assert.Equal((1, 0, 0), LiteDbService.ImportCharacterRows(firstExport));
+            Assert.Equal((0, 1, 0), LiteDbService.ImportCharacterRows(secondExport));
+            Assert.Equal((0, 0, 1), LiteDbService.ImportCharacterRows(firstExport));
+            Assert.Equal("Renamed", Assert.Single(LiteDbService.GetCharacters()).Name);
+        }
+        finally
+        {
+            AccountDataAccess.Workspace = previousWorkspace;
+            LiteDbService.PersonalDatabasePathProvider = previousProvider;
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task TamperedEncryptedArchivesCannotBeOpened()
     {
         var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));

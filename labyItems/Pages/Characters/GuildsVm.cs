@@ -65,6 +65,7 @@ public sealed class GuildsVm : INotifyPropertyChanged
     private int _searchVersion;
     private int _appliedSearchVersion;
     private int _loadVersion;
+    private readonly long _accountVersion = LabyrintheSession.Shared.Version;
     private bool _isSearchInProgress;
     private string _searchStatus = string.Empty;
     private readonly Func<Task>? _refreshDraftAbilitiesAsync;
@@ -263,6 +264,9 @@ public sealed class GuildsVm : INotifyPropertyChanged
             AllGuilds.Clear();
             FilteredGuilds.Clear();
             TypeFilterChips.Clear();
+            FilterModalChips.Clear();
+            _pendingTypeFilters.Clear();
+            IsFilterModalOpen = false;
             TypeFilters.Clear();
             TypeFilters.Add(AllTypeFilterValue);
             _selectedTypeFilter = AllTypeFilterValue;
@@ -323,6 +327,9 @@ public sealed class GuildsVm : INotifyPropertyChanged
 
                 await MainThread.InvokeOnMainThreadAsync(() =>
                 {
+                    if (!IsCurrentSearch(version))
+                        return;
+
                     SearchStatus = "Search failed. Try again.";
                     IsSearchInProgress = false;
                 }).ConfigureAwait(false);
@@ -345,6 +352,10 @@ public sealed class GuildsVm : INotifyPropertyChanged
             HideUnavailable: _hideUnavailableGuilds);
     }
 
+    private bool IsCurrentSearch(int version)
+        => version == Volatile.Read(ref _searchVersion)
+           && LabyrintheSession.Shared.Version == _accountVersion;
+
     private async Task ExecuteSearchAsync(GuildSearchCriteria criteria, CancellationToken cancellationToken)
     {
         var searchTimer = System.Diagnostics.Stopwatch.StartNew();
@@ -355,6 +366,9 @@ public sealed class GuildsVm : INotifyPropertyChanged
 
         await MainThread.InvokeOnMainThreadAsync(() =>
         {
+            if (!IsCurrentSearch(criteria.Version))
+                return;
+
             IsSearchInProgress = true;
             SearchStatus = "Searching guilds...";
         }).ConfigureAwait(false);
@@ -368,7 +382,7 @@ public sealed class GuildsVm : INotifyPropertyChanged
                 .ConfigureAwait(false);
 
             cancellationToken.ThrowIfCancellationRequested();
-            if (criteria.Version != Volatile.Read(ref _searchVersion))
+            if (!IsCurrentSearch(criteria.Version))
             {
                 RuntimeLog.Write(
                     "GUILD_SEARCH",
@@ -398,7 +412,7 @@ public sealed class GuildsVm : INotifyPropertyChanged
         {
             await MainThread.InvokeOnMainThreadAsync(() =>
             {
-                if (criteria.Version < Volatile.Read(ref _searchVersion))
+                if (!IsCurrentSearch(criteria.Version))
                     return;
 
                 IsSearchInProgress = false;
@@ -428,8 +442,7 @@ public sealed class GuildsVm : INotifyPropertyChanged
 
             if (criteria.UseMultiTypeFilters)
             {
-                if (criteria.MultiTypeFilters.Count > 0
-                    && !criteria.MultiTypeFilters.Contains(entry.Type))
+                if (!GuildsService.MatchesTypeFilter(entry.Type, criteria.MultiTypeFilters))
                 {
                     continue;
                 }
@@ -474,18 +487,21 @@ public sealed class GuildsVm : INotifyPropertyChanged
 
         await MainThread.InvokeOnMainThreadAsync(() =>
         {
-            if (criteria.Version != Volatile.Read(ref _searchVersion))
+            if (!IsCurrentSearch(criteria.Version))
                 return;
 
-            FilteredGuilds.Clear();
-            foreach (var guild in initialSlice)
-                FilteredGuilds.Add(guild);
+            LabyrintheSession.Shared.Publish(_accountVersion, () =>
+            {
+                FilteredGuilds.Clear();
+                foreach (var guild in initialSlice)
+                    FilteredGuilds.Add(guild);
 
-            SearchStatus = results.Count > initialCount
-                ? $"Showing {initialCount} of {results.Count} guilds..."
-                : $"{results.Count} guilds";
-            Raise(nameof(SelectedCount));
-            Volatile.Write(ref _appliedSearchVersion, criteria.Version);
+                SearchStatus = initialCount == 0
+                    ? "No guilds match your search."
+                    : $"Showing {initialCount} of {results.Count} guilds";
+                Raise(nameof(SelectedCount));
+                Volatile.Write(ref _appliedSearchVersion, criteria.Version);
+            });
         }).ConfigureAwait(false);
 
         uiApplyTimer.Stop();
@@ -500,22 +516,24 @@ public sealed class GuildsVm : INotifyPropertyChanged
         for (var offset = initialCount; offset < results.Count; offset += UiBatchSize)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (criteria.Version != Volatile.Read(ref _searchVersion))
+            if (!IsCurrentSearch(criteria.Version))
                 return;
 
             var batch = results.Skip(offset).Take(UiBatchSize).ToArray();
             await MainThread.InvokeOnMainThreadAsync(() =>
             {
-                if (criteria.Version != Volatile.Read(ref _searchVersion)
+                if (!IsCurrentSearch(criteria.Version)
                     || criteria.Version != Volatile.Read(ref _appliedSearchVersion))
                 {
                     return;
                 }
 
-                foreach (var guild in batch)
-                    FilteredGuilds.Add(guild);
-
-                SearchStatus = $"Showing {FilteredGuilds.Count} of {results.Count} guilds...";
+                LabyrintheSession.Shared.Publish(_accountVersion, () =>
+                {
+                    foreach (var guild in batch)
+                        FilteredGuilds.Add(guild);
+                    SearchStatus = $"Showing {FilteredGuilds.Count} of {results.Count} guilds...";
+                });
             }).ConfigureAwait(false);
 
             // Yield between UI batches so typing and gestures remain responsive.
@@ -524,7 +542,7 @@ public sealed class GuildsVm : INotifyPropertyChanged
 
         await MainThread.InvokeOnMainThreadAsync(() =>
         {
-            if (criteria.Version != Volatile.Read(ref _searchVersion))
+            if (!IsCurrentSearch(criteria.Version))
                 return;
 
             SearchStatus = $"{results.Count} guilds";
@@ -800,7 +818,8 @@ public sealed class GuildsVm : INotifyPropertyChanged
             "GUILD_SEARCH",
             $"GuildSearch load started. threadId={Environment.CurrentManagedThreadId} mainThread={MainThread.IsMainThread}.");
 
-        bool IsLatestLoad() => loadVersion == Volatile.Read(ref _loadVersion);
+        bool IsLatestLoad() => loadVersion == Volatile.Read(ref _loadVersion)
+            && LabyrintheSession.Shared.Version == _accountVersion;
 
         await RunOnMainThreadAsync(() =>
         {
@@ -809,10 +828,14 @@ public sealed class GuildsVm : INotifyPropertyChanged
         }).ConfigureAwait(false);
         try
         {
-            _guildRecords = _detailMode == GuildCardDetailMode.MiracleOnly
+            LabyrintheSession.Shared.RequireVersion(_accountVersion);
+            var records = _detailMode == GuildCardDetailMode.MiracleOnly
                 ? await _creationDataService.GetGuildsForMiracleSearchAsync().ConfigureAwait(false)
                 : await _creationDataService.GetGuildsAsync().ConfigureAwait(false);
-            _guildRecords ??= new Dictionary<string, GuildRecord>(StringComparer.OrdinalIgnoreCase);
+            if (!IsLatestLoad())
+                return;
+
+            _guildRecords = records ?? new Dictionary<string, GuildRecord>(StringComparer.OrdinalIgnoreCase);
             lock (_detailLoadGate)
                 _detailLoadTasks.Clear();
 
@@ -820,23 +843,34 @@ public sealed class GuildsVm : INotifyPropertyChanged
                 return;
 
             await RefreshContextAsync().ConfigureAwait(false);
-
-            ApplyAvailabilityToCurrentSelection();
-
-            var (hasCityBound, cityName) = GetCityBoundInfo();
-            if (hasCityBound && !string.IsNullOrWhiteSpace(cityName))
+            await RunOnMainThreadAsync(() =>
             {
-                var matchedGuildName = _guildRecords.Keys
-                    .FirstOrDefault(k => string.Equals(k, cityName, StringComparison.OrdinalIgnoreCase));
+                if (!IsLatestLoad())
+                    return;
 
-                if (!string.IsNullOrWhiteSpace(matchedGuildName))
+                LabyrintheSession.Shared.Publish(_accountVersion, () =>
                 {
-                    if (!_draft.Guilds.Any(g => string.Equals(g, matchedGuildName, StringComparison.OrdinalIgnoreCase)))
-                        _draft.Guilds.Add(matchedGuildName);
-                }
-            }
+                    ApplyAvailabilityToCurrentSelection();
 
-            ApplyAvailabilityToCurrentSelection();
+                    var (hasCityBound, cityName) = GetCityBoundInfo();
+                    if (hasCityBound && !string.IsNullOrWhiteSpace(cityName))
+                    {
+                        var matchedGuildName = _guildRecords.Keys
+                            .FirstOrDefault(k => string.Equals(k, cityName, StringComparison.OrdinalIgnoreCase));
+
+                        if (!string.IsNullOrWhiteSpace(matchedGuildName)
+                            && !_draft.Guilds.Contains(matchedGuildName, StringComparer.OrdinalIgnoreCase))
+                        {
+                            _draft.Guilds.Add(matchedGuildName);
+                        }
+                    }
+
+                    ApplyAvailabilityToCurrentSelection();
+                });
+            }).ConfigureAwait(false);
+            if (!IsLatestLoad())
+                return;
+
             var types = _detailMode == GuildCardDetailMode.MiracleOnly
                 ? _guildRecords.Values
                     .Select(record => (record?.Type ?? string.Empty).Trim())
@@ -866,9 +900,14 @@ public sealed class GuildsVm : INotifyPropertyChanged
                     RebuildTypeFilterChips();
                 else
                     TypeFilterChips.Clear();
+
+                if (IsFilterModalOpen)
+                    RebuildFilterModalChips();
             }).ConfigureAwait(false);
 
-            var miracleLists = await GuildMiracleListCatalogue.GetAllAsync().ConfigureAwait(false);
+            var miracleLists = _searchByNameOnly
+                ? null
+                : await GuildMiracleListCatalogue.GetAllAsync().ConfigureAwait(false);
             var ordered = _guildRecords
                 .OrderBy(kv => kv.Key, StringComparer.OrdinalIgnoreCase)
                 .ToList();
@@ -913,7 +952,9 @@ public sealed class GuildsVm : INotifyPropertyChanged
                         Card: vm,
                         Type: vm.Type,
                         NameNormalized: NormalizeSearchText(vm.Name),
-                        SearchCorpusNormalized: BuildSearchCorpus(name, rec, miracleLists.GetValueOrDefault(name)),
+                        SearchCorpusNormalized: _searchByNameOnly
+                            ? string.Empty
+                            : BuildSearchCorpus(name, rec, miracleLists?.GetValueOrDefault(name)),
                         IsSelected: vm.IsSelected,
                         IsSelectable: vm.IsSelectable,
                         EnforceAvailability: _allowGuildSelection && _enforceAvailabilityForSelection));
@@ -942,6 +983,7 @@ public sealed class GuildsVm : INotifyPropertyChanged
                 }
 
                 _searchIndex = prepared.SearchIndex;
+                ScheduleRefilter(debounce: false);
             }).ConfigureAwait(false);
 
             if (preloadDetails.Count > 0)
@@ -950,14 +992,18 @@ public sealed class GuildsVm : INotifyPropertyChanged
             if (!IsLatestLoad())
                 return;
 
-            ScheduleRefilter(debounce: false);
             await RunOnMainThreadAsync(() =>
             {
                 if (!IsLatestLoad())
                     return;
 
-                RecomputeDraftAlignmentOptionsOnly();
-                _notifyWizardGatingChanged();
+                LabyrintheSession.Shared.Publish(_accountVersion, () =>
+                {
+                    RecomputeSlotRules();
+                    _draft.SetAvailableAlignmentsFromRules(_getNonGuildRules());
+                    RaiseSelectedGuildsChanged();
+                    _notifyWizardGatingChanged();
+                });
             }).ConfigureAwait(false);
 
             loadTimer.Stop();
@@ -982,13 +1028,20 @@ public sealed class GuildsVm : INotifyPropertyChanged
                 "GUILD_SEARCH",
                 $"GuildSearch load failed elapsedMs={loadTimer.ElapsedMilliseconds}.",
                 ex);
-            await RunOnMainThreadAsync(() => SearchStatus = "Guild load failed. Retry by reopening this screen.").ConfigureAwait(false);
+            await RunOnMainThreadAsync(() =>
+            {
+                if (IsLatestLoad())
+                    SearchStatus = "Guild load failed. Retry by reopening this screen.";
+            }).ConfigureAwait(false);
             throw;
         }
         finally
         {
-            if (loadVersion == Volatile.Read(ref _loadVersion))
-                await RunOnMainThreadAsync(() => IsLoading = false).ConfigureAwait(false);
+            await RunOnMainThreadAsync(() =>
+            {
+                if (IsLatestLoad())
+                    IsLoading = false;
+            }).ConfigureAwait(false);
         }
     }
 
@@ -1826,15 +1879,18 @@ public sealed class GuildsVm : INotifyPropertyChanged
     {
         _pendingTypeFilters.Clear();
         _pendingTypeFilters.UnionWith(_selectedTypeFilters);
+        RebuildFilterModalChips();
+        IsFilterModalOpen = true;
+    }
 
+    private void RebuildFilterModalChips()
+    {
         FilterModalChips.Clear();
         var types = TypeFilters
             .Where(t => !string.IsNullOrWhiteSpace(t) && !string.Equals(t, AllTypeFilterValue, StringComparison.OrdinalIgnoreCase))
             .Distinct(StringComparer.OrdinalIgnoreCase);
         foreach (var type in types)
             FilterModalChips.Add(new GuildTypeFilterChipVm(type, _pendingTypeFilters.Contains(type)));
-
-        IsFilterModalOpen = true;
     }
 
     private void TogglePendingTypeFilter(GuildTypeFilterChipVm? chip)
@@ -1935,15 +1991,6 @@ public sealed class GuildsVm : INotifyPropertyChanged
                 card.NotSelectableReason = "";
         }
 
-        RaiseSelectedGuildsChanged();
-        if (_hideUnavailableGuilds)
-            ScheduleRefilter(debounce: false);
-    }
-
-    private void RecomputeDraftAlignmentOptionsOnly()
-    {
-        RecomputeSlotRules();
-        _draft.SetAvailableAlignmentsFromRules(_getNonGuildRules());
         RaiseSelectedGuildsChanged();
         if (_hideUnavailableGuilds)
             ScheduleRefilter(debounce: false);

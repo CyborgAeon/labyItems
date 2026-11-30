@@ -37,7 +37,6 @@ public partial class MiracleGuildSearchPage : ContentPage
         GuildsHost.Content = new Guilds(_vm)
         {
             ShowBackButton = true,
-            UseTypePills = true,
             BackCommand = new Command(async () => await CompleteAndCloseAsync())
         };
 

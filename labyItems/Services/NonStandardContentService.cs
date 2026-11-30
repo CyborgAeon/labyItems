@@ -1,5 +1,6 @@
 using labyItems.Models.Documents;
 using labyItems.Models.NonStandard;
+using labyItems.Models.Profile;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Data.Sqlite;
@@ -208,6 +209,36 @@ public static class NonStandardContentService
             .ToList();
 
         return Task.FromResult<IReadOnlyList<NonStandardWalletEntry>>(ordered);
+    }
+
+    public static IReadOnlyList<ProfileLifeScale> GetLifeScales(NonStandardEntityType entityType, string name)
+    {
+        if (entityType is not (NonStandardEntityType.CharacterClass or NonStandardEntityType.CharacterRace))
+            return [];
+
+        using var accountRead = AccountDataAccess.Workspace?.BeginRead();
+        using var conn = new SqliteConnection($"Data Source={PointsAppAccess.RequireDatabase()};Pooling=False");
+        conn.Open();
+        EnsureTables(conn);
+
+        using var cmd = conn.CreateCommand();
+        var column = entityType == NonStandardEntityType.CharacterClass ? "\"class\"" : "race";
+        cmd.CommandText = $"SELECT race, \"class\", body, loc FROM lifescales WHERE lower({column}) = lower($name) ORDER BY race, \"class\", idx;";
+        cmd.Parameters.AddWithValue("$name", name);
+
+        var scales = new List<ProfileLifeScale>();
+        using var reader = cmd.ExecuteReader();
+        while (reader.Read())
+        {
+            var race = reader.GetString(0);
+            var className = reader.GetString(1);
+            var scale = scales.FirstOrDefault(s => s.Race == race && s.Class == className);
+            if (scale == null)
+                scales.Add(scale = new ProfileLifeScale(race, className, []));
+            scale.Points.Add(new LifeScalePoint(reader.GetInt32(2), reader.GetInt32(3)));
+        }
+
+        return scales;
     }
 
     public static Task<IReadOnlyList<NonStandardDocumentLink>> GetDocumentLinksAsync(
@@ -592,7 +623,10 @@ VALUES ($id, $entityType, $entityName, $displayName, $filePath, $fileKind, $cont
                     EntityType: entityType,
                     Name: trimmedName,
                     DataJson: dataJson,
-                    Subtitle: $"{FormatEntityLabel(entityType)} • Non-standard"));
+                    Subtitle: $"{FormatEntityLabel(entityType)} • Non-standard")
+                {
+                    UpdatedAtUtc = updatedAt
+                });
             }
         }
         catch

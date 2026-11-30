@@ -60,6 +60,7 @@ public sealed class WizardVm : INotifyPropertyChanged
     public ObservableCollection<int?> ArmourLayers { get; } = new() { 0 };
 
     private int _currentStep = -1;
+    private int _stepVersion;
     public int CurrentStep
     {
         get => _currentStep;
@@ -67,6 +68,7 @@ public sealed class WizardVm : INotifyPropertyChanged
         {
             if (_currentStep == value) return;
             _currentStep = value;
+            _stepVersion++;
             UpdateStepView();
             Raise(nameof(CurrentStep));
             Raise(nameof(CanGoBack));
@@ -266,13 +268,17 @@ public sealed class WizardVm : INotifyPropertyChanged
                 label: "Skills",
                 canEnter: () => WizardStepRules.CanEnterSpecialisation(Draft),
                 createView: () => new CharacterSpecialisation(CharacterBuilderVm),
-                onEnterAsync: async () => await CharacterBuilderVm.SpecialisationVm.ReloadAsync(),
+                onEnterAsync: CharacterBuilderVm.SpecialisationVm.EnsureEditorAsync,
                 onExitAsync: async () => await CharacterBuilderVm.SpecialisationVm.ReleaseSearchCacheAsync()),
             new(
                 index: 2,
                 label: "Guilds",
                 canEnter: () => WizardStepRules.CanEnterGuilds(Draft, CharacterBuilderVm.SpecialisationVm),
-                createView: () => new GuildPickerSearchView(GuildsVm),
+                createView: () => new Guilds(GuildsVm)
+                {
+                    ShowSelectedChips = false,
+                    ShowBenefitChoices = true
+                },
                 onEnterAsync: async () => await GuildsVm.ReloadAsync(),
                 onExitAsync: async () => await GuildsVm.ReleaseScreenCacheAsync()),
             new(
@@ -1074,7 +1080,7 @@ public sealed class WizardVm : INotifyPropertyChanged
             // Set loading before constructing the next step. Otherwise the view binds
             // the previous sections for a frame, then clears them and flashes a loader.
             CurrentStep = _flow.CurrentStep;
-            _ = RunPostTransitionSyncAsync(deferredEnter, CurrentStep == StepSteps.Count - 1);
+            _ = RunPostTransitionSyncAsync(deferredEnter, _stepVersion, CurrentStep == StepSteps.Count - 1);
             return;
         }
 
@@ -1094,7 +1100,7 @@ public sealed class WizardVm : INotifyPropertyChanged
         }
     }
 
-    private async Task RunPostTransitionSyncAsync(Func<Task>? deferredEnter, bool enteringReview)
+    private async Task RunPostTransitionSyncAsync(Func<Task>? deferredEnter, int stepVersion, bool enteringReview)
     {
         try
         {
@@ -1102,9 +1108,11 @@ public sealed class WizardVm : INotifyPropertyChanged
             if (!enteringReview)
             {
                 await Task.Delay(220);
+                if (stepVersion != _stepVersion)
+                    return;
                 await SyncDraftStateAsync(buildReview: false);
             }
-            if (deferredEnter != null)
+            if (deferredEnter != null && stepVersion == _stepVersion)
                 await deferredEnter();
         }
         catch (Exception ex)

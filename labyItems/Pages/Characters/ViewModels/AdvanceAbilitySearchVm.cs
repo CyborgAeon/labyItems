@@ -6,6 +6,8 @@ using System.Windows.Input;
 using labyItems.Helpers;
 using labyItems.Models.Characters;
 using labyItems.Models.Abilities;
+using labyItems.Models.Enums;
+using labyItems.Models.Search;
 using labyItems.Services;
 using Microsoft.Maui.ApplicationModel;
 using Microsoft.Maui.Graphics;
@@ -55,7 +57,9 @@ public sealed class AdvanceAbilitySearchVm : INotifyPropertyChanged, IDisposable
     private readonly HashSet<string> _selectedAbilityKeys = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _focusedAbilityKeys = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _activeSourceBookFilters = new(StringComparer.OrdinalIgnoreCase);
-    private readonly HashSet<int> _activeTableFilters = new();
+    private SearchRange? _activeTableRange;
+    private SearchRange? _activeCostRange;
+    private static readonly int TableLimit = Enum.GetValues<AbilityTables>().Max(value => (int)value);
     private IReadOnlyList<CachedAbilityEntry> _abilityEntries = Array.Empty<CachedAbilityEntry>();
     private IReadOnlyDictionary<string, EvolutionService.AbilityResult> _abilityLookupByKey
         = new Dictionary<string, EvolutionService.AbilityResult>(StringComparer.OrdinalIgnoreCase);
@@ -74,13 +78,13 @@ public sealed class AdvanceAbilitySearchVm : INotifyPropertyChanged, IDisposable
 
     public ObservableCollection<AdvanceAbilitySearchItemVm> FilteredAbilities { get; } = new();
     public ObservableCollection<AdvanceAbilitySearchFilterOptionVm<string>> SourceBookFilters { get; } = new();
-    public ObservableCollection<AdvanceAbilitySearchFilterOptionVm<int>> TableFilters { get; } = new();
+    public SearchRangeFilterVm? PendingTableRange { get; private set; }
+    public SearchRangeFilterVm? PendingCostRange { get; private set; }
 
     public ICommand OpenFiltersCommand { get; }
     public ICommand CancelFiltersCommand { get; }
     public ICommand ApplyFiltersCommand { get; }
     public ICommand ToggleSourceBookFilterCommand { get; }
-    public ICommand ToggleTableFilterCommand { get; }
     public ICommand ToggleSelectAbilityCommand { get; }
     public ICommand ToggleSelectedOnlyCommand { get; }
 
@@ -102,7 +106,6 @@ public sealed class AdvanceAbilitySearchVm : INotifyPropertyChanged, IDisposable
         CancelFiltersCommand = new Command(CancelFilters);
         ApplyFiltersCommand = new Command(ApplyFilters);
         ToggleSourceBookFilterCommand = new Command<AdvanceAbilitySearchFilterOptionVm<string>>(ToggleSourceBookFilter);
-        ToggleTableFilterCommand = new Command<AdvanceAbilitySearchFilterOptionVm<int>>(ToggleTableFilter);
         ToggleSelectAbilityCommand = new Command<AdvanceAbilitySearchItemVm>(ToggleSelectAbility);
         ToggleSelectedOnlyCommand = new Command(ToggleSelectedOnly);
     }
@@ -325,8 +328,14 @@ public sealed class AdvanceAbilitySearchVm : INotifyPropertyChanged, IDisposable
         foreach (var filter in SourceBookFilters)
             filter.IsSelected = _activeSourceBookFilters.Contains(filter.Value);
 
-        foreach (var filter in TableFilters)
-            filter.IsSelected = _activeTableFilters.Contains(filter.Value);
+        PendingTableRange = new SearchRangeFilterVm("Tables", TableLimit,
+            _activeTableRange ?? new SearchRange(0, TableLimit));
+        Raise(nameof(PendingTableRange));
+
+        var costLimit = _abilityEntries.Select(entry => entry.Ability.Cost).DefaultIfEmpty().Max();
+        PendingCostRange = costLimit > 0 ? new SearchRangeFilterVm("Points cost", costLimit,
+            _activeCostRange ?? new SearchRange(0, costLimit)) : null;
+        Raise(nameof(PendingCostRange));
 
         IsFilterModalOpen = true;
     }
@@ -342,23 +351,17 @@ public sealed class AdvanceAbilitySearchVm : INotifyPropertyChanged, IDisposable
         foreach (var filter in SourceBookFilters.Where(filter => filter.IsSelected))
             _activeSourceBookFilters.Add(filter.Value);
 
-        _activeTableFilters.Clear();
-        foreach (var filter in TableFilters.Where(filter => filter.IsSelected))
-            _activeTableFilters.Add(filter.Value);
+        if (PendingTableRange is { } range)
+            _activeTableRange = new SearchRange(range.Minimum, range.Maximum);
+        if (PendingCostRange is { } cost)
+            _activeCostRange = cost.Minimum == 0 && cost.Maximum == cost.Limit
+                ? null : new SearchRange(cost.Minimum, cost.Maximum);
 
         IsFilterModalOpen = false;
         ScheduleRefilter(debounce: false);
     }
 
     private static void ToggleSourceBookFilter(AdvanceAbilitySearchFilterOptionVm<string>? filter)
-    {
-        if (filter == null)
-            return;
-
-        filter.IsSelected = !filter.IsSelected;
-    }
-
-    private static void ToggleTableFilter(AdvanceAbilitySearchFilterOptionVm<int>? filter)
     {
         if (filter == null)
             return;
@@ -394,9 +397,6 @@ public sealed class AdvanceAbilitySearchVm : INotifyPropertyChanged, IDisposable
         foreach (var sourceBook in _cachedSourceBooks ?? Array.Empty<string>())
             SourceBookFilters.Add(new AdvanceAbilitySearchFilterOptionVm<string>(sourceBook, sourceBook));
 
-        TableFilters.Clear();
-        for (var table = 0; table <= 12; table++)
-            TableFilters.Add(new AdvanceAbilitySearchFilterOptionVm<int>(table.ToString(), table));
     }
 
     private void ApplyCharacterDefaultFilters()
@@ -405,24 +405,22 @@ public sealed class AdvanceAbilitySearchVm : INotifyPropertyChanged, IDisposable
         foreach (var sourceBook in ResolveDefaultSourceBooks(_host.DefaultSourceBookFilters))
             _activeSourceBookFilters.Add(sourceBook);
 
-        _activeTableFilters.Clear();
-        var highestTableReached = Math.Max(1, CharacterProgressionTables.GetHighestTableReached(_draft.Points));
-        for (var table = 0; table <= highestTableReached; table++)
-            _activeTableFilters.Add(table);
+        var highestTableReached = Math.Clamp(CharacterProgressionTables.GetHighestTableReached(_draft.Points), 1, TableLimit);
+        _activeTableRange = new SearchRange(0, highestTableReached);
+        _activeCostRange = null;
 
         PendingAvailableOnly = _activeAvailableOnly;
 
         foreach (var filter in SourceBookFilters)
             filter.IsSelected = _activeSourceBookFilters.Contains(filter.Value);
 
-        foreach (var filter in TableFilters)
-            filter.IsSelected = _activeTableFilters.Contains(filter.Value);
     }
 
     private IReadOnlyList<AdvanceAbilitySearchItemVm> ComputeFilteredItems(
         string query,
         IReadOnlySet<string> sourceBooks,
-        IReadOnlySet<int> tables,
+        SearchRange? tables,
+        SearchRange? costs,
         bool availableOnly,
         bool selectedOnly,
         IReadOnlySet<string> focusedAbilityKeys,
@@ -464,8 +462,8 @@ public sealed class AdvanceAbilitySearchVm : INotifyPropertyChanged, IDisposable
             }
 
             if (!bypassCatalogFilters
-                && tables.Count > 0
-                && !tables.Contains(ability.Table))
+                && ((tables is { } tableRange && !tableRange.Contains(ability.Table))
+                    || (costs is { } costRange && !costRange.Contains(ability.Ability.Cost))))
             {
                 continue;
             }
@@ -552,7 +550,8 @@ public sealed class AdvanceAbilitySearchVm : INotifyPropertyChanged, IDisposable
 
         var query = SearchText.Trim();
         var sourceBooks = new HashSet<string>(_activeSourceBookFilters, StringComparer.OrdinalIgnoreCase);
-        var tables = new HashSet<int>(_activeTableFilters);
+        var tables = _activeTableRange;
+        var costs = _activeCostRange;
         var selectedAbilityKeys = new HashSet<string>(_selectedAbilityKeys, StringComparer.OrdinalIgnoreCase);
         var focusedAbilityKeys = new HashSet<string>(_focusedAbilityKeys, StringComparer.OrdinalIgnoreCase);
         var availableOnly = _activeAvailableOnly;
@@ -566,6 +565,7 @@ public sealed class AdvanceAbilitySearchVm : INotifyPropertyChanged, IDisposable
                     query,
                     sourceBooks,
                     tables,
+                    costs,
                     availableOnly,
                     selectedOnly,
                     focusedAbilityKeys,

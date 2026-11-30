@@ -720,6 +720,130 @@ ON CONFLICT(id) DO UPDATE SET
         cmd.ExecuteNonQuery();
     }
 
+    public static List<Dictionary<string, object?>> ExportCharacterRows()
+    {
+        var rows = ReadAllRows(CharactersTableName);
+        // Avatar references point at files on this device only.
+        foreach (var row in rows)
+            foreach (var key in row.Keys.Where(key => key.StartsWith("avatar_", StringComparison.OrdinalIgnoreCase)).ToList())
+                row.Remove(key);
+        return rows;
+    }
+
+    public static List<Dictionary<string, object?>> ExportItemRows() => ReadAllRows(ItemsTableName);
+
+    /// <summary>Adds missing characters and replaces those whose incoming copy is newer. Local avatars are kept.</summary>
+    public static (int Added, int Updated, int Skipped) ImportCharacterRows(IEnumerable<IReadOnlyDictionary<string, object?>> rows)
+        => MergeRows(CharactersTableName, rows, "updated_utc", "avatar_");
+
+    /// <summary>Adds items that are not already stored; existing items are left unchanged.</summary>
+    public static (int Added, int Updated, int Skipped) ImportItemRows(IEnumerable<IReadOnlyDictionary<string, object?>> rows)
+        => MergeRows(ItemsTableName, rows, null, null);
+
+    private static List<Dictionary<string, object?>> ReadAllRows(string table)
+    {
+        using var conn = OpenConnection();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = $"SELECT * FROM {table};";
+        using var reader = cmd.ExecuteReader();
+        var rows = new List<Dictionary<string, object?>>();
+        while (reader.Read())
+        {
+            var row = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
+            for (var i = 0; i < reader.FieldCount; i++)
+                row[reader.GetName(i)] = reader.IsDBNull(i) ? null : reader.GetValue(i);
+            rows.Add(row);
+        }
+        return rows;
+    }
+
+    private static (int Added, int Updated, int Skipped) MergeRows(
+        string table,
+        IEnumerable<IReadOnlyDictionary<string, object?>> rows,
+        string? timestampColumn,
+        string? protectedPrefix)
+    {
+        using var accountWrite = AccountDataAccess.BeginWrite();
+        using var conn = OpenConnection();
+        using var tx = conn.BeginTransaction();
+
+        var columns = new List<string>();
+        using (var info = conn.CreateCommand())
+        {
+            info.Transaction = tx;
+            info.CommandText = $"PRAGMA table_info({table});";
+            using var reader = info.ExecuteReader();
+            while (reader.Read())
+                columns.Add(reader.GetString(1));
+        }
+
+        var added = 0;
+        var updated = 0;
+        var skipped = 0;
+        foreach (var raw in rows)
+        {
+            var row = new Dictionary<string, object?>(raw, StringComparer.OrdinalIgnoreCase);
+            var id = (row.GetValueOrDefault("id")?.ToString() ?? string.Empty).Trim();
+            if (id.Length == 0)
+            {
+                skipped++;
+                continue;
+            }
+
+            object? existing;
+            using (var lookup = conn.CreateCommand())
+            {
+                lookup.Transaction = tx;
+                lookup.CommandText = timestampColumn == null
+                    ? $"SELECT 1 FROM {table} WHERE id = @id;"
+                    : $"SELECT \"{timestampColumn}\" FROM {table} WHERE id = @id;";
+                lookup.Parameters.AddWithValue("@id", id);
+                existing = lookup.ExecuteScalar();
+            }
+
+            var isInsert = existing == null;
+            if (!isInsert)
+            {
+                var isNewer = timestampColumn != null
+                    && ParseUtc(row.GetValueOrDefault(timestampColumn)?.ToString()) > ParseUtc(existing?.ToString());
+                if (!isNewer)
+                {
+                    skipped++;
+                    continue;
+                }
+            }
+
+            row["id"] = id;
+            var writable = columns
+                .Where(column => row.GetValueOrDefault(column) != null
+                    && (protectedPrefix == null || !column.StartsWith(protectedPrefix, StringComparison.OrdinalIgnoreCase)))
+                .ToList();
+            if (!isInsert && writable.Count <= 1)
+            {
+                skipped++;
+                continue;
+            }
+
+            using var write = conn.CreateCommand();
+            write.Transaction = tx;
+            write.CommandText = isInsert
+                ? $"INSERT INTO {table} ({string.Join(",", writable.Select(c => $"\"{c}\""))}) VALUES ({string.Join(",", writable.Select((_, i) => $"@p{i}"))});"
+                : $"UPDATE {table} SET {string.Join(",", writable.Where(c => !c.Equals("id", StringComparison.OrdinalIgnoreCase)).Select(c => $"\"{c}\" = @p{writable.IndexOf(c)}"))} WHERE id = @p{writable.FindIndex(c => c.Equals("id", StringComparison.OrdinalIgnoreCase))};";
+            for (var i = 0; i < writable.Count; i++)
+                write.Parameters.AddWithValue($"@p{i}", row[writable[i]]);
+            write.ExecuteNonQuery();
+            if (isInsert) added++; else updated++;
+        }
+
+        tx.Commit();
+        return (added, updated, skipped);
+    }
+
+    private static DateTimeOffset ParseUtc(string? value)
+        => DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var parsed)
+            ? parsed
+            : DateTimeOffset.MinValue;
+
     private static SqliteConnection OpenConnection()
     {
         var accountRead = AccountDataAccess.Workspace?.BeginRead();

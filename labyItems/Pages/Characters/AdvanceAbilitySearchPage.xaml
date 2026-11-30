@@ -247,25 +247,17 @@
                                 <Label Text="Table"
                                        FontAttributes="Bold"
                                        FontSize="13"/>
-                                <FlexLayout BindableLayout.ItemsSource="{Binding TableFilters}"
-                                            Wrap="Wrap"
-                                            Direction="Row"
-                                            AlignItems="Start"
-                                            JustifyContent="Start">
-                                    <BindableLayout.ItemTemplate>
-                                        <DataTemplate>
-                                            <Border Style="{StaticResource SelectableFilterPillBorderStyle}"
-                                                    Margin="0,0,8,8">
-                                                <Border.GestureRecognizers>
-                                                    <TapGestureRecognizer Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.ToggleTableFilterCommand}"
-                                                                          CommandParameter="{Binding .}"/>
-                                                </Border.GestureRecognizers>
-                                                <Label Text="{Binding Label}"
-                                                       Style="{StaticResource FilterPillLabelStyle}"/>
-                                            </Border>
-                                        </DataTemplate>
-                                    </BindableLayout.ItemTemplate>
-                                </FlexLayout>
+                                <controls:SearchRangeView BindingContext="{Binding PendingTableRange}" />
+                            </VerticalStackLayout>
+
+                            <VerticalStackLayout Spacing="6">
+                                <VerticalStackLayout.Triggers>
+                                    <DataTrigger TargetType="VerticalStackLayout" Binding="{Binding PendingCostRange}" Value="{x:Null}">
+                                        <Setter Property="IsVisible" Value="False" />
+                                    </DataTrigger>
+                                </VerticalStackLayout.Triggers>
+                                <Label Text="Points cost" FontAttributes="Bold" FontSize="13" />
+                                <controls:SearchRangeView BindingContext="{Binding PendingCostRange}" />
                             </VerticalStackLayout>
                         </VerticalStackLayout>
             </controls:SearchFilterModal.FilterContent>

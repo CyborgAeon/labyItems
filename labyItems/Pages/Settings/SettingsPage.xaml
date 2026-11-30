@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="labyItems.Pages.Settings.SettingsPage"
+    x:Name="RootPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:labyItems.Controls"
+    NavigationPage.HasNavigationBar="False"
+    Shell.NavBarIsVisible="False"
+    Title="Settings">
+    <Grid Padding="16"
+          RowDefinitions="Auto,*"
+          RowSpacing="8">
+        <Grid ColumnDefinitions="Auto,*"
+              ColumnSpacing="8">
+            <controls:BurgerMenuButton Command="{Binding Source={x:Reference ToolsetMenu}, Path=OpenMenuCommand}" />
+            <Label Grid.Column="1"
+                   Text="Settings"
+                   FontAttributes="Bold"
+                   FontSize="24"
+                   VerticalTextAlignment="Center" />
+        </Grid>
+
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Spacing="16">
+                <Border Style="{StaticResource SectionCardBorderStyle}">
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="Appearance"
+                               FontAttributes="Bold"
+                               FontSize="18" />
+                        <Grid ColumnDefinitions="*,Auto"
+                              ColumnSpacing="8">
+                            <Label Text="Dark theme"
+                                   VerticalTextAlignment="Center" />
+                            <Switch Grid.Column="1"
+                                    IsToggled="{Binding IsDarkTheme}"
+                                    SemanticProperties.Description="Dark theme" />
+                        </Grid>
+                    </VerticalStackLayout>
+                </Border>
+
+                <Border Style="{StaticResource SectionCardBorderStyle}">
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="Search filters"
+                               FontAttributes="Bold"
+                               FontSize="18" />
+                        <Label Text="Choose the filters each search starts with."
+                               Style="{StaticResource SectionHeaderLabelStyle}" />
+                        <VerticalStackLayout Spacing="8"
+                                             BindableLayout.ItemsSource="{Binding SearchScopes}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource SectionCardBorderStyle}"
+                                            BackgroundColor="{StaticResource SurfaceMutedBackgroundColor}">
+                                        <VerticalStackLayout Spacing="8">
+                                            <Grid ColumnDefinitions="*,Auto"
+                                                  ColumnSpacing="8"
+                                                  BackgroundColor="Transparent">
+                                                <Grid.GestureRecognizers>
+                                                    <TapGestureRecognizer Command="{Binding ToggleExpandedCommand}" />
+                                                </Grid.GestureRecognizers>
+                                                <Label Text="{Binding Title}"
+                                                       FontAttributes="Bold"
+                                                       VerticalTextAlignment="Center" />
+                                                <controls:ChevronIconView Grid.Column="1"
+                                                                          IsExpanded="{Binding IsExpanded}"
+                                                                          AnimateRotation="True"
+                                                                          IconSize="28"
+                                                                          GlyphSize="14"
+                                                                          GlyphColor="{StaticResource MutedTextColor}"
+                                                                          InputTransparent="True" />
+                                            </Grid>
+
+                                            <controls:AnimatedExpandView IsExpanded="{Binding IsExpanded}">
+                                                <VerticalStackLayout Spacing="12">
+                                                    <controls:SearchFilterSectionsView Sections="{Binding FilterSections}"
+                                                                                       ToggleChipCommand="{Binding ToggleChipCommand}" />
+
+                                                    <Button Text="Reset to default"
+                                                            HorizontalOptions="Start"
+                                                            Command="{Binding ResetCommand}" />
+                                                </VerticalStackLayout>
+                                            </controls:AnimatedExpandView>
+                                        </VerticalStackLayout>
+                                    </Border>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+                </Border>
+
+                <Border Style="{StaticResource SectionCardBorderStyle}">
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="Sync between devices"
+                               FontAttributes="Bold"
+                               FontSize="18" />
+                        <Label Text="Export your characters, items and points apps to a file, then import it on another device signed in to the same account. Importing adds and updates data; it never deletes."
+                               Style="{StaticResource SectionHeaderLabelStyle}" />
+                        <Label Text="Sign in with a member account to export or import data."
+                               Opacity="0.7"
+                               IsVisible="{Binding CanTransfer, Converter={StaticResource InverseBoolConverter}}" />
+                        <Grid ColumnDefinitions="*,*"
+                              ColumnSpacing="8"
+                              IsVisible="{Binding CanTransfer}">
+                            <Button Text="Export profile"
+                                    Clicked="OnExportClicked" />
+                            <Button Grid.Column="1"
+                                    Text="Import data"
+                                    Clicked="OnImportClicked" />
+                        </Grid>
+                    </VerticalStackLayout>
+                </Border>
+
+                <Border Style="{StaticResource SectionCardBorderStyle}">
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="Accounts on this device"
+                               FontAttributes="Bold"
+                               FontSize="18" />
+                        <Label Text="Deleting an account removes its saved login and all data stored for it on this device."
+                               Style="{StaticResource SectionHeaderLabelStyle}" />
+                        <Label Text="No accounts are stored on this device."
+                               Opacity="0.7"
+                               IsVisible="{Binding HasNoAccounts}" />
+                        <VerticalStackLayout Spacing="4"
+                                             BindableLayout.ItemsSource="{Binding Accounts}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate>
+                                    <controls:ListItemRowView PrimaryText="{Binding PrimaryText}"
+                                                              PrimaryTextMaxLines="2"
+                                                              SecondaryText="{Binding SecondaryText}"
+                                                              ShowSecondaryText="{Binding IsCurrent}"
+                                                              ShowDelete="True"
+                                                              ActionCommandParameter="{Binding .}"
+                                                              DeleteCommand="{Binding Source={x:Reference RootPage}, Path=DeleteAccountCommand}"
+                                                              BorderColor="{StaticResource SurfaceBorderColor}"
+                                                              BorderThickness="1" />
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+                </Border>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <controls:ToolsetNavigationMenu x:Name="ToolsetMenu"
+                                        Grid.RowSpan="2"
+                                        SelectedRoute="{x:Static controls:ToolsetRouteKeys.Settings}" />
+    </Grid>
+</ContentPage>

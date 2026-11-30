@@ -21,8 +21,7 @@ public sealed class GuildSearchPage : ContentPage
 
         var guilds = new Guilds(vm)
         {
-            ShowBackButton = false,
-            UseTypePills = true
+            ShowBackButton = false
         };
 
         var menu = new ToolsetNavigationMenu

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView x:Class="labyItems.Controls.SearchFilterSectionsView"
+             x:Name="Root"
+             xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:labyItems.Controls"
+             xmlns:search="clr-namespace:labyItems.Models.Search">
+    <VerticalStackLayout Spacing="12"
+                         BindableLayout.ItemsSource="{Binding Sections, Source={x:Reference Root}}">
+        <BindableLayout.ItemTemplate>
+            <DataTemplate x:DataType="search:GlobalSearchFilterSectionVm">
+                <VerticalStackLayout Spacing="6">
+                    <Grid ColumnDefinitions="*,Auto" MinimumHeightRequest="44" BackgroundColor="Transparent">
+                        <Grid.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding ToggleExpandedCommand}" />
+                        </Grid.GestureRecognizers>
+                        <Label Text="{Binding Title}" FontSize="13" FontAttributes="Bold" VerticalTextAlignment="Center" />
+                        <controls:ChevronIconView Grid.Column="1"
+                                                  IsExpanded="{Binding IsExpanded}"
+                                                  AnimateRotation="True"
+                                                  GlyphSize="14"
+                                                  GlyphColor="{StaticResource MutedTextColor}"
+                                                  InputTransparent="True"
+                                                  VerticalOptions="Center" />
+                    </Grid>
+                    <VerticalStackLayout IsVisible="{Binding IsExpanded}">
+                        <ContentView IsVisible="{Binding HasRange}">
+                            <controls:SearchRangeView BindingContext="{Binding Range}" />
+                        </ContentView>
+                        <FlexLayout BindableLayout.ItemsSource="{Binding Chips}"
+                                    Wrap="Wrap"
+                                    Direction="Row"
+                                    AlignItems="Start"
+                                    JustifyContent="Start">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="search:GlobalSearchFilterChipVm">
+                                    <Border Style="{StaticResource SelectableFilterPillBorderStyle}"
+                                            Opacity="{Binding ChipOpacity}"
+                                            Margin="0,0,8,8">
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Command="{Binding ToggleChipCommand, Source={x:Reference Root}}"
+                                                                  CommandParameter="{Binding .}" />
+                                        </Border.GestureRecognizers>
+                                        <Label Text="{Binding Label}" Style="{StaticResource FilterPillLabelStyle}" />
+                                    </Border>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </FlexLayout>
+                        <controls:SearchFilterSectionsView Sections="{Binding Subsections}"
+                                                           ToggleChipCommand="{Binding ToggleChipCommand, Source={x:Reference Root}}"
+                                                           Margin="8,0,0,0" />
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </DataTemplate>
+        </BindableLayout.ItemTemplate>
+    </VerticalStackLayout>
+</ContentView>

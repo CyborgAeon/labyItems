@@ -9,7 +9,7 @@
     xmlns:local="clr-namespace:labyItems.Pages.Characters">
 
     <Grid>
-    <Grid RowDefinitions="Auto,Auto,Auto,*"
+    <Grid RowDefinitions="Auto,Auto,*"
           Padding="16"
           RowSpacing="10">
 
@@ -41,62 +41,28 @@
         </FlexLayout>
 
         <Grid Grid.Row="1"
-              ColumnDefinitions="Auto,*,Auto"
+              ColumnDefinitions="Auto,*"
               ColumnSpacing="8">
-                <ContentView x:Name="HeaderLeadingHost"
-                             Grid.Column="0" />
-                <Border Grid.Column="1"
-                        Stroke="{StaticResource SurfaceBorderColor}"
-                        StrokeThickness="1"
-                        StrokeShape="RoundRectangle 10"
-                        BackgroundColor="#F9FAFB"
-                        Padding="8,4"
-                        VerticalOptions="Center">
-                    <Grid ColumnDefinitions="*,Auto"
-                          ColumnSpacing="6">
-                        <Entry Placeholder="Search guilds..."
-                               ClearButtonVisibility="WhileEditing"
-                               Text="{Binding SearchText}"/>
-                        <Button Grid.Column="1"
-                                Text="{x:Static helpers:FontAwesomeGlyphs.Filter}"
-                                FontFamily="FASolid"
-                                FontSize="13"
-                                Padding="0"
-                                BackgroundColor="Transparent"
-                                TextColor="{StaticResource SubtleTextColor}"
-                                HeightRequest="24"
-                                WidthRequest="24"
-                                MinimumHeightRequest="0"
-                                MinimumWidthRequest="0"
-                                VerticalOptions="Center"
-                                IsVisible="{Binding Source={x:Reference Root}, Path=UseTypePills}"
-                                Command="{Binding OpenFiltersCommand}"/>
-                        <ActivityIndicator IsRunning="{Binding IsSearchInProgress}"
-                                           IsVisible="{Binding IsSearchInProgress}"
-                                           WidthRequest="18"
-                                           HeightRequest="18"
-                                           HorizontalOptions="End"
-                                           VerticalOptions="Center"
-                                           Margin="0,0,36,0"
-                                           InputTransparent="True"/>
-                    </Grid>
-                </Border>
+            <ContentView x:Name="HeaderLeadingHost" />
+            <controls:SearchFilterBar Grid.Column="1"
+                                      Placeholder="Search guilds..."
+                                      SearchText="{Binding SearchText, Mode=TwoWay}"
+                                      OpenFiltersCommand="{Binding OpenFiltersCommand}" />
         </Grid>
 
-        <Grid Grid.Row="2"
-              IsVisible="{Binding Source={x:Reference Root}, Path=UseTypePills, Converter={StaticResource InverseBoolConverter}}">
-            <Picker Title="Type"
-                    ItemsSource="{Binding TypeFilters}"
-                    SelectedItem="{Binding SelectedTypeFilter}"/>
-        </Grid>
-
-        <Grid Grid.Row="3">
+        <Grid Grid.Row="2">
             <CollectionView x:Name="GuildList"
                             ItemsSource="{Binding FilteredGuilds}"
                             SelectionMode="None"
                             ItemSizingStrategy="MeasureAllItems"
                             ItemsUpdatingScrollMode="KeepScrollOffset">
-
+                <CollectionView.EmptyView>
+                    <Label Text="{Binding SearchStatus}"
+                           IsVisible="{Binding IsBusy, Converter={StaticResource InverseBoolConverter}}"
+                           TextColor="{StaticResource MutedTextColor}"
+                           HorizontalOptions="Center"
+                           VerticalOptions="Center" />
+                </CollectionView.EmptyView>
                 <CollectionView.ItemTemplate>
                     <DataTemplate>
                         <Border Padding="12"
@@ -135,6 +101,20 @@
                                     <Label Text="{Binding NotSelectableReason}" FontSize="12" Opacity="0.8"
                                            MaxLines="2" LineBreakMode="WordWrap"
                                            IsVisible="{Binding HasNotSelectableReason}" />
+                                    <Button Text="Benefit choices"
+                                            Style="{StaticResource ExpandedActionButtonStyle}"
+                                            CommandParameter="{Binding .}"
+                                            Clicked="OnBenefitChoicesClicked"
+                                            IsVisible="{Binding IsSelected}"
+                                            HorizontalOptions="Start">
+                                        <Button.Triggers>
+                                            <DataTrigger TargetType="Button"
+                                                         Binding="{Binding Source={x:Reference Root}, Path=ShowBenefitChoices}"
+                                                         Value="False">
+                                                <Setter Property="IsVisible" Value="False" />
+                                            </DataTrigger>
+                                        </Button.Triggers>
+                                    </Button>
                                 </VerticalStackLayout>
                                 <Border Grid.Column="2" StrokeThickness="0"
                                         BackgroundColor="Transparent" StrokeShape="RoundRectangle 999"
@@ -161,6 +141,11 @@
                 <controls:LoadingIndicator IsRunning="{Binding IsLoading}"
                                            Message="Loading guilds..."/>
             </Border>
+            <ActivityIndicator IsRunning="{Binding IsSearchInProgress}"
+                               IsVisible="{Binding IsSearchInProgress}"
+                               HorizontalOptions="End"
+                               VerticalOptions="End"
+                               InputTransparent="True" />
         </Grid>
 
     </Grid>

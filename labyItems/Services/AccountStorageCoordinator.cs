@@ -110,18 +110,35 @@ public static class AccountStorageCoordinator
 
     private static async Task<byte[]> ReadKeyAsync(string account)
     {
+        var name = KeyName(account);
+        var saved = await SecureStorage.Default.GetAsync(name);
+        if (saved != null) return Convert.FromBase64String(saved);
+        var key = RandomNumberGenerator.GetBytes(32);
+        await SecureStorage.Default.SetAsync(name, Convert.ToBase64String(key));
+        return key;
+    }
+
+    private static string KeyName(string account)
+    {
         var installation = Preferences.Default.Get("labyrinthe.vault-installation", "");
         if (installation.Length == 0)
         {
             installation = Guid.NewGuid().ToString("N");
             Preferences.Default.Set("labyrinthe.vault-installation", installation);
         }
-        var name = "labyrinthe.vault-key." + installation + "." + account;
-        var saved = await SecureStorage.Default.GetAsync(name);
-        if (saved != null) return Convert.FromBase64String(saved);
-        var key = RandomNumberGenerator.GetBytes(32);
-        await SecureStorage.Default.SetAsync(name, Convert.ToBase64String(key));
-        return key;
+        return "labyrinthe.vault-key." + installation + "." + account;
+    }
+
+    /// <summary>Removes the encrypted vault, its key and any leftover working files. The account must not be open.</summary>
+    public static void DeleteAccountData(string email)
+    {
+        var account = AccountWorkspace.AccountKey(email);
+        var root = Path.Combine(FileSystem.AppDataDirectory, "account-vaults");
+        foreach (var path in new[] { Path.Combine(root, account + ".vault"), Path.Combine(root, account + ".vault.tmp") })
+            if (File.Exists(path)) File.Delete(path);
+        var working = Path.Combine(FileSystem.CacheDirectory, "account-workspaces", account);
+        if (Directory.Exists(working)) Directory.Delete(working, true);
+        SecureStorage.Default.Remove(KeyName(account));
     }
 
     public static void ResetCaches()

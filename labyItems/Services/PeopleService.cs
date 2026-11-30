@@ -85,7 +85,7 @@ public static class PeopleService
         var dict = new Dictionary<string, PeopleRecord>(StringComparer.OrdinalIgnoreCase);
         foreach (var row in rows)
         {
-            if (string.IsNullOrWhiteSpace(row.name))
+            if (string.IsNullOrWhiteSpace(row.name) || !PointsAppAccess.CanSeeDefinition(row.data_json))
                 continue;
 
             var record = string.IsNullOrWhiteSpace(row.data_json)
@@ -108,6 +108,7 @@ public static class PeopleService
             foreach (var property in document.RootElement.EnumerateObject())
             {
                 if (property.Value.ValueKind == JsonValueKind.Object
+                    && PointsAppAccess.CanSeeDefinition(property.Value)
                     && property.Value.Deserialize<PeopleRecord>(_jsonOptions) is { } race)
                 {
                     dict[property.Name] = race;

@@ -30,24 +30,29 @@ public static class PointsAppAccess
         try
         {
             using var document = JsonDocument.Parse(dataJson);
-            if (document.RootElement.ValueKind != JsonValueKind.Object) return true;
-            string? owner = null;
-            var nonStandard = false;
-            foreach (var property in document.RootElement.EnumerateObject())
-            {
-                if (property.Name.Equals("ownerAccountKey", StringComparison.OrdinalIgnoreCase))
-                    owner = property.Value.ValueKind == JsonValueKind.String ? property.Value.GetString() : "";
-                if (property.Name.Equals("nonStandard", StringComparison.OrdinalIgnoreCase)
-                    || property.Name.Equals("isNonStandard", StringComparison.OrdinalIgnoreCase))
-                    nonStandard |= property.Value.ValueKind == JsonValueKind.True
-                        || property.Value.ToString().Equals("true", StringComparison.OrdinalIgnoreCase)
-                        || property.Value.ToString() == "1";
-            }
-            if (!nonStandard && owner == null) return true;
-            var current = CurrentOwnerKey;
-            // Pre-existing rows without a stamp belong to their already-isolated member database.
-            return current != null && (owner == null || string.Equals(owner, current, StringComparison.Ordinal));
+            return CanSeeDefinition(document.RootElement);
         }
         catch (JsonException) { return false; }
+    }
+
+    internal static bool CanSeeDefinition(JsonElement definition)
+    {
+        if (definition.ValueKind != JsonValueKind.Object) return true;
+        string? owner = null;
+        var nonStandard = false;
+        foreach (var property in definition.EnumerateObject())
+        {
+            if (property.Name.Equals("ownerAccountKey", StringComparison.OrdinalIgnoreCase))
+                owner = property.Value.ValueKind == JsonValueKind.String ? property.Value.GetString() : "";
+            if (property.Name.Equals("nonStandard", StringComparison.OrdinalIgnoreCase)
+                || property.Name.Equals("isNonStandard", StringComparison.OrdinalIgnoreCase))
+                nonStandard |= property.Value.ValueKind == JsonValueKind.True
+                    || property.Value.ToString().Equals("true", StringComparison.OrdinalIgnoreCase)
+                    || property.Value.ToString() == "1";
+        }
+        if (!nonStandard && owner == null) return true;
+        var current = CurrentOwnerKey;
+        // Pre-existing rows without a stamp belong to their already-isolated member database.
+        return current != null && (owner == null || string.Equals(owner, current, StringComparison.Ordinal));
     }
 }

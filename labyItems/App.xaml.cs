@@ -32,6 +32,7 @@ public partial class App : Application
         Resources.MergedDictionaries.Add(new labyItems.Resources.Styles.MacCatalystStyles());
     #endif
         UserAppTheme = AppTheme.Light;
+        ThemeService.Apply(this);
 
         _startupPage = new Pages.StartupDataRefreshPage();
         _startupPage.RetryRequested += OnRetryRequested;

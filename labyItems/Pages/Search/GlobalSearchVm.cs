@@ -1,9 +1,8 @@
+using System.Text.Json;
 using labyItems.Helpers;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
-using System.Globalization;
 using System.Runtime.CompilerServices;
-using System.Text.Json;
 using System.Windows.Input;
 using labyItems.Controls;
 using labyItems.Infrastructure;
@@ -21,6 +20,9 @@ public sealed class GlobalSearchVm : INotifyPropertyChanged
 {
     private readonly long _accountVersion = LabyrintheSession.Shared.Version;
     public event PropertyChangedEventHandler? PropertyChanged;
+
+    private static readonly GlobalSearchKind[] QueryKinds =
+        [GlobalSearchKind.Ability, GlobalSearchKind.Spell, GlobalSearchKind.Miracle, GlobalSearchKind.Evocation, GlobalSearchKind.Neuronic];
 
     private const int MaxVisibleResults = 300;
     private const string TierHandbook = "Handbook";
@@ -42,7 +44,6 @@ public sealed class GlobalSearchVm : INotifyPropertyChanged
     ];
 
     private static readonly IReadOnlyList<FilterOption> SpellColourOptions = BuildSpellColourOptions();
-    private static readonly IReadOnlyList<FilterOption> AbilityTableOptions = BuildAbilityTableOptions();
     private static readonly IReadOnlyList<FilterOption> MiracleSphereOptions = BuildMiracleSphereOptions();
     private static readonly IReadOnlyList<FilterOption> EvocationFieldOptions = BuildEvocationFieldOptions();
     private static readonly IReadOnlyList<FilterOption> NeuroTypeOptions = BuildNeuroTypeOptions();
@@ -67,8 +68,8 @@ public sealed class GlobalSearchVm : INotifyPropertyChanged
     private FilterSnapshot _pending = FilterSnapshot.Empty();
 
     private bool _isLoaded;
+    private int _searchVersion;
 
-    public ObservableCollection<GlobalSearchFilterChipVm> KindChips { get; } = new();
     public ObservableCollection<GlobalSearchFilterSectionVm> FilterSections { get; } = new();
 
     public ICommand OpenFiltersCommand { get; }
@@ -144,19 +145,7 @@ public sealed class GlobalSearchVm : INotifyPropertyChanged
     public GlobalSearchVm(GlobalSearchPickerOptions picker)
     {
         _picker = picker;
-        if (!picker.AllowAllKinds)
-        {
-            _applied.Kinds.Add(picker.Kind);
-            _pending.Kinds.Add(picker.Kind);
-        }
-        else
-        {
-            foreach (var (kind, _) in KindOrder)
-            {
-                _applied.Kinds.Add(kind);
-                _pending.Kinds.Add(kind);
-            }
-        }
+        InitializeFilters(useSavedDefaults: true);
 
         _searchDebounce = new DebouncedAsyncAction(300, ApplyFiltersAsync);
         OpenFiltersCommand = new Command(OpenFilters);
@@ -166,8 +155,67 @@ public sealed class GlobalSearchVm : INotifyPropertyChanged
         ToggleResultSelectionCommand = new Command<GlobalSearchResultVm>(ToggleResultSelection);
     }
 
+    private static readonly FilterOption[] GuildTypeOptions =
+        [new("church", "Church"), new("city", "City"), new("professional", "Professional"),
+         new("political", "Political"), new("social", "Social")];
+    private readonly Dictionary<string, string[]> _facetOptions = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<GlobalSearchKind, int> _powerLimits = new();
+    private Task? _facetLoad;
+    private bool _editingDefaults;
     private readonly GlobalSearchPickerOptions? _picker;
     private readonly Dictionary<string, GlobalSearchResultVm> _selectedResults = new(StringComparer.OrdinalIgnoreCase);
+
+    private void InitializeFilters(bool useSavedDefaults)
+    {
+        _applied = FilterSnapshot.Empty();
+        if (_picker is { AllowAllKinds: false })
+            _applied.Kinds.Add(_picker.Kind);
+        else
+            _applied.Kinds.UnionWith(KindOrder.Select(k => k.Kind));
+
+        // Pickers are scoped by their caller; only the menu searches use the saved defaults.
+        if (useSavedDefaults && _picker != null && !IsPickerMode && GlobalSearchFilterDefaults.Load(_picker.Kind) is { } keys)
+        {
+            var saved = FilterSnapshot.FromKeys(keys);
+            if (!_picker.AllowAllKinds || saved.Kinds.Count == 0)
+            {
+                saved.Kinds.Clear();
+                saved.Kinds.UnionWith(_applied.Kinds);
+            }
+
+            _applied = saved;
+        }
+
+        _pending = _applied.Clone();
+    }
+
+    public void BeginDefaultsEdit()
+    {
+        _editingDefaults = true;
+        _pending = _applied.Clone();
+        RebuildModal(resetRanges: true);
+    }
+
+    public void ToggleDefaultFilter(GlobalSearchFilterChipVm? chip)
+    {
+        ToggleFilterChip(chip);
+        SaveDefaultFilters();
+    }
+
+    private void SaveDefaultFilters()
+    {
+        _applied = _pending.Clone();
+        if (_picker != null)
+            GlobalSearchFilterDefaults.Save(_picker.Kind, _applied.ToKeys());
+    }
+
+    public void ResetDefaultFilters()
+    {
+        if (_picker != null)
+            GlobalSearchFilterDefaults.Clear(_picker.Kind);
+        InitializeFilters(useSavedDefaults: false);
+        RebuildModal(resetRanges: true);
+    }
 
     public ICommand ToggleResultSelectionCommand { get; }
     public bool IsPickerMode => _picker?.SelectionOptions.SelectionType is SelectionType.Single or SelectionType.Multiple;
@@ -212,9 +260,126 @@ public sealed class GlobalSearchVm : INotifyPropertyChanged
     private void OpenFilters()
     {
         _pending = _applied.Clone();
-        RebuildModal();
+        RebuildModal(resetRanges: true);
         IsFilterModalOpen = true;
+        _ = EnsureFacetOptionsAsync();
     }
+
+    internal Task EnsureFacetOptionsAsync() => _facetLoad ??= LoadFacetOptionsAsync();
+
+    private async Task LoadFacetOptionsAsync()
+    {
+        try
+        {
+            var session = LabyrintheSession.Shared;
+            session.RequireVersion(_accountVersion);
+            bool Show(GlobalSearchKind kind) => ShowKindChips || _picker?.Kind == kind;
+            var options = new Dictionary<string, string[]>();
+            var limits = new Dictionary<GlobalSearchKind, int>();
+            var races = Show(GlobalSearchKind.Ability) || Show(GlobalSearchKind.Race) || Show(GlobalSearchKind.MultiRace)
+                ? await PeopleService.GetAllAsync()
+                : new Dictionary<string, PeopleRecord>();
+            var classes = Show(GlobalSearchKind.Ability) || Show(GlobalSearchKind.Race) || Show(GlobalSearchKind.MultiClass)
+                ? await ClassService.GetAllAsync()
+                : new Dictionary<string, CharacterClassRecord>();
+
+            if (Show(GlobalSearchKind.Race))
+            {
+                var lifeClasses = await LifeScalesService.GetClassNamesAsync();
+                options["race-class"] = Sorted(lifeClasses.Where(name =>
+                    classes.Any(pair => !pair.Value.NonStandard && SearchFacets.Normalize(pair.Key) == SearchFacets.Normalize(name))));
+                options["race-people"] = Sorted(races.Values.Where(race => !race.NonStandard).SelectMany(race => race.PeopleType ?? []));
+            }
+
+            if (Show(GlobalSearchKind.Ability))
+            {
+                using var document = JsonDocument.Parse(await ServiceHelper.ReadPackageTextAsync("evolution_classes/merged.json"));
+                var rules = document.RootElement.EnumerateArray()
+                    .SelectMany(item => SearchFacets.ReadRules(SearchFacets.Property(item, "available"))).ToList();
+                limits[GlobalSearchKind.Ability] = ReadPowerLimit(document, "cost");
+                foreach (var group in SearchFacets.AvailabilityTitles.Keys)
+                    options[$"ability-{group}"] = RuleOptions(rules, group);
+
+                options["ability-class"] = Sorted(options["ability-class"].Concat(classes.Where(pair => !pair.Value.NonStandard).Select(pair => pair.Key)));
+                options["ability-race"] = Sorted(options["ability-race"].Concat(races.Where(pair => !pair.Value.NonStandard).Select(pair => pair.Key)));
+                options["ability-bracket"] = Sorted(options["ability-bracket"].Concat(classes.Values
+                    .Where(record => !record.NonStandard).SelectMany(record => record.Brackets ?? []).Select(SearchFacets.CleanRuleValue)));
+            }
+
+            if (Show(GlobalSearchKind.Guild))
+            {
+                var guilds = await GuildsService.GetAllAsync();
+                options["guild-people"] = RuleOptions(guilds.Values.SelectMany(guild => guild.Availability?.Rules ?? []), "people");
+            }
+
+            if (Show(GlobalSearchKind.MultiClass))
+            {
+                var catalogue = await MultiClassService.GetCatalogAsync();
+                var rules = catalogue.MultiClasses.Values.SelectMany(item => item.AvailabilityOptions ?? [])
+                    .SelectMany(option => option.Rules ?? []).ToList();
+                options["multiclass-class"] = Sorted(RuleOptions(rules, "class")
+                    .Concat(classes.Where(pair => !pair.Value.NonStandard).Select(pair => pair.Key)));
+                options["multiclass-bracket"] = Sorted(RuleOptions(rules, "bracket")
+                    .Concat(classes.Values.Where(record => !record.NonStandard)
+                        .SelectMany(record => record.Brackets ?? []).Select(SearchFacets.CleanRuleValue)));
+                limits[GlobalSearchKind.MultiClass] = catalogue.MultiClasses.Values.Select(item => item.MaxLevel).DefaultIfEmpty().Max();
+            }
+
+            if (Show(GlobalSearchKind.MultiRace))
+            {
+                var catalogue = await MultiRaceService.GetCatalogAsync();
+                options["multirace-race"] = Sorted(RuleOptions(catalogue.MultiRaces.Values.SelectMany(item => item.AvailabilityOptions ?? [])
+                    .SelectMany(option => option.Rules ?? []), "race")
+                    .Concat(races.Where(pair => !pair.Value.NonStandard).Select(pair => pair.Key)));
+                limits[GlobalSearchKind.MultiRace] = catalogue.MultiRaces.Values.Select(item => item.MaxLevel).DefaultIfEmpty().Max();
+            }
+
+            // Bounds come from public catalogue data so account content does not affect device-wide defaults.
+            foreach (var (kind, path, field) in PowerCatalogues)
+            {
+                if (!Show(kind))
+                    continue;
+
+                using var document = JsonDocument.Parse(await ServiceHelper.ReadPackageTextAsync(path));
+                limits[kind] = ReadPowerLimit(document, field);
+            }
+
+            session.Publish(_accountVersion, () =>
+            {
+                foreach (var (key, values) in options)
+                    _facetOptions[key] = values;
+                foreach (var (kind, limit) in limits)
+                    _powerLimits[kind] = limit;
+                RebuildModal(resetRanges: true);
+            });
+        }
+        catch (Exception ex)
+        {
+            ServiceHelper.LogDbError("Search filter options load failed", ex);
+        }
+    }
+
+    private static readonly (GlobalSearchKind Kind, string Path, string Field)[] PowerCatalogues =
+    [
+        (GlobalSearchKind.Spell, "grimoire/allSpells.json", "level"),
+        (GlobalSearchKind.Miracle, "words_from_above/miracles.json", "power"),
+        (GlobalSearchKind.Evocation, "druids_way/evocs.json", "power"),
+        (GlobalSearchKind.Neuronic, "o-insight/o_insight_neuronics.json", "power")
+    ];
+
+    private static int ReadPowerLimit(JsonDocument document, string field)
+        => document.RootElement.EnumerateArray()
+            .Select(row => SearchFacets.Property(row, field))
+            .Select(value => int.TryParse(value.ToString(), out var number) ? number : 0)
+            .DefaultIfEmpty().Max();
+
+    private static string[] RuleOptions(IEnumerable<labyItems.Models.Rules.RuleClause> rules, string group)
+        => Sorted(rules.Where(rule => SearchFacets.RuleGroups(rule.Field).Contains(group))
+            .SelectMany(rule => rule.Value).Select(SearchFacets.CleanRuleValue));
+
+    private static string[] Sorted(IEnumerable<string> options)
+        => options.Where(value => !string.IsNullOrWhiteSpace(value)).Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(value => value, StringComparer.OrdinalIgnoreCase).ToArray();
 
     private void CancelFilters() => IsFilterModalOpen = false;
 
@@ -232,7 +397,7 @@ public sealed class GlobalSearchVm : INotifyPropertyChanged
 
         if (chip.Key.StartsWith(KindKeyPrefix, StringComparison.Ordinal))
         {
-            if (_picker != null || !Enum.TryParse<GlobalSearchKind>(chip.Key[KindKeyPrefix.Length..], out var kind))
+            if (_picker is { AllowAllKinds: false } || !Enum.TryParse<GlobalSearchKind>(chip.Key[KindKeyPrefix.Length..], out var kind))
                 return;
 
             if (!_pending.Kinds.Add(kind))
@@ -256,36 +421,166 @@ public sealed class GlobalSearchVm : INotifyPropertyChanged
         RebuildModal();
     }
 
-    private void RebuildModal()
+    private void RebuildModal(bool resetRanges = false)
     {
-        var kindChips = KindOrder
-            .Select(k => new GlobalSearchFilterChipVm($"{KindKeyPrefix}{k.Kind}", k.Label, _pending.Kinds.Contains(k.Kind), false))
-            .ToList();
-        PatchCollection(KindChips, kindChips);
-
+        var kindChips = KindOrder.Select(k => new GlobalSearchFilterChipVm($"{KindKeyPrefix}{k.Kind}", k.Label,
+            _pending.Kinds.Contains(k.Kind), false)).ToList();
         var sections = new List<GlobalSearchFilterSectionVm>();
-        foreach (var (kind, label) in KindOrder)
+        var target = sections;
+        var prior = FlattenSections(FilterSections).ToArray();
+
+        GlobalSearchFilterSectionVm? Existing(GlobalSearchKind kind, string title)
+            => prior.FirstOrDefault(section => section.Kind == kind && section.Title == title);
+
+        void AddChips(GlobalSearchKind kind, string title, List<GlobalSearchFilterChipVm> chips)
         {
-            if (!_pending.Kinds.Contains(kind))
-                continue;
-
-            var chips = BuildSectionChips(kind);
             if (chips.Count == 0)
-                continue;
+                return;
+            if (_picker?.IsFilterAvailable is { } enabled)
+                foreach (var chip in chips)
+                    chip.IsEnabled = enabled(chip.Key);
 
-            var existing = FilterSections.FirstOrDefault(s => s.Kind == kind);
-            var section = existing ?? new GlobalSearchFilterSectionVm(kind, label);
+            var section = Existing(kind, title) ?? new GlobalSearchFilterSectionVm(kind, title);
             PatchCollection(section.Chips, chips);
-            sections.Add(section);
+            target.Add(section);
         }
 
-        if (sections.Count == FilterSections.Count && sections.Zip(FilterSections).All(p => ReferenceEquals(p.First, p.Second)))
-            return;
+        void AddFacet(GlobalSearchKind kind, string title, string key, IEnumerable<string> values,
+            Func<string, string>? token = null)
+        {
+            var chips = new List<GlobalSearchFilterChipVm>();
+            AddOptionChips(chips, $"facet-{key}:", values.Select(value => new FilterOption((token ?? SearchFacets.Normalize)(value), value))
+                .DistinctBy(option => option.Token, StringComparer.OrdinalIgnoreCase).ToArray(), _pending.Facet(key));
+            AddChips(kind, title, chips);
+        }
 
+        void AddRange(GlobalSearchKind kind, string title, string key, int limit)
+        {
+            if (limit <= 0)
+                return;
+            var existing = Existing(kind, title);
+            if (!resetRanges && existing is not null)
+            {
+                target.Add(existing);
+                return;
+            }
+
+            var selected = new SearchRange(0, limit);
+            var saved = _pending.Facet(key).FirstOrDefault();
+            if (saved != null && SearchRange.TryParse(saved, out var range))
+                selected = range;
+
+
+            target.Add(new GlobalSearchFilterSectionVm(kind, title, existing?.IsExpanded ?? false)
+            {
+                Range = new SearchRangeFilterVm(title, limit, selected, range =>
+                {
+                    _pending.SetRange(key, range);
+                    if (_editingDefaults)
+                        SaveDefaultFilters();
+                })
+            });
+        }
+
+        void AddGroup(GlobalSearchKind kind, string title, Action build)
+        {
+            var parent = target;
+            var group = Existing(kind, title) ?? new GlobalSearchFilterSectionVm(kind, title);
+            var children = new List<GlobalSearchFilterSectionVm>();
+            target = children;
+            build();
+            target = parent;
+            if (children.Count == 0)
+                return;
+            if (!group.Subsections.SequenceEqual(children))
+            {
+                group.Subsections.Clear();
+                foreach (var child in children)
+                    group.Subsections.Add(child);
+            }
+            target.Add(group);
+        }
+
+        if (ShowKindChips)
+        {
+            AddChips(GlobalSearchKind.Global, "Categories", kindChips);
+            AddFacet(GlobalSearchKind.Global, "Source", "source", SearchFacets.Books, SearchFacets.SourceKey);
+        }
+        foreach (var (kind, label) in KindOrder)
+        {
+            if (_pending.Kinds.Count != 0 && !_pending.Kinds.Contains(kind))
+                continue;
+
+            void BuildKind()
+            {
+                AddChips(kind, kind == GlobalSearchKind.Guild ? "Guild types" : "Catalogue filters", BuildSectionChips(kind));
+                if (kind == GlobalSearchKind.Ability)
+                {
+                    AddRange(kind, "Tables", "ability-table", Enum.GetValues<AbilityTables>().Select(value => (int)value).Max());
+                    if (!ShowKindChips)
+                        AddFacet(kind, "Source book", "source", SearchFacets.Books, SearchFacets.SourceKey);
+                    AddGroup(kind, "Availability", () =>
+                    {
+                        foreach (var (group, title) in SearchFacets.AvailabilityTitles)
+                            AddFacet(kind, title, $"ability-{group}", Options($"ability-{group}"));
+                    });
+                }
+                if (kind == GlobalSearchKind.Miracle)
+                    AddFacet(kind, "Alignment", "miracle-moral", SearchFacets.Morals);
+                if (kind == GlobalSearchKind.Race)
+                {
+                    AddFacet(kind, "Playable classes", "race-class", Options("race-class"));
+                    AddFacet(kind, "People types", "race-people", Options("race-people"));
+                    AddFacet(kind, "Traits", "race-trait", SearchFacets.RaceTraits);
+                }
+                if (kind == GlobalSearchKind.Guild)
+                {
+                    AddFacet(kind, "Alignment restrictions", "guild-moral", SearchFacets.Morals);
+                    AddFacet(kind, "30k gift", "guild-gift", ["Has a 30k gift", "No 30k gift"]);
+                    AddFacet(kind, "People types", "guild-people", Options("guild-people"));
+                }
+                if (kind == GlobalSearchKind.MultiClass)
+                {
+                    AddGroup(kind, "Availability", () =>
+                    {
+                        AddFacet(kind, "Classes", "multiclass-class", Options("multiclass-class"));
+                        AddFacet(kind, "Brackets", "multiclass-bracket", Options("multiclass-bracket"));
+                    });
+                }
+                if (kind == GlobalSearchKind.MultiRace)
+                    AddGroup(kind, "Availability", () => AddFacet(kind, "Races", "multirace-race", Options("multirace-race")));
+
+                var rangeTitle = kind switch
+                {
+                    GlobalSearchKind.Ability => "Points cost",
+                    GlobalSearchKind.Spell => "Mana level",
+                    GlobalSearchKind.Miracle => "Spirits",
+                    GlobalSearchKind.Evocation => "Earth power (EP)",
+                    GlobalSearchKind.Neuronic => "Power (TBLP)",
+                    GlobalSearchKind.MultiClass or GlobalSearchKind.MultiRace => "Maximum level",
+                    _ => null
+                };
+                if (rangeTitle != null && _powerLimits.TryGetValue(kind, out var limit))
+                    AddRange(kind, rangeTitle, $"{kind.ToString().ToLowerInvariant()}-power", limit);
+            }
+
+            if (ShowKindChips)
+                AddGroup(kind, label, BuildKind);
+            else
+                BuildKind();
+        }
+
+        if (sections.SequenceEqual(FilterSections))
+            return;
         FilterSections.Clear();
         foreach (var section in sections)
             FilterSections.Add(section);
     }
+
+    private static IEnumerable<GlobalSearchFilterSectionVm> FlattenSections(IEnumerable<GlobalSearchFilterSectionVm> sections)
+        => sections.SelectMany(section => new[] { section }.Concat(FlattenSections(section.Subsections)));
+
+    private string[] Options(string key) => _facetOptions.GetValueOrDefault(key) ?? [];
 
     private static void PatchCollection(ObservableCollection<GlobalSearchFilterChipVm> target, List<GlobalSearchFilterChipVm> desired)
     {
@@ -311,9 +606,6 @@ public sealed class GlobalSearchVm : INotifyPropertyChanged
                 AddTierChips(chips, "spell-tier:", _pending.SpellTiers);
                 AddOptionChips(chips, "spell-colour:", SpellColourOptions, _pending.SpellColours);
                 break;
-            case GlobalSearchKind.Ability:
-                AddOptionChips(chips, "ability-table:", AbilityTableOptions, _pending.AbilityTables);
-                break;
             case GlobalSearchKind.Miracle:
                 AddTierChips(chips, "miracle-tier:", _pending.MiracleTiers);
                 AddOptionChips(chips, "miracle-sphere:", MiracleSphereOptions, _pending.MiracleSpheres);
@@ -324,6 +616,9 @@ public sealed class GlobalSearchVm : INotifyPropertyChanged
                 break;
             case GlobalSearchKind.Neuronic:
                 AddOptionChips(chips, "neuro-type:", NeuroTypeOptions, _pending.NeuroTypes);
+                break;
+            case GlobalSearchKind.Guild:
+                AddOptionChips(chips, "guild-type:", GuildTypeOptions, _pending.GuildTypes);
                 break;
         }
 
@@ -375,66 +670,43 @@ public sealed class GlobalSearchVm : INotifyPropertyChanged
         if (!_isLoaded)
             return;
 
+        var version = Interlocked.Increment(ref _searchVersion);
         var snapshot = _applied.Clone();
         var allFilters = snapshot.ToFilterSet();
+        var query = _searchText;
 
         try
         {
-            IReadOnlyList<OptimizedSearchService.SearchResultDto> dtos;
-            if (snapshot.Kinds.Count == 0)
+            LabyrintheSession.Shared.RequireVersion(_accountVersion);
+            var merged = new List<OptimizedSearchService.SearchResultDto>();
+            var fetchSize = _picker?.AllowedNames != null ? 5000 : MaxVisibleResults;
+            foreach (var kind in QueryKinds)
             {
-                var all = await _optimizedSearchService.SearchAllAsync(
-                    _searchText,
-                    filterKind: null,
-                    pageNumber: 1,
-                    pageSize: MaxVisibleResults,
-                    cancellationToken: cancellationToken);
-                dtos = all.Results;
-            }
-            else
-            {
-                // Whitelist: each selected kind is searched with its own sub-filters, then merged.
-                var merged = new List<OptimizedSearchService.SearchResultDto>();
-                // Picker scope is applied after the query, so fetch the full set first.
-                var fetchSize = _picker?.AllowedNames != null ? 5000 : MaxVisibleResults;
-                foreach (var kind in snapshot.Kinds)
-                {
-                    var part = await _optimizedSearchService.SearchByKindAsync(
-                        kind,
-                        _searchText,
-                        allFilters,
-                        pageNumber: 1,
-                        pageSize: fetchSize,
-                        cancellationToken: cancellationToken);
-                    merged.AddRange(part.Results);
-                }
+                if (snapshot.Kinds.Count != 0 && !snapshot.Kinds.Contains(kind))
+                    continue;
 
-                if (_picker?.AllowedNames is { } allowed)
-                    merged = merged.Where(r => allowed.Contains(r.Name)).ToList();
-
-                dtos = merged
-                    .OrderBy(r => r.Name, StringComparer.OrdinalIgnoreCase)
-                    .ThenBy(r => r.Kind)
-                    .Take(MaxVisibleResults)
-                    .ToList();
+                cancellationToken.ThrowIfCancellationRequested();
+                LabyrintheSession.Shared.RequireVersion(_accountVersion);
+                var part = await _optimizedSearchService.SearchByKindAsync(kind, query, allFilters,
+                    pageSize: fetchSize, cancellationToken: cancellationToken);
+                merged.AddRange(part.Results);
             }
 
-            var converted = await Task.Run(
-                () => ConvertOptimizedResults(dtos),
-                cancellationToken);
+            var dtos = merged.Where(row => _picker?.AllowedNames == null || _picker.AllowedNames.Contains(row.Name))
+                .OrderBy(row => row.Name, StringComparer.OrdinalIgnoreCase).ThenBy(row => row.Kind)
+                .Take(MaxVisibleResults).ToList();
 
-            var extraResults = await SearchEntitiesAsync(_searchText, snapshot.Kinds, cancellationToken);
-            if (extraResults.Count > 0)
-            {
-                converted.AddRange(extraResults);
-                if (_picker?.AllowedNames is { } allowed)
-                    converted = converted.Where(result => allowed.Contains(result.Name)).ToList();
-                converted = converted
-                    .OrderBy(result => result.Name, StringComparer.OrdinalIgnoreCase)
-                    .ThenBy(result => result.Kind)
-                    .Take(MaxVisibleResults)
-                    .ToList();
-            }
+            var supplemental = await SearchEntitiesAsync(query, snapshot, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            if (version != _searchVersion)
+                return;
+
+            var converted = ConvertOptimizedResults(dtos);
+            converted.AddRange(supplemental);
+            if (_picker?.AllowedNames is { } allowed)
+                converted = converted.Where(result => allowed.Contains(result.Name)).ToList();
+            converted = converted.OrderBy(result => result.Name, StringComparer.OrdinalIgnoreCase)
+                .ThenBy(result => result.Kind).Take(MaxVisibleResults).ToList();
 
             if (IsPickerMode && _picker?.SelectionOptions.SelectedKeys is { Count: > 0 } initial)
             {
@@ -445,6 +717,7 @@ public sealed class GlobalSearchVm : INotifyPropertyChanged
                 }
             }
             
+            cancellationToken.ThrowIfCancellationRequested();
             LabyrintheSession.Shared.Publish(_accountVersion, () => FilteredResults = converted);
         }
         catch (OperationCanceledException)
@@ -459,11 +732,13 @@ public sealed class GlobalSearchVm : INotifyPropertyChanged
 
     private async Task<List<GlobalSearchResultVm>> SearchEntitiesAsync(
         string query,
-        IReadOnlySet<GlobalSearchKind> selectedKinds,
+        FilterSnapshot filters,
         CancellationToken cancellationToken)
     {
+        var selectedKinds = filters.Kinds;
         var results = new List<GlobalSearchResultVm>();
         var includeAll = selectedKinds.Count == 0;
+        var source = filters.Facet("source");
         var q = (query ?? string.Empty).Trim().ToLowerInvariant();
 
         // 1. Classes
@@ -475,7 +750,7 @@ public sealed class GlobalSearchVm : INotifyPropertyChanged
             {
                 var name = kvp.Key;
                 var rec = kvp.Value;
-                if (rec == null || !PointsAppAccess.CanSeeDefinition(JsonSerializer.Serialize(rec))) continue;
+                if (rec == null || !SearchFacets.MatchesSource(source, rec.SourceBook ?? (rec.NonStandard ? null : "Classes"))) continue;
 
                 var (_, category, bracketTags) = ClassCardVm.ParseBrackets(rec.Brackets);
                 var summary = ClassCardVm.BuildSummaryFromLevels(rec.Levels);
@@ -507,11 +782,27 @@ public sealed class GlobalSearchVm : INotifyPropertyChanged
         {
             var races = await PeopleService.GetAllAsync();
             cancellationToken.ThrowIfCancellationRequested();
+            var classFilter = filters.Facet("race-class");
+            var playableRaces = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (classFilter.Count > 0)
+            {
+                var classNames = await LifeScalesService.GetClassNamesAsync();
+                foreach (var className in classNames.Where(name => classFilter.Contains(SearchFacets.Normalize(name))))
+                {
+                    var names = await LifeScalesService.GetRacesForClassAsync(className);
+                    playableRaces.UnionWith(names.Select(SearchFacets.Normalize));
+                }
+            }
+
             foreach (var kvp in races)
             {
                 var name = kvp.Key;
                 var rec = kvp.Value;
-                if (rec == null || !PointsAppAccess.CanSeeDefinition(JsonSerializer.Serialize(rec))) continue;
+                if (rec == null || !SearchFacets.MatchesSource(source, rec.NonStandard ? null : "Races")
+                    || (classFilter.Count > 0 && !playableRaces.Contains(SearchFacets.Normalize(name)))
+                    || !SearchFacets.Matches(filters.Facet("race-people"), (rec.PeopleType ?? []).Select(SearchFacets.Normalize))
+                    || !SearchFacets.Matches(filters.Facet("race-trait"), (rec.Tags ?? []).Select(SearchFacets.Normalize)))
+                    continue;
 
                 var peopleType = rec.PeopleType != null ? string.Join(", ", rec.PeopleType) : string.Empty;
                 var desc = rec.Description ?? string.Empty;
@@ -545,11 +836,21 @@ public sealed class GlobalSearchVm : INotifyPropertyChanged
             {
                 var name = kvp.Key;
                 var rec = kvp.Value;
-                if (rec == null || !PointsAppAccess.CanSeeDefinition(JsonSerializer.Serialize(rec))) continue;
+                if (rec == null) continue;
 
                 var ethos = rec.Ethos ?? string.Empty;
                 var background = rec.Background ?? string.Empty;
-                var type = rec.Type ?? string.Empty;
+                var type = (rec.Type ?? string.Empty).Trim();
+                var rules = rec.Availability?.Rules;
+                var church = type.Equals("church", StringComparison.OrdinalIgnoreCase)
+                    || name.StartsWith("Church ", StringComparison.OrdinalIgnoreCase);
+                var matchesType = GuildsService.MatchesTypeFilter(type, filters.GuildTypes)
+                    || (church && filters.GuildTypes.Contains("church"));
+                if (!matchesType || !SearchFacets.MatchesSource(source, rec.Source)
+                    || !SearchFacets.MatchesRules(rules, "moral", filters.Facet("guild-moral"), requireRestriction: true)
+                    || !SearchFacets.MatchesRules(rules, "people", filters.Facet("guild-people"), requireRestriction: true)
+                    || !SearchFacets.Matches(filters.Facet("guild-gift"), [rec.Has30KGift ? "hasa30kgift" : "no30kgift"]))
+                    continue;
 
                 if (q.Length == 0 ||
                     name.ToLowerInvariant().Contains(q) ||
@@ -577,6 +878,11 @@ public sealed class GlobalSearchVm : INotifyPropertyChanged
         {
             var mcCatalog = await MultiClassService.GetCatalogAsync();
             cancellationToken.ThrowIfCancellationRequested();
+            var classFilter = filters.Facet("multiclass-class");
+            var bracketFilter = filters.Facet("multiclass-bracket");
+            var classBrackets = classFilter.Count > 0 || bracketFilter.Count > 0
+                ? SearchFacets.ClassBrackets(await ClassService.GetAllAsync())
+                : null;
             foreach (var pair in mcCatalog.MultiClasses)
             {
                 var name = !string.IsNullOrWhiteSpace(pair.Value.DisplayName) ? pair.Value.DisplayName.Trim() : pair.Key;
@@ -584,6 +890,12 @@ public sealed class GlobalSearchVm : INotifyPropertyChanged
                     MultiClassDefinition, MultiClassAvailabilityOption, MultiClassLevelAbility, MultiClassSystemEffect>(pair.Value);
                 var maxLevel = MultiPathWizardHelpers.ResolveMaxLevel<
                     MultiClassDefinition, MultiClassAvailabilityOption, MultiClassLevelAbility, MultiClassSystemEffect>(pair.Value);
+
+                if (!SearchFacets.MatchesSource(source, "Classes")
+                    || !SearchFacets.MatchesRange(filters, "multiclass-power", maxLevel)
+                    || (classBrackets != null && !(pair.Value.AvailabilityOptions ?? []).Any(option =>
+                        SearchFacets.MatchesClassAvailability(option.Rules, classFilter, bracketFilter, classBrackets))))
+                    continue;
 
                 if (q.Length == 0 ||
                     name.ToLowerInvariant().Contains(q) ||
@@ -608,6 +920,10 @@ public sealed class GlobalSearchVm : INotifyPropertyChanged
         if (includeAll || selectedKinds.Contains(GlobalSearchKind.MultiRace))
         {
             var mrCatalog = await MultiRaceService.GetCatalogAsync();
+            var selectedRaces = filters.Facet("multirace-race");
+            var raceTraits = selectedRaces.Count == 0 ? null : (await PeopleService.GetAllAsync())
+                .GroupBy(pair => SearchFacets.Normalize(pair.Key)).ToDictionary(group => group.Key, group =>
+                    group.SelectMany(pair => pair.Value.Tags ?? []).ToArray());
             cancellationToken.ThrowIfCancellationRequested();
             foreach (var pair in mrCatalog.MultiRaces)
             {
@@ -616,6 +932,12 @@ public sealed class GlobalSearchVm : INotifyPropertyChanged
                     MultiRaceDefinition, MultiRaceAvailabilityOption, MultiRaceLevelAbility, MultiRaceSystemEffect>(pair.Value);
                 var maxLevel = MultiPathWizardHelpers.ResolveMaxLevel<
                     MultiRaceDefinition, MultiRaceAvailabilityOption, MultiRaceLevelAbility, MultiRaceSystemEffect>(pair.Value);
+
+                if (!SearchFacets.MatchesSource(source, "Races")
+                    || !SearchFacets.MatchesRange(filters, "multirace-power", maxLevel)
+                    || (raceTraits != null && !(pair.Value.AvailabilityOptions ?? []).Any(option =>
+                        SearchFacets.MatchesRaceAvailability(option.Rules, selectedRaces, raceTraits))))
+                    continue;
 
                 if (q.Length == 0 ||
                     name.ToLowerInvariant().Contains(q) ||
@@ -770,7 +1092,7 @@ public sealed class GlobalSearchVm : INotifyPropertyChanged
         };
     }
 
-    private static void AddTierChips(List<GlobalSearchFilterChipVm> chips, string prefix, HashSet<string> selectedTokens)
+    private static void AddTierChips(List<GlobalSearchFilterChipVm> chips, string prefix, IReadOnlySet<string> selectedTokens)
     {
         var handbookToken = NormalizeToken(TierHandbook);
         var advancedToken = NormalizeToken(TierAdvanced);
@@ -783,7 +1105,7 @@ public sealed class GlobalSearchVm : INotifyPropertyChanged
         List<GlobalSearchFilterChipVm> chips,
         string prefix,
         IReadOnlyList<FilterOption> options,
-        HashSet<string> selectedTokens)
+        IReadOnlySet<string> selectedTokens)
     {
         foreach (var option in options)
         {
@@ -794,9 +1116,6 @@ public sealed class GlobalSearchVm : INotifyPropertyChanged
                 isBack: false));
         }
     }
-
-    private static string NormalizeMiracleSphereToken(string? raw)
-        => NormalizeToken(StripMajorMinorPrefix(raw));
 
     private static string StripMajorMinorPrefix(string? raw)
     {
@@ -837,26 +1156,11 @@ public sealed class GlobalSearchVm : INotifyPropertyChanged
         return options;
     }
 
-    private static IReadOnlyList<FilterOption> BuildAbilityTableOptions()
-    {
-        return Enum.GetValues<AbilityTables>()
-            .OrderBy(table => (int)table)
-            .Select(table =>
-            {
-                var tableValue = (int)table;
-                var token = FormatAbilityTableToken(tableValue);
-                return new FilterOption(token, token);
-            })
-            .ToList();
-    }
-
-    private static string FormatAbilityTableToken(int table)
-        => table.ToString(CultureInfo.InvariantCulture);
-
     private static IReadOnlyList<FilterOption> BuildMiracleSphereOptions()
     {
         return Enum.GetValues<SpiritualSpheres>()
-            .Select(s => StripMajorMinorPrefix(EnumDisplayFormatter.Format(s)))
+            .Select(s => s is SpiritualSpheres.GoodlyWitchcraft or SpiritualSpheres.EvilWitchcraft
+                ? "Witchcraft" : StripMajorMinorPrefix(EnumDisplayFormatter.Format(s)))
             .Where(label => !string.IsNullOrWhiteSpace(label))
             .Where(label => !string.Equals(NormalizeToken(label), "universal", StringComparison.OrdinalIgnoreCase))
             .Select(label => new FilterOption(NormalizeToken(label), label))

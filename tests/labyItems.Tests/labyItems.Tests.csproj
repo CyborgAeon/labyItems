@@ -40,6 +40,7 @@
     <Compile Include="../../labyItems/Services/ReferenceDatabaseReadiness.cs" Link="Source/ReferenceDatabaseReadiness.cs" />
     <Compile Include="../../labyItems/Models/Items/*.cs" Link="Source/Items/%(Filename)%(Extension)" />
     <Compile Include="../../labyItems/Models/NonStandard/*.cs" Link="Source/NonStandard/%(Filename)%(Extension)" />
+    <Compile Include="../../labyItems/Models/Profile/*.cs" Link="Source/Profile/%(Filename)%(Extension)" />
     <Compile Include="../../labyItems/Models/Documents/*.cs" Link="Source/Documents/%(Filename)%(Extension)" />
     <Compile Include="../../labyItems/Services/NonStandardContentService.cs" Link="Source/NonStandardContentService.cs" />
     <Compile Include="../../labyItems/Services/PointsAppAccess.cs" Link="Source/PointsAppAccess.cs" />
@@ -89,6 +90,12 @@
     <Compile Include="../../labyItems/Services/AbilityDefinitionDataSynchronizer.cs" Link="Source/AbilityDefinitionDataSynchronizer.cs" />
     <Compile Include="../../labyItems/Services/IAbilityDefinitionDataSynchronizer.cs" Link="Source/IAbilityDefinitionDataSynchronizer.cs" />
     <Compile Include="../../labyItems/Services/BookDirectory.cs" Link="Source/BookDirectory.cs" />
+    <Compile Include="../../labyItems/Models/Search/GlobalSearchKind.cs" Link="Source/GlobalSearchKind.cs" />
+    <Compile Include="../../labyItems/Models/Search/FilterSnapshot.cs" Link="Source/FilterSnapshot.cs" />
+    <Compile Include="../../labyItems/Models/Search/SearchRange.cs" Link="Source/SearchRange.cs" />
+    <Compile Include="../../labyItems/Models/Enums/AbilityTables.cs" Link="Source/AbilityTables.cs" />
+    <Compile Include="../../labyItems/Models/Search/SearchRangeFilterVm.cs" Link="Source/SearchRangeFilterVm.cs" />
+    <Compile Include="../../labyItems/Services/SearchFacets.cs" Link="Source/SearchFacets.cs" />
     <Compile Include="../../labyItems/Services/AbilityDetailsLookupService.cs" Link="Source/AbilityDetailsLookupService.cs" />
     <Compile Include="../../labyItems/Services/ClassService.cs" Link="Source/ClassService.cs" />
     <Compile Include="../../labyItems/Services/Guilds/*.cs" Link="Source/%(Filename)%(Extension)" />

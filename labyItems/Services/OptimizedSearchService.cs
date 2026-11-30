@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using System.Text.Json;
 using labyItems.Models.Enums;
 using labyItems.Models.Search;
 using SQLite;
@@ -26,6 +27,8 @@ public sealed class OptimizedSearchService
         public string Description { get; init; } = string.Empty;
         public int Kind { get; init; } // GlobalSearchKind enum value
         public string? ExtraInfo { get; init; }
+        public int? Power { get; init; }
+        public string? Alignment { get; init; }
         public int? AbilityTable { get; init; }
         public string? DataJson { get; init; }
     }
@@ -67,10 +70,21 @@ public sealed class OptimizedSearchService
         int pageSize = DefaultPageSize,
         CancellationToken cancellationToken = default)
     {
-        var version = LabyrintheSession.Shared.Version;
-        var result = await Task.Run(
-            () => PerformSearchByKind(kind, searchText, subFilters ?? new HashSet<string>(), pageNumber, pageSize), cancellationToken);
-        LabyrintheSession.Shared.RequireVersion(version);
+        var session = LabyrintheSession.Shared;
+        var version = session.Version;
+        var keys = subFilters ?? new HashSet<string>();
+        var filters = FilterSnapshot.FromKeys(keys);
+        IReadOnlyDictionary<string, string[]>? classBrackets = null;
+        IReadOnlyDictionary<string, PeopleRecord>? races = null;
+        if (kind == GlobalSearchKind.Ability && filters.Facet("ability-class").Count > 0)
+            classBrackets = SearchFacets.ClassBrackets(await ClassService.GetAllAsync().ConfigureAwait(false));
+        if (kind == GlobalSearchKind.Ability && filters.Facet("ability-race").Count > 0)
+            races = await PeopleService.GetAllAsync().ConfigureAwait(false);
+
+        session.RequireVersion(version);
+        var result = await Task.Run(() => PerformSearchByKind(kind, searchText, keys, filters, classBrackets, races, pageNumber, pageSize),
+            cancellationToken).ConfigureAwait(false);
+        session.RequireVersion(version);
         return result;
     }
 
@@ -128,6 +142,9 @@ public sealed class OptimizedSearchService
         GlobalSearchKind kind,
         string searchText,
         IReadOnlySet<string> subFilters,
+        FilterSnapshot filters,
+        IReadOnlyDictionary<string, string[]>? classBrackets,
+        IReadOnlyDictionary<string, PeopleRecord>? races,
         int pageNumber,
         int pageSize)
     {
@@ -141,7 +158,7 @@ public sealed class OptimizedSearchService
 
             var results = kind switch
             {
-                GlobalSearchKind.Ability => SearchAbilitiesWithFilters(conn, normalizedSearch, isEmptySearch, subFilters),
+                GlobalSearchKind.Ability => SearchAbilities(conn, normalizedSearch, isEmptySearch),
                 GlobalSearchKind.Spell => SearchSpellsWithFilters(conn, normalizedSearch, isEmptySearch, subFilters),
                 GlobalSearchKind.Miracle => SearchMiraclesWithFilters(conn, normalizedSearch, isEmptySearch, subFilters),
                 GlobalSearchKind.Evocation => SearchEvocationsWithFilters(conn, normalizedSearch, isEmptySearch, subFilters),
@@ -149,7 +166,8 @@ public sealed class OptimizedSearchService
                 _ => new List<SearchResultDto>()
             };
 
-            results = results.Where(r => PointsAppAccess.CanSeeDefinition(r.DataJson)).ToList();
+            results = results.Where(r => PointsAppAccess.CanSeeDefinition(r.DataJson)
+                && MatchesFacets(kind, r, filters, classBrackets, races)).ToList();
             var paged = Paginate(results, pageNumber, pageSize);
 
             return new PaginatedResults
@@ -165,6 +183,94 @@ public sealed class OptimizedSearchService
             ServiceHelper.LogDbError("OptimizedSearch.SearchByKind", ex);
             return new PaginatedResults();
         }
+    }
+
+    private static bool MatchesFacets(GlobalSearchKind kind, SearchResultDto row, FilterSnapshot filters,
+        IReadOnlyDictionary<string, string[]>? classBrackets, IReadOnlyDictionary<string, PeopleRecord>? races)
+    {
+        if (!SearchFacets.MatchesRange(filters, $"{kind.ToString().ToLowerInvariant()}-power", row.Power ?? 0)
+            || kind == GlobalSearchKind.Ability
+                && !SearchFacets.MatchesRange(filters, "ability-table", row.AbilityTable ?? 0))
+            return false;
+
+        if (kind == GlobalSearchKind.Miracle && filters.Facet("miracle-moral") is { Count: > 0 } morals
+            && !morals.Contains(SearchFacets.Moral(row.Alignment)))
+            return false;
+
+        var sources = filters.Facet("source");
+        var abilityGroups = kind == GlobalSearchKind.Ability
+            ? SearchFacets.AvailabilityTitles.Keys.Where(group => filters.Facet($"ability-{group}").Count > 0).ToArray()
+            : [];
+        if (sources.Count == 0 && abilityGroups.Length == 0)
+            return true;
+
+        var fallbackBook = kind switch
+        {
+            GlobalSearchKind.Spell => "Wizard's Grimoire",
+            GlobalSearchKind.Miracle => "Words From Above",
+            GlobalSearchKind.Evocation => "Druid's Way",
+            GlobalSearchKind.Neuronic => "Oraculum Insight",
+            GlobalSearchKind.Ability => "Classes",
+            _ => null
+        };
+        try
+        {
+            using var document = JsonDocument.Parse(row.DataJson ?? "{}");
+            var root = document.RootElement;
+            var custom = SearchFacets.Property(root, "ownerAccountKey").ValueKind != JsonValueKind.Undefined
+                || SearchFacets.Property(root, "nonStandard").ValueKind == JsonValueKind.True;
+            var book = SearchFacets.Text(root, "sourceBook") ?? (custom ? null : fallbackBook);
+            if (!SearchFacets.MatchesSource(sources, book))
+                return false;
+
+            var rules = SearchFacets.ReadRules(SearchFacets.Property(root, "available"));
+            if (!abilityGroups.All(group => SearchFacets.MatchesRules(rules, group, filters.Facet($"ability-{group}"))))
+                return false;
+
+            if (classBrackets != null && !filters.Facet("ability-class").Any(candidate =>
+                SearchFacets.Allows(rules, "class", candidate)
+                && (!classBrackets.TryGetValue(candidate, out var brackets) || brackets.Length == 0 || brackets.Any(bracket =>
+                    SearchFacets.Allows(rules, "bracket", bracket)
+                    && SearchFacets.Matches(filters.Facet("ability-bracket"), [bracket])))))
+                return false;
+
+            return races == null || filters.Facet("ability-race").Any(candidate =>
+            {
+                var race = races.FirstOrDefault(pair => SearchFacets.Normalize(pair.Key) == candidate).Value;
+                return race == null || MatchesRaceAvailability(rules, filters, "people", race.PeopleType)
+                    && MatchesRaceAvailability(rules, filters, "trait", race.Tags);
+            });
+        }
+        catch (JsonException)
+        {
+            return abilityGroups.Length == 0 && SearchFacets.MatchesSource(sources, fallbackBook);
+        }
+    }
+
+    private static bool MatchesRaceAvailability(IEnumerable<Models.Rules.RuleClause> rules, FilterSnapshot filters,
+        string group, IEnumerable<string>? tags)
+    {
+        var values = (tags ?? []).Select(SearchFacets.Normalize).ToArray();
+        var selected = filters.Facet($"ability-{group}");
+        if (!SearchFacets.Matches(selected, values))
+            return false;
+
+        return RuleTreeEvaluator.Evaluate(rules.Where(rule => SearchFacets.RuleGroups(rule.Field).Length == 1
+            && SearchFacets.RuleGroup(rule.Field) == group), _ => values, SearchFacets.Normalize);
+    }
+
+    private sealed class MiracleSearchRow
+    {
+        public string id { get; set; } = "";
+        public string name { get; set; } = "";
+        public string? description { get; set; }
+        [Column("is_advanced")]
+        public int isAdvanced { get; set; }
+        public string? sphere { get; set; }
+        [Column("data_json")]
+        public string? dataJson { get; set; }
+        public int power { get; set; }
+        public string? alignment { get; set; }
     }
 
     // ===== ABILITY SEARCHES =====
@@ -200,59 +306,7 @@ public sealed class OptimizedSearchService
                 Name = row.displayName,
                 Description = row.description ?? string.Empty,
                 Kind = (int)GlobalSearchKind.Ability,
-                ExtraInfo = BuildAbilityExtraInfo(row.tableId, row.cost),
-                AbilityTable = row.tableId,
-                DataJson = row.dataJson
-            });
-        }
-
-        return results;
-    }
-
-    private List<SearchResultDto> SearchAbilitiesWithFilters(
-        SQLiteConnection conn,
-        string searchText,
-        bool isEmptySearch,
-        IReadOnlySet<string> subFilters)
-    {
-        // Extract table filters if present
-        var tableFilters = ExtractFilters(subFilters, "ability-table:");
-        var whereClause = "1=1";
-
-        if (tableFilters.Count > 0)
-        {
-            var tableIds = string.Join(',', tableFilters.Select(f => $"'{f.Replace("'", "''")}'"));
-            whereClause += $" AND table_id IN ({tableIds})";
-        }
-
-        var query = $@"
-            SELECT id,
-                   idx,
-                   COALESCE(NULLIF(TRIM(display_name), ''), idx) AS display_name,
-                   description,
-                   cost,
-                   table_id,
-                   data_json
-            FROM evolution
-            WHERE ({whereClause}) AND
-                  ((@empty = 1) OR LOWER(idx) LIKE @search OR LOWER(COALESCE(display_name, '')) LIKE @search)
-            ORDER BY COALESCE(NULLIF(TRIM(display_name), ''), idx) COLLATE NOCASE
-            LIMIT 5000";
-
-        var cmd = conn.CreateCommand(query, QueryTimeoutMs);
-        cmd.Bind("@empty", isEmptySearch ? 1 : 0);
-        cmd.Bind("@search", $"%{searchText}%");
-
-        var results = new List<SearchResultDto>();
-        foreach (var row in cmd.ExecuteQuery<(string id, string index, string displayName, string description, int cost, int tableId, string dataJson)>())
-        {
-            results.Add(new SearchResultDto
-            {
-                Id = row.id,
-                LookupKey = BuildAbilityLookupKey(row.tableId, row.index),
-                Name = row.displayName,
-                Description = row.description ?? string.Empty,
-                Kind = (int)GlobalSearchKind.Ability,
+                Power = row.cost,
                 ExtraInfo = BuildAbilityExtraInfo(row.tableId, row.cost),
                 AbilityTable = row.tableId,
                 DataJson = row.dataJson
@@ -288,6 +342,7 @@ public sealed class OptimizedSearchService
                 Name = row.name,
                 Description = row.description ?? string.Empty,
                 Kind = (int)GlobalSearchKind.Spell,
+                Power = row.level,
                 ExtraInfo = BuildSpellExtraInfo(row.level, row.colour, row.isAdvanced == 1),
                 DataJson = row.dataJson
             });
@@ -347,6 +402,7 @@ public sealed class OptimizedSearchService
                 Name = row.name,
                 Description = row.description ?? string.Empty,
                 Kind = (int)GlobalSearchKind.Spell,
+                Power = row.level,
                 ExtraInfo = BuildSpellExtraInfo(row.level, row.colour, row.isAdvanced == 1),
                 DataJson = row.dataJson
             });
@@ -360,7 +416,7 @@ public sealed class OptimizedSearchService
     private List<SearchResultDto> SearchMiracles(SQLiteConnection conn, string searchText, bool isEmptySearch)
     {
         const string query = @"
-            SELECT id, name, description, is_advanced, sphere, data_json
+            SELECT id, name, description, is_advanced, sphere, data_json, power, alignment
             FROM miracles
             WHERE (@empty = 1) OR
                   LOWER(name) LIKE @search
@@ -372,7 +428,7 @@ public sealed class OptimizedSearchService
         cmd.Bind("@search", $"%{searchText}%");
 
         var results = new List<SearchResultDto>();
-        foreach (var row in cmd.ExecuteQuery<(string id, string name, string description, int isAdvanced, string sphere, string dataJson)>())
+        foreach (var row in cmd.ExecuteQuery<MiracleSearchRow>())
         {
             results.Add(new SearchResultDto
             {
@@ -381,6 +437,8 @@ public sealed class OptimizedSearchService
                 Name = row.name,
                 Description = row.description ?? string.Empty,
                 Kind = (int)GlobalSearchKind.Miracle,
+                Power = row.power,
+                Alignment = row.alignment,
                 ExtraInfo = BuildMiracleExtraInfo(row.sphere, row.isAdvanced == 1),
                 DataJson = row.dataJson
             });
@@ -400,17 +458,6 @@ public sealed class OptimizedSearchService
 
         var whereClause = "1=1";
 
-        if (sphereFilters.Count > 0)
-        {
-            var hasUniversal = sphereFilters.Any(f => f.Equals("universal", StringComparison.OrdinalIgnoreCase));
-            if (!hasUniversal)
-            {
-                var spheres = string.Join(',', sphereFilters.Select(f => $"'{f.Replace("'", "''")}'"));
-                if (sphereFilters.Count > 0)
-                    whereClause += $" AND (LOWER(sphere) IN ({spheres}) OR LOWER(sphere) = 'universal')";
-            }
-        }
-
         if (tierFilters.Count > 0)
         {
             var hasAdvanced = tierFilters.Contains("Advanced");
@@ -423,7 +470,7 @@ public sealed class OptimizedSearchService
         }
 
         var query = $@"
-            SELECT id, name, description, is_advanced, sphere, data_json
+            SELECT id, name, description, is_advanced, sphere, data_json, power, alignment
             FROM miracles
             WHERE ({whereClause}) AND
                   ((@empty = 1) OR LOWER(name) LIKE @search)
@@ -435,8 +482,11 @@ public sealed class OptimizedSearchService
         cmd.Bind("@search", $"%{searchText}%");
 
         var results = new List<SearchResultDto>();
-        foreach (var row in cmd.ExecuteQuery<(string id, string name, string description, int isAdvanced, string sphere, string dataJson)>())
+        foreach (var row in cmd.ExecuteQuery<MiracleSearchRow>())
         {
+            if (!SearchFacets.MatchesMiracleSphere(sphereFilters, row.sphere))
+                continue;
+
             results.Add(new SearchResultDto
             {
                 Id = row.id,
@@ -444,6 +494,8 @@ public sealed class OptimizedSearchService
                 Name = row.name,
                 Description = row.description ?? string.Empty,
                 Kind = (int)GlobalSearchKind.Miracle,
+                Power = row.power,
+                Alignment = row.alignment,
                 ExtraInfo = BuildMiracleExtraInfo(row.sphere, row.isAdvanced == 1),
                 DataJson = row.dataJson
             });
@@ -478,6 +530,7 @@ public sealed class OptimizedSearchService
                 Name = row.name,
                 Description = row.description ?? string.Empty,
                 Kind = (int)GlobalSearchKind.Evocation,
+                Power = row.power,
                 ExtraInfo = BuildEvocationExtraInfo(row.power, row.fieldsJson, row.isAdvanced == 1),
                 DataJson = row.dataJson
             });
@@ -535,6 +588,7 @@ public sealed class OptimizedSearchService
                 Name = row.name,
                 Description = row.description ?? string.Empty,
                 Kind = (int)GlobalSearchKind.Evocation,
+                Power = row.power,
                 ExtraInfo = BuildEvocationExtraInfo(row.power, row.fieldsJson, row.isAdvanced == 1),
                 DataJson = row.dataJson
             });
@@ -588,6 +642,7 @@ public sealed class OptimizedSearchService
                 Name = row.name,
                 Description = row.description ?? string.Empty,
                 Kind = (int)GlobalSearchKind.Neuronic,
+                Power = row.power,
                 ExtraInfo = BuildNeuronicExtraInfo(row.power, row.type),
                 DataJson = row.dataJson
             });
@@ -636,6 +691,7 @@ public sealed class OptimizedSearchService
                 Name = row.name,
                 Description = row.description ?? string.Empty,
                 Kind = (int)GlobalSearchKind.Neuronic,
+                Power = row.power,
                 ExtraInfo = BuildNeuronicExtraInfo(row.power, row.type),
                 DataJson = row.dataJson
             });

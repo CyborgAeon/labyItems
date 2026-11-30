@@ -33,9 +33,29 @@
      </Grid>
      <controls:AnimatedExpandView IsExpanded="{Binding IsLifeBreakdownExpanded, Source={x:Reference Root}}" AnimationName="LifeBreakdownExpand">
       <VerticalStackLayout Spacing="0">
-        <Grid ColumnDefinitions="*,70,90" ColumnSpacing="8" Padding="8,4"><Label Text="SOURCE" Style="{StaticResource KeyInfoLabelStyle}" HorizontalTextAlignment="Start"/><Label Grid.Column="1" Text="AMOUNT" Style="{StaticResource KeyInfoLabelStyle}"/><Label Grid.Column="2" Text="TOTAL" Style="{StaticResource KeyInfoLabelStyle}"/></Grid>
+        <Grid ColumnDefinitions="*,60,64,0,0,0,0" ColumnSpacing="8" Padding="10,4">
+         <Label Text="SOURCE" Style="{StaticResource KeyInfoLabelStyle}" HorizontalTextAlignment="Start"/>
+         <Label Grid.Column="1" Text="AMOUNT" Style="{StaticResource KeyInfoLabelStyle}" HorizontalTextAlignment="Center"/>
+         <Label Grid.Column="2" Text="TOTAL" Style="{StaticResource KeyInfoLabelStyle}" HorizontalTextAlignment="Center"/>
+        </Grid>
         <VerticalStackLayout BindableLayout.ItemsSource="{Binding LifeBreakdownRows, Source={x:Reference Root}}" Spacing="0">
-         <BindableLayout.ItemTemplate><DataTemplate x:DataType="models:LifeBreakdownRow"><Grid ColumnDefinitions="*,70,90" ColumnSpacing="8" Padding="8,7" Opacity="{Binding Opacity}"><VerticalStackLayout Spacing="2"><Label Text="{Binding Source}" FontSize="14"/><Label Text="{Binding Name}" FontSize="11" TextColor="{StaticResource MutedTextColor}"/></VerticalStackLayout><Label Grid.Column="1" Text="{Binding Amount}" HorizontalTextAlignment="Center" VerticalTextAlignment="Center"/><Label Grid.Column="2" Text="{Binding RunningTotal}" HorizontalTextAlignment="Center" VerticalTextAlignment="Center"/></Grid></DataTemplate></BindableLayout.ItemTemplate>
+         <BindableLayout.ItemTemplate>
+          <DataTemplate x:DataType="models:LifeBreakdownRow">
+           <controls:ListItemRowView PrimaryText="{Binding DisplaySource}"
+                                     SecondaryText="{Binding Amount}"
+                                     TertiaryText="{Binding RunningTotal}"
+                                     PrimaryColumnWidth="*"
+                                     PrimaryTextAlignment="Start"
+                                     PrimaryTextMaxLines="3"
+                                     SecondaryColumnWidth="60"
+                                     SecondaryTextAlignment="Center"
+                                     TertiaryColumnWidth="64"
+                                     InfoColumnWidth="0"
+                                     ShowSecondaryText="True"
+                                     ShowTertiaryText="True"
+                                     Opacity="{Binding Opacity}"/>
+          </DataTemplate>
+         </BindableLayout.ItemTemplate>
         </VerticalStackLayout>
       </VerticalStackLayout>
      </controls:AnimatedExpandView>

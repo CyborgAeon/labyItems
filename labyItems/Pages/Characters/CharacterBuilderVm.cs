@@ -606,7 +606,7 @@ public sealed class CharacterBuilderVm : INotifyPropertyChanged
             _draft.ColourChoiceOverride.Clear();
             _allowedClassKeysForSelectedRace = null;
             _allowedClassKeysForRace = null;
-            ResetDependentDraftSelections();
+            ResetDependentDraftSelections(raceChanged: true);
         }
         else
         {
@@ -614,7 +614,7 @@ public sealed class CharacterBuilderVm : INotifyPropertyChanged
             _draft.ColourChoiceOverride.Clear();
             _draft.Race = item.Name;
             if (!string.Equals(previousRace, item.Name, StringComparison.OrdinalIgnoreCase))
-                ResetDependentDraftSelections();
+                ResetDependentDraftSelections(raceChanged: true);
         }
 
         Raise(nameof(HasRaceSelection));
@@ -687,15 +687,17 @@ public sealed class CharacterBuilderVm : INotifyPropertyChanged
             source.Cancel();
     }
 
-    private void ResetDependentDraftSelections()
+    private void ResetDependentDraftSelections(bool raceChanged = false)
     {
-        _draft.RaceSubtype = null;
-        _draft.RaceSubtypeKey = string.Empty;
-        _draft.RaceSubtypeValue = string.Empty;
+        if (raceChanged)
+        {
+            _draft.RaceSubtype = null;
+            _draft.RaceSubtypeKey = string.Empty;
+            _draft.RaceSubtypeValue = string.Empty;
+        }
         _draft.LifeScaleKeyOverride = string.Empty;
         _draft.ArmourAvailabilityOverride = string.Empty;
         _draft.ColourChoiceOverride.Clear();
-        _draft.SpecialisationSelections.Clear();
         _draft.Guilds.Clear();
         _draft.GuildBenefitSelections.Clear();
         _draft.GuildGrantSelections.Clear();
@@ -720,7 +722,7 @@ public sealed class CharacterBuilderVm : INotifyPropertyChanged
         _draft.Race = string.Empty;
         _allowedClassKeysForSelectedRace = null;
         _allowedClassKeysForRace = null;
-        ResetDependentDraftSelections();
+        ResetDependentDraftSelections(raceChanged: true);
         SyncRaceSelectionFromDraft();
         Raise(nameof(HasRaceSelection));
         return false;

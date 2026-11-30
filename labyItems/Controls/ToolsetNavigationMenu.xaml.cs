@@ -8,6 +8,7 @@ using labyItems.Pages.Calendar;
 using labyItems.Pages.Calculator;
 using labyItems.Pages.NonStandard;
 using labyItems.Pages.Search;
+using labyItems.Pages.Settings;
 using labyItems.Pages.Trade;
 
 namespace labyItems.Controls;
@@ -201,18 +202,10 @@ public partial class ToolsetNavigationMenu : ContentView
     }
 
     private async void OnSettingsClicked(object sender, EventArgs e)
-    {
-        var page = Application.Current?.Windows.FirstOrDefault()?.Page ?? Application.Current?.MainPage;
-        if (page != null)
-            await page.DisplayAlert("Settings", "Settings is not wired in yet.", "OK");
-    }
+        => await ExecuteNavigationAsync(() => Navigation.PushAsync(new SettingsPage()));
 
     private async void OnSettingsTapped(object sender, TappedEventArgs e)
-    {
-        var page = Application.Current?.Windows.FirstOrDefault()?.Page ?? Application.Current?.MainPage;
-        if (page != null)
-            await page.DisplayAlert("Settings", "Settings is not wired in yet.", "OK");
-    }
+        => await ExecuteNavigationAsync(() => Navigation.PushAsync(new SettingsPage()));
 
     private async Task ExecuteNavigationAsync(Func<Task> navigationAction, string errorTitle = "Navigation failed")
     {

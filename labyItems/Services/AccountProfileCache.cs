@@ -40,6 +40,35 @@ public sealed class AccountProfileCache(Func<Task<string?>> read, Func<string, T
         finally { _writes.Release(); }
     }
 
+    public async Task<IReadOnlyList<StoredAccount>> ListAsync()
+    {
+        try
+        {
+            return ReadProfiles(await read())
+                .Select(entry => new StoredAccount(entry.Key, entry.Value.Profile.DisplayName))
+                .OrderBy(account => account.DisplayName, StringComparer.OrdinalIgnoreCase)
+                .ThenBy(account => account.Key, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+        }
+        catch (Exception)
+        {
+            return [];
+        }
+    }
+
+    // Unlike reads, a failed removal must surface so stored credentials are never reported as deleted.
+    public async Task RemoveAsync(string key)
+    {
+        await _writes.WaitAsync();
+        try
+        {
+            var profiles = ReadProfiles(await read());
+            if (profiles.Remove(key.Trim().ToLowerInvariant()) || profiles.Remove(key))
+                await write(JsonSerializer.Serialize(profiles));
+        }
+        finally { _writes.Release(); }
+    }
+
     private static Dictionary<string, CachedProfile> ReadProfiles(string? json)
     {
         if (json == null) return new();

@@ -69,7 +69,7 @@ public static class ClassService
         var dict = new Dictionary<string, CharacterClassRecord>(StringComparer.OrdinalIgnoreCase);
         foreach (var row in rows)
         {
-            if (string.IsNullOrWhiteSpace(row.name))
+            if (string.IsNullOrWhiteSpace(row.name) || !PointsAppAccess.CanSeeDefinition(row.data_json))
                 continue;
 
             var record = string.IsNullOrWhiteSpace(row.data_json)
@@ -120,7 +120,7 @@ public static class ClassService
 
         foreach (var cls in doc.RootElement.EnumerateObject())
         {
-            if (cls.Value.ValueKind != JsonValueKind.Object)
+            if (cls.Value.ValueKind != JsonValueKind.Object || !PointsAppAccess.CanSeeDefinition(cls.Value))
                 continue;
 
             dict[cls.Name] = DeserializeClassRecord(cls.Value);
