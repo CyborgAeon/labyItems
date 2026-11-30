@@ -46,7 +46,7 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
 
 	public async Task InitializeAsync(CancellationToken cancellationToken = default)
 	{
-		if (_initialized) return;
+        if (_initialized || AccountStorageCoordinator.UsesReturningStartup) return;
 		await _initLock.WaitAsync(cancellationToken);
 		try
 		{

@@ -58,6 +58,12 @@
                     BackgroundColor="Transparent" TextColor="#800000" HorizontalOptions="End" Padding="0" Margin="0,4,0,16" />
             <Button x:Name="LoginButton" Text="Sign in" Clicked="OnLoginClicked" BackgroundColor="#800000"
                     TextColor="White" FontFamily="LibreCaslonTextBold" FontSize="20" HeightRequest="54" />
+            <HorizontalStackLayout x:Name="StorageProgress" IsVisible="False" Margin="0,12,0,0" Spacing="8">
+                <ActivityIndicator IsRunning="{Binding IsVisible, Source={x:Reference StorageProgress}}"
+                                   WidthRequest="22" HeightRequest="22" />
+                <Label Text="Preparing local storage…" TextColor="{StaticResource MutedTextColor}"
+                       VerticalOptions="Center" />
+            </HorizontalStackLayout>
             <Label Text="Enter your account password each time you sign in. After your first online sign-in, the same credentials also work offline. Your account data stays stored separately."
                    FontSize="13" TextColor="{StaticResource MutedTextColor}" Margin="0,16,0,0" />
         </VerticalStackLayout>

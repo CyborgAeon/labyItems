@@ -10,13 +10,18 @@ using Microsoft.Maui.Controls;
 using Microsoft.Maui.ApplicationModel;
 using Microsoft.Maui.Devices;
 using Microsoft.Maui.Graphics;
+using Microsoft.Maui.Storage;
 
 namespace labyItems;
 
 public partial class App : Application
 {
+    private const string FirstStartupCompletedKey = "app.first-startup-completed";
     private readonly IStartupInitializationService _startupInitializationService;
-    private readonly Pages.StartupDataRefreshPage _startupPage;
+    private readonly ICacheMaintenanceService _cacheMaintenanceService;
+    private readonly IServiceProvider _services;
+    private readonly Pages.StartupDataRefreshPage? _startupPage;
+    private Task? _returningStartup;
     private CancellationTokenSource? _startupCts;
     private bool _startupInProgress;
     private bool _startupCompleted;
@@ -24,9 +29,13 @@ public partial class App : Application
     private static readonly HashSet<string> FirstChanceSignatures = new(StringComparer.Ordinal);
     private const int FirstChanceSignatureCap = 64;
 
-    public App(IStartupInitializationService startupInitializationService)
+    public App(IStartupInitializationService startupInitializationService,
+        ICacheMaintenanceService cacheMaintenanceService, IServiceProvider services)
     {
+        var loginTimer = System.Diagnostics.Stopwatch.StartNew();
         _startupInitializationService = startupInitializationService;
+        _cacheMaintenanceService = cacheMaintenanceService;
+        _services = services;
         InitializeComponent();
     #if MACCATALYST
         Resources.MergedDictionaries.Add(new labyItems.Resources.Styles.MacCatalystStyles());
@@ -34,15 +43,27 @@ public partial class App : Application
         UserAppTheme = AppTheme.Light;
         ThemeService.Apply(this);
 
-        _startupPage = new Pages.StartupDataRefreshPage();
-        _startupPage.RetryRequested += OnRetryRequested;
-
-        MainPage = new NavigationPage(_startupPage)
+        if (Preferences.Default.Get(FirstStartupCompletedKey, false))
         {
-            BarTextColor = Colors.White
-        };
+            var login = new LoginPage(EnsureReturningStorageAsync);
+            login.Appearing += LogReturningLoginVisible;
+            MainPage = CreateNavigation(login);
+        }
+        else
+        {
+            _startupPage = new Pages.StartupDataRefreshPage();
+            _startupPage.RetryRequested += OnRetryRequested;
+            MainPage = CreateNavigation(_startupPage);
+            MainPage.Appearing += OnMainPageAppearing;
+        }
 
-        MainPage.Appearing += OnMainPageAppearing;
+        void LogReturningLoginVisible(object? sender, EventArgs args)
+        {
+            if (sender is Page page)
+                page.Appearing -= LogReturningLoginVisible;
+            RuntimeLog.Write("STARTUP", $"Returning login appeared in {loginTimer.ElapsedMilliseconds} ms.");
+        }
+
         RuntimeLog.Write(
             "RUNTIME",
             $"Startup platform={DeviceInfo.Platform} version={DeviceInfo.VersionString} model={DeviceInfo.Model} " +
@@ -64,6 +85,45 @@ public partial class App : Application
         };
     }
 
+    private static NavigationPage CreateNavigation(Page page) => new(page) { BarTextColor = Colors.White };
+
+    private Task EnsureReturningStorageAsync()
+    {
+        if (_returningStartup == null || _returningStartup.IsFaulted || _returningStartup.IsCanceled)
+            _returningStartup = Task.Run(PrepareReturningStorageAsync);
+
+        return _returningStartup;
+    }
+
+    private async Task PrepareReturningStorageAsync()
+    {
+        var timer = System.Diagnostics.Stopwatch.StartNew();
+        try
+        {
+            await AccountStorageCoordinator.InitializeAsync(_services, firstLoad: false).ConfigureAwait(false);
+            AccountStorageCoordinator.ResetCaches();
+            RuntimeLog.Write("STARTUP", $"Returning storage ready in {timer.ElapsedMilliseconds} ms.");
+            _ = RunDeferredCacheMaintenanceAsync();
+        }
+        catch (Exception ex)
+        {
+            RuntimeLog.Write("STARTUP", "Returning storage preparation failed.", ex);
+            throw;
+        }
+    }
+
+    private async Task RunDeferredCacheMaintenanceAsync()
+    {
+        try
+        {
+            await _cacheMaintenanceService.RunStartupCleanupAsync().ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            RuntimeLog.Write("STARTUP", "Deferred cache cleanup failed.", ex);
+        }
+    }
+
     private void OnMainPageAppearing(object? sender, EventArgs e)
     {
         if (sender is Page page)
@@ -81,7 +141,7 @@ public partial class App : Application
 
     private async Task RunStartupInitializationAsync(bool forceRestart = false)
     {
-        if (_startupCompleted)
+        if (_startupCompleted || _startupPage is not { } startupPage)
             return;
 
         if (_startupInProgress)
@@ -99,15 +159,15 @@ public partial class App : Application
         {
             await MainThread.InvokeOnMainThreadAsync(() =>
             {
-                _startupPage.SetWorking("Starting app", "Preparing startup tasks...");
+                startupPage.SetWorking("Starting app", "Preparing startup tasks...");
             });
 
             var progress = new Progress<StartupProgressInfo>(info =>
             {
-                MainThread.BeginInvokeOnMainThread(() => _startupPage.SetWorking(info.Phase, info.Message));
+                MainThread.BeginInvokeOnMainThread(() => startupPage.SetWorking(info.Phase, info.Message));
             });
 
-            await AccountStorageCoordinator.InitializeAsync();
+            await Task.Run(() => AccountStorageCoordinator.InitializeAsync(_services, firstLoad: true), cancellationToken);
             var result = await _startupInitializationService.InitializeAsync(progress, cancellationToken);
             startupStopwatch.Stop();
 
@@ -121,10 +181,8 @@ public partial class App : Application
             RuntimeLog.Write("STARTUP", "First navigation phase started.");
             await MainThread.InvokeOnMainThreadAsync(() =>
             {
-                MainPage = new NavigationPage(new LoginPage())
-                {
-                    BarTextColor = Colors.White
-                };
+                Preferences.Default.Set(FirstStartupCompletedKey, true);
+                MainPage = CreateNavigation(new LoginPage());
             });
             navigationTimer.Stop();
             RuntimeLog.Write("STARTUP", $"First navigation phase completed in {navigationTimer.ElapsedMilliseconds} ms.");
@@ -140,7 +198,7 @@ public partial class App : Application
             {
                 await MainThread.InvokeOnMainThreadAsync(() =>
                 {
-                    _startupPage.SetError(
+                    startupPage.SetError(
                         "Startup canceled",
                         "Initialization was canceled. Tap Retry to continue.");
                 });
@@ -153,7 +211,7 @@ public partial class App : Application
 
             await MainThread.InvokeOnMainThreadAsync(() =>
             {
-                _startupPage.SetError(
+                startupPage.SetError(
                     "Startup failed",
                     "The app could not finish initialization. You can retry.");
             });

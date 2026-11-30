@@ -6,14 +6,60 @@ namespace labyItems.Pages;
 public partial class LoginPage : ContentPage
 {
     private bool _isSigningIn;
+    private bool _storageWarmupStarted;
+    private readonly Func<Task>? _prepareStorage;
 
-    public LoginPage()
+    public LoginPage() : this(null) { }
+
+    internal LoginPage(Func<Task>? prepareStorage)
     {
+        _prepareStorage = prepareStorage;
         InitializeComponent();
         UsernameEntry.Autofilled += OnCredentialsAutofilled;
         PasswordEntry.Autofilled += OnCredentialsAutofilled;
         UsernameEntry.HandlerChanged += (_, _) => ConfigureAutofill();
         PasswordEntry.HandlerChanged += (_, _) => ConfigureAutofill();
+    }
+
+    protected override void OnAppearing()
+    {
+        base.OnAppearing();
+        if (_prepareStorage == null || _storageWarmupStarted)
+            return;
+
+        _storageWarmupStarted = true;
+        Dispatcher.Dispatch(WarmStorageAsync);
+    }
+
+    private async void WarmStorageAsync()
+    {
+        try { await _prepareStorage!(); }
+        catch (Exception) { /* The next sign-in attempt retries preparation. */ }
+    }
+
+    private async Task<bool> WaitForStorageAsync()
+    {
+        if (_prepareStorage == null)
+            return true;
+
+        try
+        {
+            var preparation = _prepareStorage();
+            StorageProgress.IsVisible = !preparation.IsCompleted;
+            await preparation;
+            return true;
+        }
+        catch (Exception)
+        {
+            StorageProgress.IsVisible = false;
+            await DisplayAlert("Local storage unavailable",
+                "Local storage could not be prepared. Tap Sign in or Log in as guest to retry.", "OK");
+            return false;
+        }
+        finally
+        {
+            StorageProgress.IsVisible = false;
+        }
     }
 
     private async void OnLoginClicked(object sender, EventArgs e)
@@ -26,7 +72,11 @@ public partial class LoginPage : ContentPage
     {
         DismissCredentialKeyboard();
         SetSigningIn(true);
-        try { await CompleteSignInAsync(email, password); }
+        try
+        {
+            if (await WaitForStorageAsync())
+                await CompleteSignInAsync(email, password);
+        }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException)
         {
             await DisplayAlert("Login failed", "incorrect username or password", "OK");
@@ -46,10 +96,10 @@ public partial class LoginPage : ContentPage
             return;
         }
         PasswordEntry.Text = string.Empty;
-        await OpenHomeAsync();
+        await TryOpenHomeAsync();
     }
 
-    private async Task OpenHomeAsync()
+    private async Task TryOpenHomeAsync()
     {
         try
         {
@@ -57,10 +107,12 @@ public partial class LoginPage : ContentPage
             AccountStorageCoordinator.ResetCaches();
             if (Window != null) Window.Page = new NavigationPage(new ItemRoutePage());
         }
-        catch
+        catch (Exception ex)
         {
             LabyrintheSession.Shared.Logout();
-            throw;
+            RuntimeLog.Write("STARTUP", "Could not open the account workspace.", ex);
+            await DisplayAlert("Account storage locked",
+                "Your local account data could not be opened. It has been preserved. Please try again.", "OK");
         }
     }
 
@@ -127,9 +179,11 @@ public partial class LoginPage : ContentPage
         SetSigningIn(true);
         try
         {
+            if (!await WaitForStorageAsync())
+                return;
             LabyrintheSession.Shared.LoginAsGuest();
             PasswordEntry.Text = string.Empty;
-            await OpenHomeAsync();
+            await TryOpenHomeAsync();
         }
         finally { SetSigningIn(false); }
     }

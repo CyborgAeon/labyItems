@@ -1,3 +1,6 @@
+using System.Diagnostics;
+using labyItems.Helpers;
+using Microsoft.Extensions.DependencyInjection;
 using System.Security.Cryptography;
 using Microsoft.Data.Sqlite;
 using Microsoft.Maui.Storage;
@@ -7,28 +10,24 @@ namespace labyItems.Services;
 public static class AccountStorageCoordinator
 {
     private static bool _initialized;
-    public static async Task InitializeAsync()
+    internal static bool UsesReturningStartup { get; private set; }
+    public static async Task InitializeAsync(IServiceProvider services, bool firstLoad)
     {
         if (_initialized) return;
         var root = Path.Combine(FileSystem.AppDataDirectory, "account-vaults");
         Directory.CreateDirectory(root);
         var publicDb = Path.Combine(root, "public.db");
-        // Always seed from the packaged catalogue, never another person's modified database.
-        if (!File.Exists(publicDb))
-        {
-            await using (var source = await FileSystem.OpenAppPackageFileAsync("laby.db"))
-            await using (var target = File.Create(publicDb + ".tmp"))
-                await source.CopyToAsync(target);
-            File.Move(publicDb + ".tmp", publicDb, overwrite: true);
-        }
-        // Populate only from trusted packaged data; never copy an installed shared
-        // database back into this public reference catalogue.
-        LightweightMigrator.ApplyInitialSchema(publicDb, null);
-        await WorldRegionRepository.SeedAsync(publicDb);
-        await (ServiceHelper.ResolveService<IEvolutionDataSynchronizer>() ?? throw new InvalidOperationException("Reference synchronizer unavailable.")).EnsureCurrentAsync(publicDb);
-        await (ServiceHelper.ResolveService<IAbilityDefinitionDataSynchronizer>() ?? throw new InvalidOperationException("Reference synchronizer unavailable.")).EnsureCurrentAsync(publicDb);
-        await (ServiceHelper.ResolveService<ICharacterReferenceDataSynchronizer>() ?? throw new InvalidOperationException("Reference synchronizer unavailable.")).EnsureCurrentAsync(publicDb);
-        await (ServiceHelper.ResolveService<IReferenceCatalogueDataSynchronizer>() ?? throw new InvalidOperationException("Reference synchronizer unavailable.")).EnsureCurrentAsync(publicDb);
+        var timer = Stopwatch.StartNew();
+        var current = !firstLoad && ReferenceDatabaseStamp.IsCurrent(publicDb, ReferenceDatabaseStamp.BundledFingerprint,
+            connection => ReferenceDatabaseReadiness.Validate(connection));
+        if (!current)
+            await PreparePublicDatabaseAsync(services, publicDb).ConfigureAwait(false);
+        RuntimeLog.Write("STARTUP", $"Public catalogue {(current ? "verified" : "prepared")} in {timer.ElapsedMilliseconds} ms.");
+
+        if (firstLoad)
+            await WorldRegionRepository.EnsurePublicStatisticsAsync().ConfigureAwait(false);
+
+        timer.Restart();
         // Capture the unowned legacy database and calendar data in an encrypted archive.
         var legacy = Path.Combine(root, "legacy.vault");
         if (!File.Exists(legacy))
@@ -105,7 +104,57 @@ public static class AccountStorageCoordinator
         CalendarEventStore.Shared.Cache = new WorkspaceCalendarEventCache(workspace);
         // A device-wide biometric cannot establish which member is holding a shared phone.
         new DeviceSavedLoginStorage().Remove();
+        UsesReturningStartup = !firstLoad;
         _initialized = true;
+        RuntimeLog.Write("STARTUP", $"Account storage isolation and recovery completed in {timer.ElapsedMilliseconds} ms.");
+    }
+
+    private static async Task PreparePublicDatabaseAsync(IServiceProvider services, string publicDb)
+    {
+        // Publish only a complete database built from the trusted package.
+        var staged = publicDb + ".preparing";
+        DeleteStagingFiles(staged);
+        try
+        {
+            await using (var source = await FileSystem.OpenAppPackageFileAsync("laby.db").ConfigureAwait(false))
+            await using (var target = File.Create(staged))
+                await source.CopyToAsync(target).ConfigureAwait(false);
+
+            LightweightMigrator.ApplyInitialSchema(staged, null);
+            await services.GetRequiredService<IEvolutionDataSynchronizer>().EnsureCurrentAsync(staged).ConfigureAwait(false);
+            await services.GetRequiredService<IAbilityDefinitionDataSynchronizer>().EnsureCurrentAsync(staged).ConfigureAwait(false);
+            await services.GetRequiredService<ICharacterReferenceDataSynchronizer>().EnsureCurrentAsync(staged).ConfigureAwait(false);
+            await services.GetRequiredService<IReferenceCatalogueDataSynchronizer>().EnsureCurrentAsync(staged).ConfigureAwait(false);
+            ReferenceDatabaseReadiness.Validate(staged);
+            ReferenceDatabaseStamp.Write(staged, ReferenceDatabaseStamp.BundledFingerprint);
+
+            SqliteConnection.ClearAllPools();
+            using (var connection = new SqliteConnection(new SqliteConnectionStringBuilder
+            {
+                DataSource = staged, Pooling = false
+            }.ToString()))
+            {
+                connection.Open();
+                using var command = connection.CreateCommand();
+                command.CommandText = "PRAGMA journal_mode = DELETE";
+                if (!string.Equals(command.ExecuteScalar() as string, "delete", StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("Could not prepare the public catalogue for publication.");
+            }
+
+            File.Move(staged, publicDb, overwrite: true);
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            DeleteStagingFiles(staged);
+        }
+    }
+
+    private static void DeleteStagingFiles(string path)
+    {
+        File.Delete(path);
+        foreach (var suffix in new[] { "-wal", "-shm", "-journal" })
+            File.Delete(path + suffix);
     }
 
     private static async Task<byte[]> ReadKeyAsync(string account)

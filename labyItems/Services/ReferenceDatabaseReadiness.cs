@@ -14,9 +14,15 @@ public static class ReferenceDatabaseReadiness
         using var connection = new SqliteConnection(new SqliteConnectionStringBuilder
         {
             DataSource = dbPath,
-            Mode = SqliteOpenMode.ReadOnly
+            Mode = SqliteOpenMode.ReadOnly,
+            Pooling = false
         }.ToString());
         connection.Open();
+        Validate(connection, cancellationToken);
+    }
+
+    internal static void Validate(SqliteConnection connection, CancellationToken cancellationToken = default)
+    {
         var unavailable = new List<string>();
         foreach (var table in RequiredTables)
         {
