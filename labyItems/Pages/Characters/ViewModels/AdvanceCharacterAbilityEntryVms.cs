@@ -67,8 +67,8 @@ public sealed class AbilityEntryVm : INotifyPropertyChanged
     public string NameWithCost => $"{Name} ({Cost})";
     public string RunningTotalText => $"Total: {RunningTotal}";
     public Color RowBackgroundColor => (_rowIndex % 2) == 0
-        ? Colors.White
-        : Color.FromArgb("#FAF8F3");
+        ? global::labyItems.Theming.ThemePalette.Adapt(Colors.White)
+        : global::labyItems.Theming.ThemePalette.Hex("#FAF8F3");
 
     public AbilityEntryVm(string name, int cost, string abilityKey, Action onChanged)
     {

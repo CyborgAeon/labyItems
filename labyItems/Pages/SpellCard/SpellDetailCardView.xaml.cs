@@ -1,3 +1,4 @@
+using labyItems.Models.ViewModels;
 using System.Collections.ObjectModel;
 using labyItems.Controls;
 using labyItems.Helpers;
@@ -181,8 +182,8 @@ public partial class SpellDetailCardView : ContentView
 
     public Color ColourCircleColor => WizardSpellRules.ResolveColourCircleColor(Spell?.colour);
     public Color ColourCircleBorderColor => NeedsContrastBorder(ColourCircleColor)
-        ? Color.FromArgb("#9CA3AF")
-        : Color.FromArgb("#00000000");
+        ? global::labyItems.Theming.ThemePalette.Hex("#9CA3AF")
+        : global::labyItems.Theming.ThemePalette.Hex("#00000000");
 
     public ObservableCollection<SpellMetaChipVm> MetaChips { get; } = new();
     public bool HasMetaChips => MetaChips.Count > 0;

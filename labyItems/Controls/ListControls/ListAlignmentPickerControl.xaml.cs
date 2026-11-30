@@ -244,7 +244,7 @@ public class ListAlignmentPickerControl : ContentView
             HeightRequest = 40,
             Padding = new Thickness(0),
             BackgroundColor = "Primary".GetColorByKey(),
-            TextColor = Colors.White,
+            TextColor = global::labyItems.Theming.ThemePalette.Adapt(Colors.White),
             HorizontalOptions = LayoutOptions.Center,
             VerticalOptions = LayoutOptions.Center,
         };

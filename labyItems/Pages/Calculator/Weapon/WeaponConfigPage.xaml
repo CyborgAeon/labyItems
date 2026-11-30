@@ -2,6 +2,7 @@
 <cfg:ConfigPageBase x:Class="labyItems.Pages.Calculator.WeaponConfigPage"
   xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
   xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:helpers="clr-namespace:labyItems.Helpers"
   xmlns:cfg="clr-namespace:labyItems.Pages.Configs"
   xmlns:controls="clr-namespace:labyItems.Controls"
   xmlns:conv="clr-namespace:labyItems.Converters"
@@ -16,6 +17,9 @@
     <Grid RowDefinitions="*,Auto">
     <ScrollView Grid.Row="0">
       <VerticalStackLayout Padding="20" Spacing="14">
+          <controls:SectionBannerView Source="{x:Static helpers:IconAssets.WeaponsBanner}"
+                                      Title="Weapons"
+                                      Subtitle="Configure a weapon" />
         <controls:ChipGroup Items="{Binding BaseTypes}" SelectedItem="{Binding SelectedBaseType, Mode=TwoWay}" VerticalOptions="Center"/>
 
         <VerticalStackLayout IsVisible="{Binding ShowMagicBaseOptions}" Spacing="6">
@@ -78,7 +82,7 @@
         <!--  Results (auto-updating)  -->
         <!-- <Label FontAttributes="Bold" Text="Results" />
         <Label LineBreakMode="WordWrap" Text="{Binding Breakdown}" />
-        <Label FontAttributes="Bold" FontSize="18" Text="{Binding TotalWithBase, StringFormat='Total ISP: {0}'}" />
+        <Label FontFamily="WolfsBane" FontSize="18" Text="{Binding TotalWithBase, StringFormat='Total ISP: {0}'}" />
           Ffs, this bit is perfect - this is what I want to show in the fuckin' footer when expanded.-->
 
       </VerticalStackLayout>

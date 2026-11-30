@@ -1,3 +1,4 @@
+using labyItems.Models.Controls;
 using labyItems.Models.Items;
 using System;
 using System.Collections.Concurrent;
@@ -77,8 +78,8 @@ public abstract partial class MpCalculatorPageBase : ContentPage, INotifyPropert
     }
     private int _totalMp;
 
-    private static readonly Color RowEvenColor = Colors.White;
-    private static readonly Color RowOddColor = Color.FromArgb("#F6F6F6");
+    private static Color RowEvenColor => global::labyItems.Theming.ThemePalette.Adapt(Colors.White);
+    private static Color RowOddColor => global::labyItems.Theming.ThemePalette.Hex("#F6F6F6");
 
     public ObservableCollection<SelectedItemUseVm<SpellOption>> SpellSelections { get; } = new();
     public ObservableCollection<SelectedItemUseVm<MiracleOption>> MiracleSelections { get; } = new();

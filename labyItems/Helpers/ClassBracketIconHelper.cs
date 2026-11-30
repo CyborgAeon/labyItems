@@ -57,14 +57,14 @@ public static class ClassBracketIconHelper
     {
         var label = GetBracketLabel(bracket);
 
-        if (label.Equals("Neuro", StringComparison.OrdinalIgnoreCase)) return Color.FromArgb("#E9D5FF");
-        if (label.Equals("Wizard", StringComparison.OrdinalIgnoreCase)) return Color.FromArgb("#D8E2DC");
-        if (label.Equals("Warrior", StringComparison.OrdinalIgnoreCase)) return Color.FromArgb("#FEC5BB");
-        if (label.Equals("Priest", StringComparison.OrdinalIgnoreCase)) return Color.FromArgb("#FAE1DD");
-        if (label.Equals("Druid", StringComparison.OrdinalIgnoreCase)) return Color.FromArgb("#DED6CE");
-        if (label.Equals("Scout", StringComparison.OrdinalIgnoreCase)) return Color.FromArgb("#F5EBE0");
+        if (label.Equals("Neuro", StringComparison.OrdinalIgnoreCase)) return global::labyItems.Theming.ThemePalette.Hex("#E9D5FF");
+        if (label.Equals("Wizard", StringComparison.OrdinalIgnoreCase)) return global::labyItems.Theming.ThemePalette.Hex("#D8E2DC");
+        if (label.Equals("Warrior", StringComparison.OrdinalIgnoreCase)) return global::labyItems.Theming.ThemePalette.Hex("#FEC5BB");
+        if (label.Equals("Priest", StringComparison.OrdinalIgnoreCase)) return global::labyItems.Theming.ThemePalette.Hex("#FAE1DD");
+        if (label.Equals("Druid", StringComparison.OrdinalIgnoreCase)) return global::labyItems.Theming.ThemePalette.Hex("#DED6CE");
+        if (label.Equals("Scout", StringComparison.OrdinalIgnoreCase)) return global::labyItems.Theming.ThemePalette.Hex("#F5EBE0");
 
-        return Color.FromArgb("#F3F4F6");
+        return global::labyItems.Theming.ThemePalette.Hex("#F3F4F6");
     }
 
     public static Color GetColorOrDefault(string? value, Color fallback)
@@ -93,7 +93,7 @@ public static class ClassBracketIconHelper
         if (label.Equals("Warrior", StringComparison.OrdinalIgnoreCase)) return "\u2694\uFE0F";
         if (label.Equals("Priest", StringComparison.OrdinalIgnoreCase)) return "\u2728";
         if (label.Equals("Druid", StringComparison.OrdinalIgnoreCase)) return "\U0001F33F";
-        if (label.Equals("Scout", StringComparison.OrdinalIgnoreCase)) return DefaultIcon;
+        if (label.Equals("Scout", StringComparison.OrdinalIgnoreCase)) return "\u2694";
 
         return "\u2754";
     }

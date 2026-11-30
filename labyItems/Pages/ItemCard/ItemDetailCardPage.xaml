@@ -6,12 +6,12 @@
     xmlns:controls="clr-namespace:labyItems.Controls"
     xmlns:itemCard="clr-namespace:labyItems.Pages.ItemCard"
     NavigationPage.HasNavigationBar="False"
-    Shell.NavBarIsVisible="False">
+    Shell.NavBarIsVisible="False" BackgroundColor="{StaticResource ParchmentColor}">
     <Grid RowDefinitions="Auto,*">
     <controls:DetailPageHeader x:Name="DetailHeader" HeaderText="Item"/>
     <ScrollView Grid.Row="1">
-        <VerticalStackLayout Padding="16">
-            <itemCard:ItemDetailCardView x:Name="ItemDetails"/>
+        <VerticalStackLayout Padding="12,12,12,20">
+            <controls:FolioPanel><itemCard:ItemDetailCardView x:Name="ItemDetails"/></controls:FolioPanel>
         </VerticalStackLayout>
     </ScrollView>
     </Grid>

@@ -16,7 +16,7 @@
         <Grid ColumnDefinitions="*,Auto">
             <Label Text="Edit ability row"
                    FontSize="20"
-                   FontAttributes="Bold"
+                   FontFamily="WolfsBane"
                    VerticalTextAlignment="Center"/>
             <Button Grid.Column="1"
                     Text="{x:Static helpers:FontAwesomeGlyphs.Remove}"
@@ -24,7 +24,7 @@
                     WidthRequest="36"
                     HeightRequest="36"
                     Padding="0"
-                    BackgroundColor="Transparent"
+                    BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
                     TextColor="{StaticResource AccentMaroonColor}"
                     Clicked="OnCloseClicked"/>
         </Grid>

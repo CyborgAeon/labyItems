@@ -18,7 +18,7 @@ public sealed class EvocationSelectionEntry : INotifyPropertyChanged, IListItemR
     private bool _addBasicToBaseList;
     private bool _addAdvancedToBaseList;
     private bool _addWithPrep30;
-    private Color _rowBackgroundColor = Colors.White;
+    private Color _rowBackgroundColor = global::labyItems.Theming.ThemePalette.Adapt(Colors.White);
 
     public EvocationSelectionEntry(DruidEvocationService.EvocRaw evocation)
     {
@@ -243,8 +243,8 @@ public sealed class EvocationSelectionEntry : INotifyPropertyChanged, IListItemR
 
 public class EvocationConfig : ConfigBase
 {
-    private static readonly Color RowEvenColor = Colors.White;
-    private static readonly Color RowOddColor = Color.FromArgb("#F6F6F6");
+    private static Color RowEvenColor => global::labyItems.Theming.ThemePalette.Adapt(Colors.White);
+    private static Color RowOddColor => global::labyItems.Theming.ThemePalette.Hex("#F6F6F6");
 
     public EvocationConfig()
     {

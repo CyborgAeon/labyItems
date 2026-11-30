@@ -4,6 +4,7 @@
     x:Name="RootPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:helpers="clr-namespace:labyItems.Helpers"
     xmlns:controls="clr-namespace:labyItems.Controls"
     NavigationPage.HasNavigationBar="False"
     Shell.NavBarIsVisible="False"
@@ -14,44 +15,47 @@
             <VerticalStackLayout x:Name="PageContent"
                                  Padding="20,18,20,20"
                                  Spacing="14">
-                <Grid ColumnDefinitions="Auto,*,Auto"
-                      ColumnSpacing="8">
-                    <controls:BurgerMenuButton Command="{Binding Source={x:Reference ToolsetMenu}, Path=OpenMenuCommand}" />
-
-                    <HorizontalStackLayout x:Name="CalendarTitleHost"
-                                           Grid.Column="1"
-                                           HorizontalOptions="Start"
+                <controls:SectionBannerView IsHero="True"
+                                            Margin="-20,-18,-20,0"
+                                            MenuCommand="{Binding Source={x:Reference ToolsetMenu}, Path=OpenMenuCommand}"
+                                            Source="{x:Static helpers:IconAssets.CalendarBanner}"
+                                            Title="Calendar"
+                                            Subtitle="Events and gatherings">
+                    <controls:SectionBannerView.TopBarContent>
+                        <HorizontalStackLayout x:Name="CalendarTitleHost"
+                                                                                      HorizontalOptions="Start"
                                            Spacing="6">
                         <Button x:Name="MonthButton"
                                 Clicked="OnMonthTitleClicked"
-                                FontAttributes="Bold"
-                                FontSize="28"
+                                FontFamily="WolfsBane"
+                                FontSize="20"
                                 Padding="0"
-                                TextColor="{StaticResource Gray950}">
+                                TextColor="{StaticResource ParchmentInkColor}">
                             <Button.BackgroundColor>Transparent</Button.BackgroundColor>
                         </Button>
 
                         <Button x:Name="YearButton"
                                 Clicked="OnYearTitleClicked"
-                                FontAttributes="Bold"
-                                FontSize="28"
+                                FontFamily="WolfsBane"
+                                FontSize="20"
                                 Padding="0"
-                                TextColor="{StaticResource Gray950}">
+                                TextColor="{StaticResource ParchmentInkColor}">
                             <Button.BackgroundColor>Transparent</Button.BackgroundColor>
                         </Button>
                     </HorizontalStackLayout>
-
-                    <Button Grid.Column="2"
-                            Clicked="OnOpenMyBookingsClicked"
+                    </controls:SectionBannerView.TopBarContent>
+                    <controls:SectionBannerView.TrailingContent>
+                        <Button                             Clicked="OnOpenMyBookingsClicked"
                             FontAttributes="Italic"
                             FontSize="14"
                             HorizontalOptions="End"
                             Padding="0"
                             Text="My bookings"
-                            TextColor="{StaticResource Gray500}">
+                            TextColor="{StaticResource BrassEdgeColor}">
                         <Button.BackgroundColor>Transparent</Button.BackgroundColor>
                     </Button>
-                </Grid>
+                    </controls:SectionBannerView.TrailingContent>
+                </controls:SectionBannerView>
 
             <Label x:Name="LastUpdatedLabel"
                    IsVisible="False"
@@ -64,9 +68,9 @@
                    FontSize="14"
                    TextColor="{StaticResource Gray500}" />
 
-            <Border x:Name="CalendarCard"
+            <Border BackgroundColor="{StaticResource ParchmentCardColor}" x:Name="CalendarCard"
                     Padding="16,14"
-                    Stroke="{StaticResource SurfaceBorderColor}"
+                    Stroke="{StaticResource ParchmentCardStrokeColor}"
                     StrokeShape="RoundRectangle 18">
                 <Border.GestureRecognizers>
                     <PanGestureRecognizer PanUpdated="OnCalendarPanUpdated" />
@@ -74,7 +78,7 @@
                 <VerticalStackLayout Spacing="10">
                     <Grid ColumnDefinitions="*,Auto"
                           ColumnSpacing="10">
-                        <Label FontAttributes="Bold"
+                        <Label FontFamily="WolfsBane"
                                FontSize="18"
                                Text="Calendar" />
 

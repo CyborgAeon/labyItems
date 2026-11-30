@@ -5,13 +5,21 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:helpers="clr-namespace:labyItems.Helpers"
     xmlns:viewModels="clr-namespace:labyItems.Pages.Characters.ViewModels"
-    Title="Ability Options">
+    Title="Ability Options"
+    NavigationPage.HasNavigationBar="False"
+    xmlns:controls="clr-namespace:labyItems.Controls">
 
     <ScrollView>
         <VerticalStackLayout Padding="16" Spacing="8">
+            <controls:SectionBannerView IsHero="True"
+                                        ShowBack="True"
+                                        Margin="-16,-16,-16,0"
+                                        Source="{x:Static helpers:IconAssets.AbilitiesBanner}"
+                                        Title="Ability Options"
+                                        Subtitle="Choose an option" />
             <Label Text="{Binding TitleText}"
                    FontSize="18"
-                   FontAttributes="Bold"/>
+                   FontFamily="WolfsBane"/>
 
             <VerticalStackLayout BindableLayout.ItemsSource="{Binding Options}"
                                  Spacing="0">
@@ -31,7 +39,7 @@
                                         FontFamily="FASolid"
                                         FontSize="14"
                                         Padding="0"
-                                        BackgroundColor="Transparent"
+                                        BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
                                         TextColor="{StaticResource SubtleTextColor}"
                                         HeightRequest="20"
                                         WidthRequest="20"

@@ -40,7 +40,7 @@
                           <controls:BackNavigationButton Command="{Binding Source={x:Reference Root}, Path=BackButtonCommand}" />
                           <Label Grid.Column="1"
                                  Text="Review"
-                                 FontAttributes="Bold"
+                                 FontFamily="WolfsBane"
                                  FontSize="24"
                                  VerticalTextAlignment="Center" />
                     </Grid>
@@ -51,7 +51,7 @@
                             <VerticalStackLayout Spacing="3"
                                                  IsVisible="{Binding Source={x:Reference Root}, Path=ShowWizardHeader}">
                                    <Label Text="{Binding Source={x:Reference Root}, Path=CurrentStepTitle}"
-                                          FontSize="22" FontAttributes="Bold"/>
+                                          FontSize="22" FontFamily="WolfsBane"/>
                                    <Label Text="{Binding Source={x:Reference Root}, Path=CurrentStepDescription}"
                                           FontSize="13" TextColor="{StaticResource MutedTextColor}"
                                           LineBreakMode="WordWrap"/>
@@ -174,7 +174,7 @@
                                                                                             WidthRequest="30"
                                                                                             HeightRequest="30"
                                                                                             Padding="0"
-                                                                                            BackgroundColor="Transparent"
+                                                                                            BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
                                                                                             TextColor="{StaticResource AccentMaroonColor}"
                                                                                             Clicked="OnRemoveRaceTagClicked"
                                                                                             CommandParameter="{Binding Value}"/>
@@ -213,7 +213,7 @@
                                                                        WidthRequest="34"
                                                                        HeightRequest="34"
                                                                        Padding="0"
-                                                                       BackgroundColor="Transparent"
+                                                                       BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
                                                                        TextColor="{StaticResource AccentMaroonColor}"
                                                                        Clicked="OnAddBlankSubtypeCopyClicked"/>
                                                         </Grid>
@@ -242,7 +242,7 @@
                                                                                             WidthRequest="34"
                                                                                             HeightRequest="34"
                                                                                             Padding="0"
-                                                                                            BackgroundColor="Transparent"
+                                                                                            BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
                                                                                             TextColor="{StaticResource AccentMaroonColor}"
                                                                                             Clicked="OnAddSubtypeCopyClicked"
                                                                                             CommandParameter="{Binding .}"/>
@@ -280,7 +280,7 @@
                                                                                                    WidthRequest="30"
                                                                                                    HeightRequest="30"
                                                                                                    Padding="0"
-                                                                                                   BackgroundColor="Transparent"
+                                                                                                   BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
                                                                                                    TextColor="{StaticResource AccentMaroonColor}"
                                                                                                    Clicked="OnSearchSubtypeCopyAbilityClicked"
                                                                                                    CommandParameter="{Binding .}"/>
@@ -290,7 +290,7 @@
                                                                                                    WidthRequest="30"
                                                                                                    HeightRequest="30"
                                                                                                    Padding="0"
-                                                                                                   BackgroundColor="Transparent"
+                                                                                                   BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
                                                                                                    TextColor="{StaticResource AccentMaroonColor}"
                                                                                                    Clicked="OnDeleteSubtypeCopyClicked"
                                                                                                    CommandParameter="{Binding .}"/>
@@ -322,7 +322,7 @@
                                                                                                                         WidthRequest="30"
                                                                                                                         HeightRequest="30"
                                                                                                                         Padding="0"
-                                                                                                                        BackgroundColor="Transparent"
+                                                                                                                        BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
                                                                                                                         TextColor="{StaticResource AccentMaroonColor}"
                                                                                                                         Clicked="OnEditRaceAbilityClicked"
                                                                                                                         CommandParameter="{Binding .}"/>
@@ -332,7 +332,7 @@
                                                                                                                         WidthRequest="30"
                                                                                                                         HeightRequest="30"
                                                                                                                         Padding="0"
-                                                                                                                        BackgroundColor="Transparent"
+                                                                                                                        BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
                                                                                                                         TextColor="{StaticResource AccentMaroonColor}"
                                                                                                                         Clicked="OnRaceAbilityInfoClicked"
                                                                                                                         CommandParameter="{Binding .}"/>
@@ -342,7 +342,7 @@
                                                                                                                         WidthRequest="30"
                                                                                                                         HeightRequest="30"
                                                                                                                         Padding="0"
-                                                                                                                        BackgroundColor="Transparent"
+                                                                                                                        BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
                                                                                                                         TextColor="{StaticResource AccentMaroonColor}"
                                                                                                                         Clicked="OnDeleteRaceAbilityClicked"
                                                                                                                         CommandParameter="{Binding .}"/>
@@ -451,7 +451,7 @@
                                                                 WidthRequest="34"
                                                                 HeightRequest="34"
                                                                 Padding="0"
-                                                                BackgroundColor="Transparent"
+                                                                BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
                                                                 TextColor="{StaticResource AccentMaroonColor}"
                                                                 Clicked="OnSearchRaceAbilityClicked"/>
                                                  </Grid>
@@ -483,7 +483,7 @@
                                                                                      WidthRequest="44"
                                                                                      HeightRequest="44"
                                                                                      Padding="0"
-                                                                                     BackgroundColor="Transparent"
+                                                                                     BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
                                                                                      TextColor="{StaticResource AccentMaroonColor}"
                                                                                      Clicked="OnEditRaceAbilityClicked"
                                                                                      CommandParameter="{Binding .}"/>
@@ -493,7 +493,7 @@
                                                                                      WidthRequest="44"
                                                                                      HeightRequest="44"
                                                                                      Padding="0"
-                                                                                     BackgroundColor="Transparent"
+                                                                                     BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
                                                                                      TextColor="{StaticResource AccentMaroonColor}"
                                                                                      Clicked="OnRaceAbilityInfoClicked"
                                                                                      CommandParameter="{Binding .}"/>
@@ -503,7 +503,7 @@
                                                                                      WidthRequest="44"
                                                                                      HeightRequest="44"
                                                                                      Padding="0"
-                                                                                     BackgroundColor="Transparent"
+                                                                                     BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
                                                                                      TextColor="{StaticResource AccentMaroonColor}"
                                                                                      Clicked="OnDeleteRaceAbilityClicked"
                                                                                      CommandParameter="{Binding .}"/>
@@ -683,7 +683,7 @@
                                                                              WidthRequest="32"
                                                                              HeightRequest="32"
                                                                              Padding="0"
-                                                                             BackgroundColor="Transparent"
+                                                                             BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
                                                                              TextColor="{StaticResource AccentMaroonColor}"
                                                                        Clicked="OnReviewEditBaseClicked"
                                                                        IsVisible="{Binding Source={x:Reference Root}, Path=ShowReviewEditActions}"/>
@@ -705,7 +705,7 @@
                                                                              WidthRequest="32"
                                                                              HeightRequest="32"
                                                                              Padding="0"
-                                                                             BackgroundColor="Transparent"
+                                                                             BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
                                                                              TextColor="{StaticResource AccentMaroonColor}"
                                                                        Clicked="OnReviewEditRaceDetailsClicked"
                                                                        IsVisible="{Binding Source={x:Reference Root}, Path=ShowReviewEditActions}"/>
@@ -727,7 +727,7 @@
                                                                              WidthRequest="32"
                                                                              HeightRequest="32"
                                                                              Padding="0"
-                                                                             BackgroundColor="Transparent"
+                                                                             BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
                                                                              TextColor="{StaticResource AccentMaroonColor}"
                                                                        Clicked="OnReviewEditAbilitiesClicked"
                                                                        IsVisible="{Binding Source={x:Reference Root}, Path=ShowReviewEditActions}"/>
@@ -750,7 +750,7 @@
                                                                              WidthRequest="32"
                                                                              HeightRequest="32"
                                                                              Padding="0"
-                                                                             BackgroundColor="Transparent"
+                                                                             BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
                                                                              TextColor="{StaticResource AccentMaroonColor}"
                                                                        Clicked="OnReviewEditLifeScaleClicked"
                                                                        IsVisible="{Binding Source={x:Reference Root}, Path=ShowReviewEditActions}"/>

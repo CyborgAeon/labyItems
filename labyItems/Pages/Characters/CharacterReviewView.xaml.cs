@@ -312,7 +312,7 @@ public partial class CharacterReviewView : ContentView
         => string.IsNullOrWhiteSpace(value) ? "—" : value.Trim();
 
     private static Color AlternatingRowColor(int index)
-        => index % 2 == 0 ? Colors.White : Color.FromArgb("#FAF8F3");
+        => index % 2 == 0 ? global::labyItems.Theming.ThemePalette.Adapt(Colors.White) : global::labyItems.Theming.ThemePalette.Hex("#FAF8F3");
 
     private void RaiseProjectionProperties()
     {

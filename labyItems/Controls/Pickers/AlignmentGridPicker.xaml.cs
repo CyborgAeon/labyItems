@@ -129,7 +129,7 @@ public partial class AlignmentGridPicker : ContentView
 
         var overlay = new Grid
         {
-            BackgroundColor = Colors.White.WithAlpha(0.55f),
+            BackgroundColor = global::labyItems.Theming.ThemePalette.Adapt(Colors.White).WithAlpha(0.55f),
             IsVisible = false,
             InputTransparent = true
         };
@@ -187,8 +187,8 @@ public partial class AlignmentGridPicker : ContentView
                 : isAvailable ? BaseBackground : DisabledBackground;
 
             visual.Border.Opacity = isCellEnabled ? 1.0 : 0.45;
-            visual.Title.TextColor = isSelected ? accent : Colors.Black;
-            visual.ShortLabel.TextColor = isSelected ? accent : Color.FromArgb("#4B5563");
+            visual.Title.TextColor = isSelected ? accent : global::labyItems.Theming.ThemePalette.Adapt(Colors.Black);
+            visual.ShortLabel.TextColor = isSelected ? accent : global::labyItems.Theming.ThemePalette.Hex("#4B5563");
 
             visual.Overlay.IsVisible = !isCellEnabled;
             visual.Border.InputTransparent = !isCellEnabled;
@@ -222,16 +222,16 @@ public partial class AlignmentGridPicker : ContentView
 
     private static Color AccentFor(MoralAxis moral) => moral switch
     {
-        MoralAxis.Good => Color.FromArgb("#15803D"),
-        MoralAxis.Neutral => Color.FromArgb("#334155"),
-        MoralAxis.Evil => Color.FromArgb("#B91C1C"),
-        _ => Color.FromArgb("#2563EB")
+        MoralAxis.Good => global::labyItems.Theming.ThemePalette.Hex("#15803D"),
+        MoralAxis.Neutral => global::labyItems.Theming.ThemePalette.Hex("#334155"),
+        MoralAxis.Evil => global::labyItems.Theming.ThemePalette.Hex("#B91C1C"),
+        _ => global::labyItems.Theming.ThemePalette.Hex("#2563EB")
     };
 
-    private static readonly Color BaseBackground = Color.FromArgb("#F8FAFC");
-    private static readonly Color DisabledBackground = Color.FromArgb("#EEF2F7");
-    private static readonly Color EnabledStroke = Color.FromArgb("#CBD5E1");
-    private static readonly Color DisabledStroke = Color.FromArgb("#E5E7EB");
+    private static Color BaseBackground => global::labyItems.Theming.ThemePalette.Hex("#F8FAFC");
+    private static Color DisabledBackground => global::labyItems.Theming.ThemePalette.Hex("#EEF2F7");
+    private static Color EnabledStroke => global::labyItems.Theming.ThemePalette.Hex("#CBD5E1");
+    private static Color DisabledStroke => global::labyItems.Theming.ThemePalette.Hex("#E5E7EB");
 
     private sealed record CellVisual(Border Border, Label Title, Label ShortLabel, Grid Overlay);
 }

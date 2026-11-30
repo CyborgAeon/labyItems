@@ -10,7 +10,7 @@
             <VerticalStackLayout Padding="20"
                                  Spacing="12">
                 <Label Text="{Binding DisplayName}"
-                       FontAttributes="Bold"
+                       FontFamily="WolfsBane"
                        FontSize="18" />
                 <Label Text="{Binding FieldsSummary}"
                        FontSize="12"

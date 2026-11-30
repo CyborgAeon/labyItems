@@ -111,8 +111,8 @@ public sealed class MakeSheetViewModel : ObservableObject
     private MakeEffectLookupOption? _selectedEffectLookup;
     private Dictionary<string, MakeEffectLookupOption> _effectLookupOptions = new(StringComparer.OrdinalIgnoreCase);
     private int _effectLookupRequestId;
-    private Color _itemSetupBorderColor = Color.FromArgb("#D1D5DB");
-    private Color _itemSetupBackgroundColor = Color.FromArgb("#FFFFFF");
+    private Color _itemSetupBorderColor = global::labyItems.Theming.ThemePalette.Hex("#D1D5DB");
+    private Color _itemSetupBackgroundColor = global::labyItems.Theming.ThemePalette.Hex("#FFFFFF");
     private string _itemSetupStatusText = string.Empty;
     private bool _itemSetupHasWarning;
 
@@ -2578,8 +2578,8 @@ public sealed class MakeSheetViewModel : ObservableObject
     {
         if (availability.HasRequiredAbility)
         {
-            ItemSetupBorderColor = Color.FromArgb("#62A35A");
-            ItemSetupBackgroundColor = Color.FromArgb("#EEF9EC");
+            ItemSetupBorderColor = global::labyItems.Theming.ThemePalette.Hex("#62A35A");
+            ItemSetupBackgroundColor = global::labyItems.Theming.ThemePalette.Hex("#EEF9EC");
             ItemSetupStatusText = availability.RequiredAbilityLabel.Length == 0
                 ? "Make setup requirements are satisfied."
                 : $"Ready: required make ability \"{availability.RequiredAbilityLabel}\" detected.";
@@ -2587,16 +2587,16 @@ public sealed class MakeSheetViewModel : ObservableObject
             return;
         }
 
-        ItemSetupBorderColor = Color.FromArgb("#D1A100");
-        ItemSetupBackgroundColor = Color.FromArgb("#FFF9E6");
+        ItemSetupBorderColor = global::labyItems.Theming.ThemePalette.Hex("#D1A100");
+        ItemSetupBackgroundColor = global::labyItems.Theming.ThemePalette.Hex("#FFF9E6");
         ItemSetupStatusText = availability.Message;
         ItemSetupHasWarning = true;
     }
 
     private void ApplyDraftingItemSetupStatus()
     {
-        ItemSetupBorderColor = Color.FromArgb("#D1D5DB");
-        ItemSetupBackgroundColor = Color.FromArgb("#FFFFFF");
+        ItemSetupBorderColor = global::labyItems.Theming.ThemePalette.Hex("#D1D5DB");
+        ItemSetupBackgroundColor = global::labyItems.Theming.ThemePalette.Hex("#FFFFFF");
         ItemSetupStatusText = string.Empty;
         ItemSetupHasWarning = false;
     }

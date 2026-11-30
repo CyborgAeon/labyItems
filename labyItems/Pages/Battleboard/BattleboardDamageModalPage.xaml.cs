@@ -26,7 +26,7 @@ public partial class BattleboardDamageModalPage : TabbedPage
     {
         base.OnDisappearing();
         if (Application.Current?.MainPage is Page page)
-            page.BackgroundColor = Colors.White;
+            page.BackgroundColor = global::labyItems.Theming.ThemePalette.Adapt(Colors.White);
     }
 
     private async void OnDoneClicked(object sender, EventArgs e)

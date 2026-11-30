@@ -24,7 +24,7 @@
           <VerticalStackLayout Grid.Column="1"
                                Spacing="2"
                                VerticalOptions="Center">
-            <Label FontAttributes="Bold"
+            <Label FontFamily="WolfsBane"
                    FontSize="28"
                    Text="Themeday" />
             <Label Text="Available on any day you've crewed a themeday."
@@ -43,7 +43,7 @@
                                         ResultSelectedCommand="{Binding AddSelectedSpellCommand}"
                                         KeepFocusOnResultSelection="True"
                                         ClearAfterResultSelection="True" />
-          <Button Grid.Column="1" Text="{x:Static helpers:FontAwesomeGlyphs.Search}" FontFamily="FASolid" FontSize="16" Padding="0" WidthRequest="44" HeightRequest="44" MinimumWidthRequest="0" MinimumHeightRequest="0" BackgroundColor="Transparent" TextColor="{StaticResource SubtleTextColor}" BorderColor="{StaticResource SurfaceBorderColor}" BorderWidth="1" CornerRadius="10" VerticalOptions="Center" Command="{Binding OpenSpellSearchCommand}" />
+          <Button Grid.Column="1" Text="{x:Static helpers:FontAwesomeGlyphs.Search}" FontFamily="FASolid" FontSize="16" Padding="0" WidthRequest="44" HeightRequest="44" MinimumWidthRequest="0" MinimumHeightRequest="0" BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" Shadow="{x:Null}" TextColor="{StaticResource SubtleTextColor}" BorderColor="{StaticResource SurfaceBorderColor}" BorderWidth="1" CornerRadius="10" VerticalOptions="Center" Command="{Binding OpenSpellSearchCommand}" />
         </Grid>
         <VerticalStackLayout BindableLayout.ItemsSource="{Binding SpellSelections}" IsVisible="{Binding HasSpellSelections}" Spacing="8">
           <BindableLayout.ItemTemplate><DataTemplate>
@@ -67,7 +67,7 @@
                                         ResultSelectedCommand="{Binding AddSelectedMiracleCommand}"
                                         KeepFocusOnResultSelection="True"
                                         ClearAfterResultSelection="True" />
-          <Button Grid.Column="1" Text="{x:Static helpers:FontAwesomeGlyphs.Search}" FontFamily="FASolid" FontSize="16" Padding="0" WidthRequest="44" HeightRequest="44" MinimumWidthRequest="0" MinimumHeightRequest="0" BackgroundColor="Transparent" TextColor="{StaticResource SubtleTextColor}" BorderColor="{StaticResource SurfaceBorderColor}" BorderWidth="1" CornerRadius="10" VerticalOptions="Center" Command="{Binding OpenMiracleSearchCommand}" />
+          <Button Grid.Column="1" Text="{x:Static helpers:FontAwesomeGlyphs.Search}" FontFamily="FASolid" FontSize="16" Padding="0" WidthRequest="44" HeightRequest="44" MinimumWidthRequest="0" MinimumHeightRequest="0" BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" Shadow="{x:Null}" TextColor="{StaticResource SubtleTextColor}" BorderColor="{StaticResource SurfaceBorderColor}" BorderWidth="1" CornerRadius="10" VerticalOptions="Center" Command="{Binding OpenMiracleSearchCommand}" />
         </Grid>
         <VerticalStackLayout BindableLayout.ItemsSource="{Binding MiracleSelections}" IsVisible="{Binding HasMiracleSelections}" Spacing="8">
           <BindableLayout.ItemTemplate><DataTemplate>
@@ -92,7 +92,7 @@
                                         ResultSelectedCommand="{Binding AddSelectedEvocationCommand}"
                                         KeepFocusOnResultSelection="True"
                                         ClearAfterResultSelection="True" />
-          <Button Grid.Column="1" Text="{x:Static helpers:FontAwesomeGlyphs.Search}" FontFamily="FASolid" FontSize="16" Padding="0" WidthRequest="44" HeightRequest="44" MinimumWidthRequest="0" MinimumHeightRequest="0" BackgroundColor="Transparent" TextColor="{StaticResource SubtleTextColor}" BorderColor="{StaticResource SurfaceBorderColor}" BorderWidth="1" CornerRadius="10" VerticalOptions="Center" Command="{Binding OpenEvocationSearchCommand}" />
+          <Button Grid.Column="1" Text="{x:Static helpers:FontAwesomeGlyphs.Search}" FontFamily="FASolid" FontSize="16" Padding="0" WidthRequest="44" HeightRequest="44" MinimumWidthRequest="0" MinimumHeightRequest="0" BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" Shadow="{x:Null}" TextColor="{StaticResource SubtleTextColor}" BorderColor="{StaticResource SurfaceBorderColor}" BorderWidth="1" CornerRadius="10" VerticalOptions="Center" Command="{Binding OpenEvocationSearchCommand}" />
         </Grid>
         <VerticalStackLayout BindableLayout.ItemsSource="{Binding EvocationSelections}" IsVisible="{Binding HasEvocationSelections}" Spacing="8">
           <BindableLayout.ItemTemplate><DataTemplate>
@@ -115,7 +115,7 @@
                                         ResultSelectedCommand="{Binding AddSelectedNeuroCommand}"
                                         KeepFocusOnResultSelection="True"
                                         ClearAfterResultSelection="True" />
-          <Button Grid.Column="1" Text="{x:Static helpers:FontAwesomeGlyphs.Search}" FontFamily="FASolid" FontSize="16" Padding="0" WidthRequest="44" HeightRequest="44" MinimumWidthRequest="0" MinimumHeightRequest="0" BackgroundColor="Transparent" TextColor="{StaticResource SubtleTextColor}" BorderColor="{StaticResource SurfaceBorderColor}" BorderWidth="1" CornerRadius="10" VerticalOptions="Center" Command="{Binding OpenNeuroSearchCommand}" />
+          <Button Grid.Column="1" Text="{x:Static helpers:FontAwesomeGlyphs.Search}" FontFamily="FASolid" FontSize="16" Padding="0" WidthRequest="44" HeightRequest="44" MinimumWidthRequest="0" MinimumHeightRequest="0" BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" Shadow="{x:Null}" TextColor="{StaticResource SubtleTextColor}" BorderColor="{StaticResource SurfaceBorderColor}" BorderWidth="1" CornerRadius="10" VerticalOptions="Center" Command="{Binding OpenNeuroSearchCommand}" />
         </Grid>
         <VerticalStackLayout BindableLayout.ItemsSource="{Binding NeuroSelections}" IsVisible="{Binding HasNeuroSelections}" Spacing="8">
           <BindableLayout.ItemTemplate><DataTemplate>
@@ -179,7 +179,7 @@
 
         <!-- Themeday weapon -->
         <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="6">
-          <Label Grid.Row="0" Grid.Column="0" Text="Weapon" FontAttributes="Bold" FontSize="16" VerticalTextAlignment="Center" />
+          <Label Grid.Row="0" Grid.Column="0" Text="Weapon" FontFamily="WolfsBane" FontSize="16" VerticalTextAlignment="Center" />
           <HorizontalStackLayout Grid.Row="0" Grid.Column="2" Spacing="6" VerticalOptions="Center">
             <CheckBox IsChecked="{Binding WeaponApprenticeStatus, Mode=TwoWay}" />
             <Label Text="Apprentice status" FontAttributes="Bold" VerticalTextAlignment="Center" />
@@ -194,7 +194,7 @@
 
         <!-- Shield -->
         <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="6">
-          <Label Grid.Row="0" Grid.Column="0" Text="Shield" FontAttributes="Bold" FontSize="16" VerticalTextAlignment="Center" />
+          <Label Grid.Row="0" Grid.Column="0" Text="Shield" FontFamily="WolfsBane" FontSize="16" VerticalTextAlignment="Center" />
           <HorizontalStackLayout Grid.Row="0" Grid.Column="2" Spacing="6" VerticalOptions="Center">
             <CheckBox IsChecked="{Binding ShieldApprenticeStatus, Mode=TwoWay}" />
             <Label Text="Apprentice status" FontAttributes="Bold" VerticalTextAlignment="Center" />
@@ -212,7 +212,7 @@
         </Grid>
 
         <!-- Power stores -->
-        <Label Text="Power stores" FontAttributes="Bold" FontSize="16" />
+        <Label Text="Power stores" FontFamily="WolfsBane" FontSize="16" />
         <VerticalStackLayout Spacing="10">
           <Grid ColumnDefinitions="0.45*,*" ColumnSpacing="10">
             <controls:DictionarySearchBar Grid.Column="0" x:Name="SpiritSphereSearch" x:TypeArguments="enums:SpiritualSpheres" ItemsSource="{controls:EnumDictionary Type={x:Type enums:SpiritualSpheres}}" PlaceholderText="Pick sphere" SelectedValue="{Binding SelectedSpiritSphere, Mode=TwoWay}" />
@@ -239,7 +239,7 @@
           </Grid>
         </VerticalStackLayout>
 
-        <Label Text="CP benefit" FontAttributes="Bold" FontSize="16" />
+        <Label Text="CP benefit" FontFamily="WolfsBane" FontSize="16" />
         <controls:ChipGroup Items="{Binding CpOptions}" SelectedItem="{Binding SelectedCpOption, Mode=TwoWay}" />
         <VerticalStackLayout IsVisible="{Binding IsCpLocationRequired}" Spacing="4">
           <Label Text="Pick a location" />

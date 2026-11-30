@@ -11,8 +11,60 @@ public sealed class WorldRegionRepository : IWorldRegionRepository
     private readonly string databasePath;
     public WorldRegionRepository(string databasePath) => this.databasePath = databasePath;
 
-    public static WorldRegionRepository CreatePublic() => new(Path.Combine(
-        FileSystem.AppDataDirectory, "account-vaults", "public.db"));
+    private static readonly SemaphoreSlim PublicStatisticsLock = new(1, 1);
+    private bool _preparePublicStatistics;
+
+    private static string PublicStatisticsPath => Path.Combine(
+        FileSystem.AppDataDirectory, "account-vaults", "world-statistics.db");
+
+    public static WorldRegionRepository CreatePublic() => new(PublicStatisticsPath)
+    {
+        _preparePublicStatistics = true
+    };
+
+    internal static async Task EnsurePublicStatisticsAsync()
+    {
+        await PublicStatisticsLock.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            var path = PublicStatisticsPath;
+            if (ReferenceDatabaseStamp.IsCurrent(path, ReferenceDatabaseStamp.BundledStatisticsFingerprint, ValidateStatistics))
+                return;
+
+            var staged = path + ".preparing";
+            File.Delete(staged);
+            try
+            {
+                await SeedAsync(staged).ConfigureAwait(false);
+                using (var connection = new SqliteConnection(new SqliteConnectionStringBuilder
+                {
+                    DataSource = staged, Mode = SqliteOpenMode.ReadOnly, Pooling = false
+                }.ToString()))
+                {
+                    connection.Open();
+                    ValidateStatistics(connection);
+                }
+                ReferenceDatabaseStamp.Write(staged, ReferenceDatabaseStamp.BundledStatisticsFingerprint);
+                File.Move(staged, path, overwrite: true);
+            }
+            finally
+            {
+                File.Delete(staged);
+            }
+        }
+        finally
+        {
+            PublicStatisticsLock.Release();
+        }
+    }
+
+    private static void ValidateStatistics(SqliteConnection connection)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT EXISTS(SELECT 1 FROM WorldStatistic)";
+        if (Convert.ToInt64(command.ExecuteScalar()) == 0)
+            throw new InvalidOperationException("Packaged world statistics are empty.");
+    }
 
     public static async Task SeedAsync(string publicDatabasePath)
     {
@@ -37,8 +89,13 @@ public sealed class WorldRegionRepository : IWorldRegionRepository
         transaction.Commit();
     }
 
-    public async Task<IReadOnlyList<WorldRegion>> GetRegionsAsync() =>
-        JsonSerializer.Deserialize<List<WorldRegion>>(await ServiceHelper.ReadPackageTextAsync("world-map/regions.json")) ?? [];
+    public async Task<IReadOnlyList<WorldRegion>> GetRegionsAsync()
+    {
+        if (_preparePublicStatistics)
+            await Task.Run(EnsurePublicStatisticsAsync).ConfigureAwait(false);
+        return JsonSerializer.Deserialize<List<WorldRegion>>(
+            await ServiceHelper.ReadPackageTextAsync("world-map/regions.json").ConfigureAwait(false)) ?? [];
+    }
 
     private SqliteConnection Open()
     {

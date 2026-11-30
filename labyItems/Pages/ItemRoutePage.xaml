@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<ContentPage
+<ContentPage xmlns:th="clr-namespace:labyItems.Theming"
   x:Class="labyItems.Pages.ItemRoutePage"
   xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
   xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:helpers="clr-namespace:labyItems.Helpers"
   xmlns:controls="clr-namespace:labyItems.Controls"
   x:Name="RootPage"
   Title="Home"
@@ -12,95 +13,202 @@
     <ScrollView>
       <VerticalStackLayout Padding="20,20,20,32"
                            Spacing="22">
-        <Grid ColumnDefinitions="Auto,*"
-              VerticalOptions="Start">
-          <controls:BurgerMenuButton Command="{Binding Source={x:Reference ToolsetMenu}, Path=OpenMenuCommand}" />
+        <controls:SectionBannerView IsHero="True"
+                                    Margin="-20,-20,-20,0"
+                                    MenuCommand="{Binding Source={x:Reference ToolsetMenu}, Path=OpenMenuCommand}"
+                                    Source="{x:Static helpers:IconAssets.HomeBanner}"
+                                    Title="Home"
+                                    Subtitle="Welcome back, adventurer">
+            <controls:SectionBannerView.TrailingContent>
 
-          <Label Grid.Column="1"
-                 FontAttributes="Bold"
-                 FontSize="24"
-                 HorizontalOptions="Start"
-                 Text="Home"
-                 TextColor="{StaticResource Gray950}"
-                 VerticalTextAlignment="Center" />
-        </Grid>
+          <Image
+                 Source="{x:Static helpers:IconAssets.Logo}"
+                 WidthRequest="44"
+                 HeightRequest="40"
+                 Aspect="AspectFit"
+                 VerticalOptions="Center"
+                 SemanticProperties.Description="Labyrinthe logo" />
+            </controls:SectionBannerView.TrailingContent>
+        </controls:SectionBannerView>
 
-        <Border BackgroundColor="{StaticResource Primary}"
-                Padding="24"
-                StrokeThickness="0"
-                StrokeShape="RoundRectangle 24">
-          <VerticalStackLayout Spacing="10">
+        <controls:VelvetPanel>
+          <VerticalStackLayout Spacing="8">
             <Label x:Name="WelcomeLabel"
-                   FontSize="18"
-                   Text="Welcome back."
-                   TextColor="{StaticResource White}" />
-            <Label FontAttributes="Italic"
-                   FontSize="16"
-                   Text="Use the menu to jump into characters, calculators, search, trading, item tools, and the unified calendar."
-                   TextColor="#F8EDED" />
+                   Style="{StaticResource VelvetTitleLabel}"
+                   Margin="0,0,24,0"
+                   Text="Welcome back." />
+            <Label Style="{StaticResource VelvetBodyLabel}"
+                   Text="Use the menu to jump into characters, calculators, search, trading, item tools, and the unified calendar." />
           </VerticalStackLayout>
-        </Border>
+        </controls:VelvetPanel>
 
         <Grid ColumnDefinitions="*,*"
-              ColumnSpacing="14"
+              ColumnSpacing="12"
               RowDefinitions="Auto,Auto"
-              RowSpacing="14">
-          <Border Grid.Row="0"
-                  Grid.Column="0"
+              RowSpacing="12">
+          <Border Grid.Column="0"
                   x:Name="NonStandardDashboardCard"
-                  Padding="18"
-                  Stroke="{StaticResource SurfaceBorderColor}"
-                  StrokeShape="RoundRectangle 18">
+                  Padding="0"
+                  StrokeThickness="1"
+                  Stroke="{StaticResource ParchmentCardStrokeColor}"
+                  Background="{StaticResource ParchmentCardBrush}"
+                  StrokeShape="RoundRectangle 14">
+            <Border.Shadow><Shadow Brush="{th:HexBrush Value='#D6B873'}" Offset="0,2" Radius="0" Opacity="1" /></Border.Shadow>
             <Border.GestureRecognizers>
               <TapGestureRecognizer Tapped="OnOpenNonStandardDashboardTapped" />
             </Border.GestureRecognizers>
-            <VerticalStackLayout Spacing="8">
-              <Label FontAttributes="Bold"
-                     FontSize="20"
-                     Text="Creations Hub" />
-              <Label Text="Create and manage your registered points apps for abilities, classes, races and more." />
-            </VerticalStackLayout>
+            <Grid RowDefinitions="58,*">
+              <Image Source="{x:Static helpers:IconAssets.CreationsBanner}" Aspect="AspectFill" HeightRequest="58" />
+              <BoxView Grid.Row="0" HeightRequest="1" VerticalOptions="End" Color="{StaticResource ParchmentCardStrokeColor}" />
+              <Border HorizontalOptions="End" VerticalOptions="Start" Margin="0,44,10,0"
+                      WidthRequest="28" HeightRequest="28" StrokeThickness="1"
+                      Stroke="{StaticResource BrassEdgeColor}" Background="{StaticResource BrassBrush}"
+                      StrokeShape="RoundRectangle 14">
+                <Label Text="{x:Static helpers:FontAwesomeGlyphs.Wand}" FontFamily="FASolid" FontSize="12"
+                       TextColor="{StaticResource BrassInkColor}" HorizontalOptions="Center" VerticalOptions="Center" />
+              </Border>
+              <Border Grid.Row="1" Margin="3,0,3,3" Padding="11,10,11,12" StrokeThickness="1"
+                      Stroke="{StaticResource ParchmentCardInnerLineColor}" StrokeShape="RoundRectangle 0,0,11,11"
+                      Background="{StaticResource TransparentBrush}">
+                <VerticalStackLayout Spacing="0">
+                  <Label FontFamily="WolfsBane" FontSize="16" Text="Creations Hub" TextColor="{StaticResource ParchmentInkColor}" />
+                  <BoxView HeightRequest="1" WidthRequest="46" HorizontalOptions="Start" Margin="0,5,0,7" Color="{StaticResource BrassGoldColor}" />
+                  <Label FontSize="13" TextColor="{th:Hex Value='#5A4632'}" Text="Create and manage your registered points apps for abilities, classes, races and more." />
+                </VerticalStackLayout>
+              </Border>
+            </Grid>
           </Border>
-
-          <Border Grid.Row="0"
-                  Grid.Column="1"
+          <Border Grid.Column="1"
                   x:Name="CalendarCard"
-                  Padding="18"
-                  Stroke="{StaticResource SurfaceBorderColor}"
-                  StrokeShape="RoundRectangle 18">
+                  Padding="0"
+                  StrokeThickness="1"
+                  Stroke="{StaticResource ParchmentCardStrokeColor}"
+                  Background="{StaticResource ParchmentCardBrush}"
+                  StrokeShape="RoundRectangle 14">
+            <Border.Shadow><Shadow Brush="{th:HexBrush Value='#D6B873'}" Offset="0,2" Radius="0" Opacity="1" /></Border.Shadow>
             <Border.GestureRecognizers>
               <TapGestureRecognizer Tapped="OnOpenCalendarTapped" />
             </Border.GestureRecognizers>
-            <VerticalStackLayout Spacing="12">
-              <Label FontAttributes="Bold"
-                     FontSize="20"
-                     Text="Calendar" />
-              <Label Text="View month-by-month bookings, inspect event details, and create new events from one unified calendar." />
-            </VerticalStackLayout>
+            <Grid RowDefinitions="58,*">
+              <Image Source="{x:Static helpers:IconAssets.CalendarBanner}" Aspect="AspectFill" HeightRequest="58" />
+              <BoxView Grid.Row="0" HeightRequest="1" VerticalOptions="End" Color="{StaticResource ParchmentCardStrokeColor}" />
+              <Border HorizontalOptions="End" VerticalOptions="Start" Margin="0,44,10,0"
+                      WidthRequest="28" HeightRequest="28" StrokeThickness="1"
+                      Stroke="{StaticResource BrassEdgeColor}" Background="{StaticResource BrassBrush}"
+                      StrokeShape="RoundRectangle 14">
+                <Label Text="{x:Static helpers:FontAwesomeGlyphs.Calendar}" FontFamily="FASolid" FontSize="12"
+                       TextColor="{StaticResource BrassInkColor}" HorizontalOptions="Center" VerticalOptions="Center" />
+              </Border>
+              <Border Grid.Row="1" Margin="3,0,3,3" Padding="11,10,11,12" StrokeThickness="1"
+                      Stroke="{StaticResource ParchmentCardInnerLineColor}" StrokeShape="RoundRectangle 0,0,11,11"
+                      Background="{StaticResource TransparentBrush}">
+                <VerticalStackLayout Spacing="0">
+                  <Label FontFamily="WolfsBane" FontSize="16" Text="Calendar" TextColor="{StaticResource ParchmentInkColor}" />
+                  <BoxView HeightRequest="1" WidthRequest="46" HorizontalOptions="Start" Margin="0,5,0,7" Color="{StaticResource BrassGoldColor}" />
+                  <Label FontSize="13" TextColor="{th:Hex Value='#5A4632'}" Text="View month-by-month bookings, inspect event details and create new events." />
+                </VerticalStackLayout>
+              </Border>
+            </Grid>
           </Border>
 
           <Border Grid.Row="1"
                   Grid.ColumnSpan="2"
-                  Padding="18"
-                  Stroke="{StaticResource SurfaceBorderColor}"
-                  StrokeShape="RoundRectangle 18">
-            <VerticalStackLayout Spacing="8">
-              <Label FontAttributes="Bold"
-                     FontSize="20"
-                     Text="Session" />
-              <Button Text="Switch account" Clicked="OnSwitchAccountClicked" MinimumHeightRequest="44" />
-              <Label>
-                <Label.FormattedText>
-                  <FormattedString>
-                    <Span Text="Signed in as " />
-                    <Span x:Name="SessionNameSpan" FontAttributes="Bold" />
-                    <Span Text="." />
-                  </FormattedString>
-                </Label.FormattedText>
-              </Label>
-            </VerticalStackLayout>
+                  Padding="3"
+                  StrokeThickness="1"
+                  Stroke="{StaticResource ParchmentCardStrokeColor}"
+                  Background="{StaticResource ParchmentCardBrush}"
+                  StrokeShape="RoundRectangle 14">
+            <Border.Shadow><Shadow Brush="{th:HexBrush Value='#D6B873'}" Offset="0,2" Radius="0" Opacity="1" /></Border.Shadow>
+            <Border Padding="13,11,13,13" StrokeThickness="1"
+                    Stroke="{StaticResource ParchmentCardInnerLineColor}" StrokeShape="RoundRectangle 11"
+                    Background="{StaticResource TransparentBrush}">
+              <Grid>
+                <VerticalStackLayout Spacing="0">
+                  <Label FontFamily="WolfsBane" FontSize="16" Text="Session" TextColor="{StaticResource ParchmentInkColor}" />
+                  <BoxView HeightRequest="1" WidthRequest="46" HorizontalOptions="Start" Margin="0,5,0,7" Color="{StaticResource BrassGoldColor}" />
+                  <Label FontSize="13" TextColor="{th:Hex Value='#5A4632'}" Margin="0,0,0,10">
+                    <Label.FormattedText>
+                      <FormattedString>
+                        <Span Text="Signed in as " />
+                        <Span x:Name="SessionNameSpan" FontAttributes="Bold" />
+                        <Span Text="." />
+                      </FormattedString>
+                    </Label.FormattedText>
+                  </Label>
+                  <Button Text="Switch account" Clicked="OnSwitchAccountClicked" MinimumHeightRequest="44" HorizontalOptions="Start" />
+                </VerticalStackLayout>
+                <Border HorizontalOptions="End" VerticalOptions="Start" Margin="0,-2,-4,0"
+                      WidthRequest="28" HeightRequest="28" StrokeThickness="1"
+                      Stroke="{StaticResource BrassEdgeColor}" Background="{StaticResource BrassBrush}"
+                      StrokeShape="RoundRectangle 14">
+                <Label Text="{x:Static helpers:FontAwesomeGlyphs.User}" FontFamily="FASolid" FontSize="12"
+                       TextColor="{StaticResource BrassInkColor}" HorizontalOptions="Center" VerticalOptions="Center" />
+              </Border>
+              </Grid>
+            </Border>
           </Border>
         </Grid>
+
+        <VerticalStackLayout Spacing="10">
+          <Label FontFamily="WolfsBane"
+                 FontSize="20"
+                 Text="Search the archives"
+                 TextColor="{StaticResource ParchmentInkColor}" />
+          <controls:GildedDividerView Margin="0,-4,0,0" />
+          <FlexLayout x:Name="SearchSectionCards"
+                      Wrap="Wrap"
+                      Direction="Row"
+                      JustifyContent="Start"
+                      Margin="-5,0">
+            <BindableLayout.ItemTemplate>
+              <DataTemplate x:DataType="helpers:SearchSection">
+                <ContentView FlexLayout.Basis="50%"
+                             Padding="5">
+                  <Border StrokeThickness="1"
+                          Stroke="{StaticResource ParchmentStrokeColor}"
+                          StrokeShape="RoundRectangle 14"
+                          BackgroundColor="{StaticResource ParchmentDarkColor}"
+                          HeightRequest="96"
+                          SemanticProperties.Description="{Binding Name, StringFormat='Search {0}'}">
+                    <Border.GestureRecognizers>
+                      <TapGestureRecognizer Tapped="OnSearchSectionTapped"
+                                            CommandParameter="{Binding .}" />
+                    </Border.GestureRecognizers>
+                    <Grid>
+                      <Image Source="{Binding Banner}"
+                             Aspect="AspectFill"
+                             HorizontalOptions="Fill"
+                             VerticalOptions="Fill" />
+                      <BoxView>
+                        <BoxView.Background>
+                          <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                            <GradientStop Color="{th:Hex Value='#F2F6EAD0'}" Offset="0" />
+                            <GradientStop Color="{th:Hex Value='#B3F6EAD0'}" Offset="0.45" />
+                            <GradientStop Color="{th:Hex Value='#00F6EAD0'}" Offset="0.8" />
+                          </LinearGradientBrush>
+                        </BoxView.Background>
+                      </BoxView>
+                      <VerticalStackLayout Padding="10,0,8,8"
+                                           Spacing="0"
+                                           VerticalOptions="End">
+                        <Label Text="{Binding Name}"
+                               FontFamily="WolfsBane"
+                               FontSize="15"
+                               LineBreakMode="TailTruncation"
+                               TextColor="{StaticResource ParchmentInkColor}" />
+                        <Label Text="{Binding Blurb}"
+                               FontSize="11"
+                               LineBreakMode="TailTruncation"
+                               TextColor="{StaticResource ParchmentMutedInkColor}" />
+                      </VerticalStackLayout>
+                    </Grid>
+                  </Border>
+                </ContentView>
+              </DataTemplate>
+            </BindableLayout.ItemTemplate>
+          </FlexLayout>
+        </VerticalStackLayout>
+
       </VerticalStackLayout>
     </ScrollView>
 
@@ -108,7 +216,7 @@
                                     SelectedRoute="{x:Static controls:ToolsetRouteKeys.Home}" />
 
     <Grid x:Name="LoadingOverlay"
-          BackgroundColor="#66000000"
+          BackgroundColor="{th:Hex Value='#66000000'}"
           IsVisible="{Binding Source={x:Reference RootPage}, Path=IsBusy}">
       <VerticalStackLayout VerticalOptions="Center"
                            HorizontalOptions="Center"
@@ -120,7 +228,7 @@
                            HeightRequest="48" />
         <Label Text="Loading tool..."
                FontAttributes="Bold"
-               TextColor="White"
+               TextColor="{th:Hex Value='#FFFFFF'}"
                HorizontalTextAlignment="Center" />
       </VerticalStackLayout>
     </Grid>

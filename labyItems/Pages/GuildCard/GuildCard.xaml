@@ -6,14 +6,14 @@
     xmlns:controls="clr-namespace:labyItems.Controls"
     xmlns:guildCard="clr-namespace:labyItems.Pages.GuildCard"
     NavigationPage.HasNavigationBar="False"
-    Shell.NavBarIsVisible="False">
+    Shell.NavBarIsVisible="False" BackgroundColor="{StaticResource ParchmentColor}">
 
     <Grid RowDefinitions="Auto,*">
         <controls:DetailPageHeader x:Name="DetailHeader"
                                    HeaderText="Almanac" />
         <ScrollView Grid.Row="1">
-            <VerticalStackLayout Padding="16">
-                <guildCard:GuildDetailCardView x:Name="GuildDetails" />
+            <VerticalStackLayout Padding="12,12,12,20">
+                <controls:FolioPanel><guildCard:GuildDetailCardView x:Name="GuildDetails" /></controls:FolioPanel>
             </VerticalStackLayout>
         </ScrollView>
     </Grid>

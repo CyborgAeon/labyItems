@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<ContentPage
+<ContentPage xmlns:th="clr-namespace:labyItems.Theming"
     x:Class="labyItems.Pages.MakeAbility"
     x:Name="Root"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
@@ -7,18 +7,26 @@
     xmlns:helpers="clr-namespace:labyItems.Helpers"
     xmlns:controls="clr-namespace:labyItems.Controls"
     Title="Manufacture"
-    BackgroundColor="{StaticResource White}">
+    BackgroundColor="{StaticResource White}"
+    NavigationPage.HasNavigationBar="False">
 
     <Grid>
     <Grid Padding="16"
           RowDefinitions="Auto,*,Auto"
           RowSpacing="10">
 
-        <Border Grid.Row="0"
-                Stroke="{StaticResource SurfaceBorderColor}"
+        <VerticalStackLayout Grid.Row="0" Spacing="10">
+            <controls:SectionBannerView IsHero="True"
+                                        ShowBack="True"
+                                        Margin="-16,-16,-16,0"
+                                        Source="{x:Static helpers:IconAssets.CraftingBanner}"
+                                        Title="Manufacture"
+                                        Subtitle="Choose abilities" />
+            <Border
+                Stroke="{StaticResource ParchmentCardStrokeColor}"
                 StrokeThickness="1"
                 StrokeShape="RoundRectangle 10"
-                BackgroundColor="#F9FAFB"
+                BackgroundColor="{th:Hex Value='#F9FAFB'}"
                 Padding="8,4">
             <Grid ColumnDefinitions="*,Auto"
                   ColumnSpacing="6">
@@ -31,7 +39,7 @@
                         FontFamily="FASolid"
                         FontSize="13"
                         Padding="0"
-                        BackgroundColor="Transparent"
+                        BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
                         TextColor="{StaticResource SubtleTextColor}"
                         HeightRequest="24"
                         WidthRequest="24"
@@ -41,6 +49,7 @@
                         Clicked="OnOpenFiltersClicked" />
             </Grid>
         </Border>
+        </VerticalStackLayout>
 
         <Grid Grid.Row="1">
             <CollectionView x:Name="Results"
@@ -51,10 +60,10 @@
                 <CollectionView.ItemTemplate>
                     <DataTemplate>
                         <Border Padding="10,8"
-                                Stroke="{StaticResource SurfaceBorderColor}"
+                                Stroke="{StaticResource ParchmentCardStrokeColor}"
                                 StrokeThickness="1"
                                 StrokeShape="RoundRectangle 10"
-                                BackgroundColor="{StaticResource White}"
+                                BackgroundColor="{StaticResource ParchmentCardColor}"
                                 Margin="0,0,0,8">
                             <Border.GestureRecognizers>
                                 <TapGestureRecognizer Tapped="OnResultTapped"
@@ -87,7 +96,7 @@
                                         FontFamily="FASolid"
                                         FontSize="12"
                                         Padding="0"
-                                        BackgroundColor="Transparent"
+                                        BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
                                         TextColor="{StaticResource SubtleTextColor}"
                                         HeightRequest="18"
                                         WidthRequest="18"
@@ -129,7 +138,7 @@
     </Grid>
 
     <Grid IsVisible="{Binding IsFilterModalOpen, Source={x:Reference Root}}"
-          BackgroundColor="#66000000">
+          BackgroundColor="{th:Hex Value='#66000000'}">
         <Grid.GestureRecognizers>
             <TapGestureRecognizer Tapped="OnCancelFiltersClicked"/>
         </Grid.GestureRecognizers>
@@ -138,10 +147,10 @@
                 WidthRequest="360"
                 MaximumWidthRequest="420"
                 MaximumHeightRequest="560"
-                Stroke="{StaticResource SurfaceBorderColor}"
+                Stroke="{StaticResource ParchmentCardStrokeColor}"
                 StrokeThickness="1"
                 StrokeShape="RoundRectangle 12"
-                BackgroundColor="{StaticResource White}"
+                BackgroundColor="{StaticResource ParchmentCardColor}"
                 Padding="14">
             <Border.GestureRecognizers>
                 <TapGestureRecognizer />
@@ -149,7 +158,7 @@
             <Grid RowDefinitions="Auto,*,Auto"
                   RowSpacing="10">
                 <Label Text="Filters"
-                       FontAttributes="Bold"
+                       FontFamily="WolfsBane"
                        FontSize="18"/>
 
                 <ScrollView Grid.Row="1">

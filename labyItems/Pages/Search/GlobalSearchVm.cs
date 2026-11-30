@@ -224,6 +224,42 @@ public sealed class GlobalSearchVm : INotifyPropertyChanged
     public string PickerTitle => _picker?.Title ?? string.Empty;
     public string PickerConfirmText => _picker?.FooterOptions?.ConfirmText ?? "Save";
 
+    /// <summary>Etched section header: one per search kind, plus the global search page.</summary>
+    public string? SectionBannerSource => _picker is null or { AllowAllKinds: true }
+        ? IconAssets.SearchBanner
+        : _picker.Kind switch
+        {
+            GlobalSearchKind.Race => IconAssets.RacesBanner,
+            GlobalSearchKind.MultiRace => IconAssets.MultiRacesBanner,
+            GlobalSearchKind.Class => IconAssets.ClassesBanner,
+            GlobalSearchKind.MultiClass => IconAssets.MultiClassesBanner,
+            GlobalSearchKind.Ability => IconAssets.AbilitiesBanner,
+            GlobalSearchKind.Spell => IconAssets.SpellsBanner,
+            GlobalSearchKind.Miracle => IconAssets.MiraclesBanner,
+            GlobalSearchKind.Evocation => IconAssets.EvocationsBanner,
+            GlobalSearchKind.Neuronic => IconAssets.NeuronicsBanner,
+            GlobalSearchKind.Guild => IconAssets.GuildsBanner,
+            _ => IconAssets.SearchBanner
+        };
+
+    public bool HasSectionBanner => SectionBannerSource != null && !IsPickerMode;
+    public string SectionBannerTitle => _picker is null or { AllowAllKinds: true }
+        ? "Search"
+        : _picker.Kind switch
+        {
+            GlobalSearchKind.Race => "Races",
+            GlobalSearchKind.MultiRace => "Multi-Races",
+            GlobalSearchKind.Class => "Classes",
+            GlobalSearchKind.MultiClass => "Multi-Classes",
+            GlobalSearchKind.Ability => "Abilities",
+            GlobalSearchKind.Spell => "Spells",
+            GlobalSearchKind.Miracle => "Miracles",
+            GlobalSearchKind.Evocation => "Evocations",
+            GlobalSearchKind.Neuronic => "Neuronics",
+            GlobalSearchKind.Guild => "Guilds",
+            _ => "Search"
+        };
+
     public string SearchPlaceholder => _picker == null
         ? "Search abilities, spells, miracles, evocations, neuronics..."
         : "Search...";
@@ -718,6 +754,9 @@ public sealed class GlobalSearchVm : INotifyPropertyChanged
             }
             
             cancellationToken.ThrowIfCancellationRequested();
+            for (var i = 0; i < converted.Count; i++)
+                converted[i].IsAlternate = i % 2 == 1;
+
             LabyrintheSession.Shared.Publish(_accountVersion, () => FilteredResults = converted);
         }
         catch (OperationCanceledException)

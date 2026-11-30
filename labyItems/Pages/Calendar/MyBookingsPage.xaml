@@ -3,6 +3,7 @@
     x:Class="labyItems.Pages.Calendar.MyBookingsPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:labyItems.Controls"
     xmlns:helpers="clr-namespace:labyItems.Helpers"
     NavigationPage.HasNavigationBar="False"
     Shell.NavBarIsVisible="False"
@@ -24,7 +25,7 @@
                 </ImageButton>
 
                 <Label Grid.Column="1"
-                       FontAttributes="Bold"
+                       FontFamily="WolfsBane"
                        FontSize="18"
                        HorizontalTextAlignment="Center"
                        Text="My Bookings"
@@ -35,14 +36,18 @@
                        InputTransparent="True" />
             </Grid>
 
+            <controls:SectionBannerView Source="{x:Static helpers:IconAssets.BookingsBanner}"
+                                        Title="Bookings"
+                                        Subtitle="Your places at events" />
+
             <Label x:Name="LastUpdatedLabel"
                    IsVisible="False"
                    FontSize="13"
                    FontAttributes="Italic"
                    TextColor="{StaticResource Gray500}" />
 
-            <Border Padding="16,14"
-                    Stroke="{StaticResource SurfaceBorderColor}"
+            <Border BackgroundColor="{StaticResource ParchmentCardColor}" Padding="16,14"
+                    Stroke="{StaticResource ParchmentCardStrokeColor}"
                     StrokeShape="RoundRectangle 18">
                 <VerticalStackLayout x:Name="LegendHost"
                                      Spacing="8" />

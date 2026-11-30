@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<TabbedPage
+<TabbedPage xmlns:th="clr-namespace:labyItems.Theming"
     x:Class="labyItems.Pages.Characters.AdvanceCharacterPage"
     x:Name="Root"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
@@ -33,6 +33,9 @@
             <ScrollView>
                 <VerticalStackLayout Padding="16"
                                      Spacing="16">
+                    <controls:SectionBannerView Source="{x:Static helpers:IconAssets.AdvanceCharacterBanner}"
+                                                Title="Advance"
+                                                Subtitle="Spend your points" />
                     <VerticalStackLayout Spacing="8">
                         <Label Text="Points accrued"
                                FontAttributes="Bold"/>
@@ -111,7 +114,7 @@
 
                         <Border StrokeThickness="0"
                                 StrokeShape="RoundRectangle 8"
-                                BackgroundColor="#F9FAFB"
+                                BackgroundColor="{th:Hex Value='#F9FAFB'}"
                                 IsVisible="{Binding HasMultiRace}">
                             <Grid Padding="10,8"
                                   ColumnDefinitions="*,88,72,30,30,30"
@@ -137,7 +140,7 @@
                                         FontFamily="FASolid"
                                         FontSize="12"
                                         Padding="0"
-                                        BackgroundColor="Transparent"
+                                        BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
                                         TextColor="{StaticResource SubtleTextColor}"
                                         HeightRequest="18"
                                         WidthRequest="18"
@@ -152,7 +155,7 @@
                                         FontFamily="FASolid"
                                         FontSize="12"
                                         Padding="0"
-                                        BackgroundColor="Transparent"
+                                        BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
                                         TextColor="{StaticResource SubtleTextColor}"
                                         HeightRequest="18"
                                         WidthRequest="18"
@@ -168,7 +171,7 @@
                                         FontFamily="FASolid"
                                         FontSize="12"
                                         Padding="0"
-                                        BackgroundColor="Transparent"
+                                        BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
                                         TextColor="{StaticResource SubtleTextColor}"
                                         HeightRequest="18"
                                         WidthRequest="18"
@@ -236,7 +239,7 @@
                                              Spacing="8">
                             <BindableLayout.ItemTemplate>
                                 <DataTemplate>
-                                    <controls:ListItemRowView RowBackgroundColor="#F9FAFB">
+                                    <controls:ListItemRowView RowBackgroundColor="{th:Hex Value='#F9FAFB'}">
                                       <controls:ListItemRowView.CustomContent>
                                         <Grid Padding="10,8"
                                               ColumnDefinitions="*,88,72,30,30,30"
@@ -262,7 +265,7 @@
                                                     FontFamily="FASolid"
                                                     FontSize="12"
                                                     Padding="0"
-                                                    BackgroundColor="Transparent"
+                                                    BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
                                                     TextColor="{StaticResource SubtleTextColor}"
                                                     HeightRequest="18"
                                                     WidthRequest="18"
@@ -277,7 +280,7 @@
                                                     FontFamily="FASolid"
                                                     FontSize="12"
                                                     Padding="0"
-                                                    BackgroundColor="Transparent"
+                                                    BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
                                                     TextColor="{StaticResource SubtleTextColor}"
                                                     HeightRequest="18"
                                                     WidthRequest="18"
@@ -293,7 +296,7 @@
                                                     FontFamily="FASolid"
                                                     FontSize="12"
                                                     Padding="0"
-                                                    BackgroundColor="Transparent"
+                                                    BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
                                                     TextColor="{StaticResource SubtleTextColor}"
                                                     HeightRequest="18"
                                                     WidthRequest="18"
@@ -356,7 +359,7 @@
                                              Spacing="8">
                             <BindableLayout.ItemTemplate>
                                 <DataTemplate>
-                                    <controls:ListItemRowView RowBackgroundColor="#F9FAFB">
+                                    <controls:ListItemRowView RowBackgroundColor="{th:Hex Value='#F9FAFB'}">
                                       <controls:ListItemRowView.CustomContent>
                                         <Grid Padding="10,8"
                                               ColumnDefinitions="*,72,30,30,30"
@@ -376,7 +379,7 @@
                                                     FontFamily="FASolid"
                                                     FontSize="12"
                                                     Padding="0"
-                                                    BackgroundColor="Transparent"
+                                                    BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
                                                     TextColor="{StaticResource SubtleTextColor}"
                                                     HeightRequest="18"
                                                     WidthRequest="18"
@@ -391,7 +394,7 @@
                                                     FontFamily="FASolid"
                                                     FontSize="12"
                                                     Padding="0"
-                                                    BackgroundColor="Transparent"
+                                                    BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
                                                     TextColor="{StaticResource SubtleTextColor}"
                                                     HeightRequest="18"
                                                     WidthRequest="18"
@@ -406,7 +409,7 @@
                                                     FontFamily="FASolid"
                                                     FontSize="12"
                                                     Padding="0"
-                                                    BackgroundColor="Transparent"
+                                                    BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
                                                     TextColor="{StaticResource SubtleTextColor}"
                                                     HeightRequest="18"
                                                     WidthRequest="18"
@@ -454,7 +457,7 @@
                             <DataTemplate>
                                 <Border Style="{StaticResource CardBorderStyle}" Padding="12"
                                        StrokeShape="RoundRectangle 12"
-                                       Stroke="{StaticResource SurfaceBorderColor}">
+                                       Stroke="{StaticResource ParchmentCardStrokeColor}">
                                     <VerticalStackLayout Spacing="10">
                                         <Grid ColumnDefinitions="*,Auto"
                                               ColumnSpacing="8">
@@ -653,11 +656,11 @@
                     <VerticalStackLayout IsVisible="{Binding ShowEvilStairway}"
                                          Spacing="10">
                         <Label Text="Evil Stairway"
-                               FontAttributes="Bold"
+                               FontFamily="WolfsBane"
                                FontSize="18"/>
                         <Border Style="{StaticResource CardBorderStyle}" Padding="12"
                                StrokeShape="RoundRectangle 12"
-                               Stroke="{StaticResource SurfaceBorderColor}"
+                               Stroke="{StaticResource ParchmentCardStrokeColor}"
                                BindingContext="{Binding EvilStairway}">
                             <VerticalStackLayout Spacing="10">
                                 <Label Text="{Binding ListSourceLabel}"
@@ -785,13 +788,13 @@
                                 <DataTemplate>
                                     <Border Style="{StaticResource CardBorderStyle}" Padding="12"
                                            StrokeShape="RoundRectangle 12"
-                                           Stroke="{StaticResource SurfaceBorderColor}">
+                                           Stroke="{StaticResource ParchmentCardStrokeColor}">
                                         <VerticalStackLayout Spacing="10">
                                             <Grid ColumnDefinitions="*,Auto,Auto"
                                                   ColumnSpacing="8">
                                                 <VerticalStackLayout Spacing="2">
                                                     <Label Text="{Binding HeaderTitle}"
-                                                           FontAttributes="Bold"
+                                                           FontFamily="WolfsBane"
                                                            FontSize="16"/>
                                                     <Label Text="{Binding StateLabel}"
                                                            FontSize="12"
@@ -807,7 +810,7 @@
                                                     <ImageButton.Source>
                                                         <FontImageSource Glyph="✏️"
                                                                          Size="16"
-                                                                         Color="Black"/>
+                                                                         Color="{th:Hex Value='#000000'}"/>
                                                     </ImageButton.Source>
                                                 </ImageButton>
                                                 <controls:ChevronIconView Grid.Column="2"
@@ -920,7 +923,7 @@
                                                         <Border Stroke="{StaticResource SoftStrokeColor}"
                                                                 StrokeThickness="1"
                                                                 StrokeShape="RoundRectangle 6"
-                                                                BackgroundColor="#F9FAFB"
+                                                                BackgroundColor="{th:Hex Value='#F9FAFB'}"
                                                                 Padding="0">
                                                             <Grid HeightRequest="10"
                                                                   ColumnSpacing="0">
@@ -1101,12 +1104,12 @@
                             <DataTemplate>
                                 <Border Style="{StaticResource CardBorderStyle}" Padding="12"
                                        StrokeShape="RoundRectangle 12"
-                                       Stroke="{StaticResource SurfaceBorderColor}">
+                                       Stroke="{StaticResource ParchmentCardStrokeColor}">
                                     <VerticalStackLayout Spacing="10">
                                         <Grid ColumnDefinitions="*,Auto"
                                               ColumnSpacing="8">
                                             <Label Text="{Binding HeaderTitle}"
-                                                   FontAttributes="Bold"
+                                                   FontFamily="WolfsBane"
                                                    FontSize="16"/>
                                             <controls:ChevronIconView Grid.Column="1"
                                                                       IsExpanded="{Binding IsExpanded}"

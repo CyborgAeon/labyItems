@@ -8,20 +8,20 @@ public static class MagicColourExtensions
     public static Color ToColour(this MagicColours colour)
         => colour switch
         {
-            MagicColours.Red => Color.FromArgb("#EF4444"),
-            MagicColours.Blue => Color.FromArgb("#3B82F6"),
-            MagicColours.Green => Color.FromArgb("#10B981"),
-            MagicColours.Brown => Color.FromArgb("#8B5E3C"),
-            MagicColours.White => Color.FromArgb("#F3F4F6"),
-            MagicColours.Black => Color.FromArgb("#111827"),
-            MagicColours.Grey => Color.FromArgb("#9CA3AF"),
-            MagicColours.Gold => Color.FromArgb("#D4AF37"),
-            MagicColours.Bronze => Color.FromArgb("#CD7F32"),
-            MagicColours.Silver => Color.FromArgb("#C0C0C0"),
-            MagicColours.Ivory => Color.FromArgb("#F5F5DC"),
-            MagicColours.Ebony => Color.FromArgb("#2F1B0C"),
-            MagicColours.Jade => Color.FromArgb("#00A86B"),
-            MagicColours.Onyx => Color.FromArgb("#353839"),
-            _ => Color.FromArgb("#6B7280")
+            MagicColours.Red => global::labyItems.Theming.ThemePalette.Hex("#EF4444"),
+            MagicColours.Blue => global::labyItems.Theming.ThemePalette.Hex("#3B82F6"),
+            MagicColours.Green => global::labyItems.Theming.ThemePalette.Hex("#10B981"),
+            MagicColours.Brown => global::labyItems.Theming.ThemePalette.Hex("#8B5E3C"),
+            MagicColours.White => global::labyItems.Theming.ThemePalette.Hex("#F3F4F6"),
+            MagicColours.Black => global::labyItems.Theming.ThemePalette.Hex("#111827"),
+            MagicColours.Grey => global::labyItems.Theming.ThemePalette.Hex("#9CA3AF"),
+            MagicColours.Gold => global::labyItems.Theming.ThemePalette.Hex("#D4AF37"),
+            MagicColours.Bronze => global::labyItems.Theming.ThemePalette.Hex("#CD7F32"),
+            MagicColours.Silver => global::labyItems.Theming.ThemePalette.Hex("#C0C0C0"),
+            MagicColours.Ivory => global::labyItems.Theming.ThemePalette.Hex("#F5F5DC"),
+            MagicColours.Ebony => global::labyItems.Theming.ThemePalette.Hex("#2F1B0C"),
+            MagicColours.Jade => global::labyItems.Theming.ThemePalette.Hex("#00A86B"),
+            MagicColours.Onyx => global::labyItems.Theming.ThemePalette.Hex("#353839"),
+            _ => global::labyItems.Theming.ThemePalette.Hex("#6B7280")
         };
 }

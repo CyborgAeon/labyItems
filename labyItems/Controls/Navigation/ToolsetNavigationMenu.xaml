@@ -1,0 +1,701 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns:th="clr-namespace:labyItems.Theming"
+    x:Class="labyItems.Controls.ToolsetNavigationMenu"
+    x:Name="Root"
+    IsVisible="False"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:helpers="clr-namespace:labyItems.Helpers"
+    xmlns:controls="clr-namespace:labyItems.Controls">
+
+    <ContentView.Resources>
+        <Style TargetType="Button">
+            <Setter Property="BackgroundColor"
+                    Value="Transparent"/>
+            <Setter Property="TextColor"
+                    Value="{StaticResource Gray950}"/>
+            <Setter Property="Padding"
+                    Value="0"/>
+            <Setter Property="CornerRadius"
+                    Value="0"/>
+            <Setter Property="FontFamily"
+                    Value="WolfsBane"/>
+        </Style>
+    </ContentView.Resources>
+
+    <Grid x:Name="MenuOverlay"
+          BackgroundColor="{th:Hex Value='#66000000'}"
+          ColumnDefinitions="300,*"
+          IsVisible="False"
+          Opacity="0">
+        <Border x:Name="MenuPanel"
+                Background="{StaticResource ParchmentCardBrush}"
+                Padding="16,22"
+                Stroke="{StaticResource BrassGoldColor}"
+                StrokeThickness="2">
+            <Border.StrokeShape>
+                <RoundRectangle CornerRadius="0,28,28,0"/>
+            </Border.StrokeShape>
+            <ScrollView>
+                <VerticalStackLayout Spacing="14">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <HorizontalStackLayout Spacing="10" VerticalOptions="Center">
+                            <Image Source="{x:Static helpers:IconAssets.Logo}" WidthRequest="36" HeightRequest="32" Aspect="AspectFit" VerticalOptions="Center" />
+                            <Label FontFamily="WolfsBane"
+                                   FontSize="22"
+                                   Text="Navigate"
+                                   TextColor="{StaticResource ParchmentInkColor}"
+                                   VerticalTextAlignment="Center"/>
+                        </HorizontalStackLayout>
+                        <Button Grid.Column="1"
+                                Clicked="OnCloseMenuClicked"
+                                FontSize="20"
+                                Padding="4"
+                                Text="{x:Static helpers:FontAwesomeGlyphs.Close}"
+                                TextColor="{StaticResource BrassEdgeColor}">
+                            <Button.BackgroundColor>Transparent</Button.BackgroundColor>
+                        </Button>
+                    </Grid>
+                    <BoxView HeightRequest="1" Margin="0,-6,0,0">
+                        <BoxView.Background>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                <GradientStop Color="{th:Hex Value='#C9A24A'}" Offset="0" />
+                                <GradientStop Color="{th:Hex Value='#00C9A24A'}" Offset="1" />
+                            </LinearGradientBrush>
+                        </BoxView.Background>
+                    </BoxView>
+
+                    <Border x:Name="HomeRow"
+                            Padding="12,10"
+                            StrokeThickness="0"
+                            StrokeShape="RoundRectangle 18">
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnHomeTapped"/>
+                        </Border.GestureRecognizers>
+                        <Grid ColumnDefinitions="28,*,24"
+                              ColumnSpacing="8">
+                            <Border StyleId="seal" WidthRequest="26" HeightRequest="26" Padding="0" StrokeThickness="1" Stroke="{StaticResource BrassGoldColor}" Background="{StaticResource BrassParchmentBrush}" StrokeShape="RoundRectangle 13" HorizontalOptions="Center" VerticalOptions="Center">
+                                <Label FontFamily="FASolid" FontSize="12"
+                                   Text="{x:Static helpers:FontAwesomeGlyphs.Home}" HorizontalOptions="Center" VerticalOptions="Center"/>
+                            </Border>
+                            <Label Grid.Column="1"
+                                   FontFamily="WolfsBane"
+                                   FontSize="14"
+                                   HorizontalOptions="Fill"
+                                   HorizontalTextAlignment="Start"
+                                   Text="Home"
+                                   VerticalTextAlignment="Center"/>
+                            <Label Grid.Column="2"
+                                   Opacity="0"
+                                   Text="v"/>
+                        </Grid>
+                    </Border>
+
+                    <Border x:Name="CharactersRow"
+                            Padding="12,10"
+                            StrokeThickness="0"
+                            StrokeShape="RoundRectangle 18">
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnMakeCharacterTapped"/>
+                        </Border.GestureRecognizers>
+                        <Grid ColumnDefinitions="28,*,24"
+                              ColumnSpacing="8">
+                            <Border StyleId="seal" WidthRequest="26" HeightRequest="26" Padding="0" StrokeThickness="1" Stroke="{StaticResource BrassGoldColor}" Background="{StaticResource BrassParchmentBrush}" StrokeShape="RoundRectangle 13" HorizontalOptions="Center" VerticalOptions="Center">
+                                <Label FontFamily="FASolid" FontSize="12"
+                                   Text="{x:Static helpers:FontAwesomeGlyphs.User}" HorizontalOptions="Center" VerticalOptions="Center"/>
+                            </Border>
+                            <Label Grid.Column="1"
+                                   FontFamily="WolfsBane"
+                                   FontSize="14"
+                                   HorizontalOptions="Fill"
+                                   HorizontalTextAlignment="Start"
+                                   Text="Characters"
+                                   VerticalTextAlignment="Center"/>
+                            <Label Grid.Column="2"
+                                   Opacity="0"
+                                   Text="v"/>
+                        </Grid>
+                    </Border>
+
+                    <Border x:Name="ItemsRow"
+                            Padding="12,10"
+                            StrokeThickness="0"
+                            StrokeShape="RoundRectangle 18">
+                        <VerticalStackLayout Spacing="8">
+                            <Grid ColumnDefinitions="28,*,24"
+                                  ColumnSpacing="8">
+                                <Border StyleId="seal" WidthRequest="26" HeightRequest="26" Padding="0" StrokeThickness="1" Stroke="{StaticResource BrassGoldColor}" Background="{StaticResource BrassParchmentBrush}" StrokeShape="RoundRectangle 13" HorizontalOptions="Center" VerticalOptions="Center">
+                                <Label FontFamily="FASolid" FontSize="12"
+                                       Text="{x:Static helpers:FontAwesomeGlyphs.Items}" HorizontalOptions="Center" VerticalOptions="Center"/>
+                            </Border>
+                                <Label Grid.Column="1"
+                                       FontFamily="WolfsBane"
+                                       FontSize="14"
+                                       HorizontalOptions="Fill"
+                                       HorizontalTextAlignment="Start"
+                                       Text="Items"
+                                       VerticalTextAlignment="Center">
+                                    <Label.GestureRecognizers>
+                                        <TapGestureRecognizer Tapped="OnItemsGroupTapped"/>
+                                    </Label.GestureRecognizers>
+                                </Label>
+                                <controls:ChevronIconView Grid.Column="2"
+                                                          IsExpanded="{Binding Source={x:Reference Root}, Path=ItemsExpanded}"
+                                                          AnimateRotation="True"
+                                                          GlyphSize="14"
+                                                          GlyphColor="{StaticResource BrassEdgeColor}"
+                                                          HorizontalOptions="End"
+                                                          VerticalOptions="Center">
+                                    <controls:ChevronIconView.GestureRecognizers>
+                                        <TapGestureRecognizer Tapped="OnItemsGroupTapped"/>
+                                    </controls:ChevronIconView.GestureRecognizers>
+                                </controls:ChevronIconView>
+                            </Grid>
+
+                            <controls:AnimatedExpandView IsExpanded="{Binding Source={x:Reference Root}, Path=ItemsExpanded}">
+                                <Grid Padding="12,0,0,0"><BoxView WidthRequest="1" HorizontalOptions="Start" Color="{StaticResource BrassGoldColor}" /><VerticalStackLayout Padding="12,0,0,0"
+                                                     Spacing="6">
+                                    <Border x:Name="CalculateIspRow"
+                                            Padding="10,8"
+                                            StrokeThickness="0"
+                                            StrokeShape="RoundRectangle 14">
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="OnCalculateIspTapped"/>
+                                        </Border.GestureRecognizers>
+                                        <Grid ColumnDefinitions="28,*"
+                                              ColumnSpacing="8">
+                                            <Label FontFamily="FASolid"
+                                                   FontSize="16"
+                                                   HorizontalTextAlignment="Center"
+                                                   Text="{x:Static helpers:FontAwesomeGlyphs.Calculator}"
+                                                   VerticalTextAlignment="Center"/>
+                                            <Label Grid.Column="1"
+                                                   HorizontalOptions="Fill"
+                                                   HorizontalTextAlignment="Start"
+                                                   Text="Calculate ISP"
+                                                   VerticalTextAlignment="Center"/>
+                                        </Grid>
+                                    </Border>
+                                    <Border x:Name="CreateMpRow"
+                                            Padding="10,8"
+                                            StrokeThickness="0"
+                                            StrokeShape="RoundRectangle 14">
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="OnCreateMpTapped"/>
+                                        </Border.GestureRecognizers>
+                                        <Grid ColumnDefinitions="28,*"
+                                              ColumnSpacing="8">
+                                            <Label FontFamily="FASolid"
+                                                   FontSize="16"
+                                                   HorizontalTextAlignment="Center"
+                                                   Text="{x:Static helpers:FontAwesomeGlyphs.MonsterPointItem}"
+                                                   VerticalTextAlignment="Center"/>
+                                            <Label Grid.Column="1"
+                                                   HorizontalOptions="Fill"
+                                                   HorizontalTextAlignment="Start"
+                                                   Text="Create MP Item"
+                                                   VerticalTextAlignment="Center"/>
+                                        </Grid>
+                                    </Border>
+                                    <Border x:Name="ScrollBuilderRow"
+                                            Padding="10,8"
+                                            StrokeThickness="0"
+                                            StrokeShape="RoundRectangle 14">
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="OnScrollBuilderTapped"/>
+                                        </Border.GestureRecognizers>
+                                        <Grid ColumnDefinitions="28,*"
+                                              ColumnSpacing="8">
+                                            <Label FontFamily="FASolid"
+                                                   FontSize="16"
+                                                   HorizontalTextAlignment="Center"
+                                                   Text="{x:Static helpers:FontAwesomeGlyphs.Scroll}"
+                                                   VerticalTextAlignment="Center"/>
+                                            <Label Grid.Column="1"
+                                                   HorizontalOptions="Fill"
+                                                   HorizontalTextAlignment="Start"
+                                                   Text="scroll builder"
+                                                   VerticalTextAlignment="Center"/>
+                                        </Grid>
+                                    </Border>
+                                    <Border x:Name="CraftingRow"
+                                            Padding="10,8"
+                                            StrokeThickness="0"
+                                            StrokeShape="RoundRectangle 14">
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="OnCraftingTapped"/>
+                                        </Border.GestureRecognizers>
+                                        <Grid ColumnDefinitions="28,*"
+                                              ColumnSpacing="8">
+                                            <Label FontFamily="FASolid"
+                                                   FontSize="16"
+                                                   HorizontalTextAlignment="Center"
+                                                   Text="{x:Static helpers:FontAwesomeGlyphs.Crafting}"
+                                                   VerticalTextAlignment="Center"/>
+                                            <Label Grid.Column="1"
+                                                   HorizontalOptions="Fill"
+                                                   HorizontalTextAlignment="Start"
+                                                   Text="Crafting"
+                                                   VerticalTextAlignment="Center"/>
+                                        </Grid>
+                                    </Border>
+                                    <Border x:Name="ItemWalletRow"
+                                            Padding="10,8"
+                                            StrokeThickness="0"
+                                            StrokeShape="RoundRectangle 14">
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="OnItemWalletTapped"/>
+                                        </Border.GestureRecognizers>
+                                        <Grid ColumnDefinitions="28,*"
+                                              ColumnSpacing="8">
+                                            <Label FontFamily="FASolid"
+                                                   FontSize="16"
+                                                   HorizontalTextAlignment="Center"
+                                                   Text="{x:Static helpers:FontAwesomeGlyphs.Wallet}"
+                                                   VerticalTextAlignment="Center"/>
+                                            <Label Grid.Column="1"
+                                                   HorizontalOptions="Fill"
+                                                   HorizontalTextAlignment="Start"
+                                                   Text="Item Wallet"
+                                                   VerticalTextAlignment="Center"/>
+                                        </Grid>
+                                    </Border>
+                                </VerticalStackLayout></Grid>
+                            </controls:AnimatedExpandView>
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <Border x:Name="CreationsRow"
+                            Padding="12,10"
+                            StrokeThickness="0"
+                            StrokeShape="RoundRectangle 18">
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnOpenNonStandardDashboardTapped"/>
+                        </Border.GestureRecognizers>
+                        <Grid ColumnDefinitions="28,*,24"
+                              ColumnSpacing="8">
+                            <Border StyleId="seal" WidthRequest="26" HeightRequest="26" Padding="0" StrokeThickness="1" Stroke="{StaticResource BrassGoldColor}" Background="{StaticResource BrassParchmentBrush}" StrokeShape="RoundRectangle 13" HorizontalOptions="Center" VerticalOptions="Center">
+                                <Label FontFamily="FASolid" FontSize="12"
+                                   Text="{x:Static helpers:FontAwesomeGlyphs.Palette}" HorizontalOptions="Center" VerticalOptions="Center"/>
+                            </Border>
+                            <Label Grid.Column="1"
+                                   FontFamily="WolfsBane"
+                                   FontSize="14"
+                                   HorizontalOptions="Fill"
+                                   HorizontalTextAlignment="Start"
+                                   Text="Creations"
+                                   VerticalTextAlignment="Center"/>
+                            <Label Grid.Column="2"
+                                   Opacity="0"
+                                   Text="v"/>
+                        </Grid>
+                    </Border>
+                    <Border x:Name="SearchRow"
+                            Padding="12,10"
+                            StrokeThickness="0"
+                            StrokeShape="RoundRectangle 18">
+                        <VerticalStackLayout Spacing="8">
+                            <Grid ColumnDefinitions="28,*,24"
+                                  ColumnSpacing="8">
+                                <Border StyleId="seal" WidthRequest="26" HeightRequest="26" Padding="0" StrokeThickness="1" Stroke="{StaticResource BrassGoldColor}" Background="{StaticResource BrassParchmentBrush}" StrokeShape="RoundRectangle 13" HorizontalOptions="Center" VerticalOptions="Center">
+                                <Label FontFamily="FASolid" FontSize="12"
+                                       Text="{x:Static helpers:FontAwesomeGlyphs.Search}" HorizontalOptions="Center" VerticalOptions="Center"/>
+                            </Border>
+                                <Label Grid.Column="1"
+                                       FontFamily="WolfsBane"
+                                       FontSize="14"
+                                       HorizontalOptions="Fill"
+                                       HorizontalTextAlignment="Start"
+                                       Text="Search"
+                                       VerticalTextAlignment="Center">
+                                    <Label.GestureRecognizers>
+                                        <TapGestureRecognizer Tapped="OnSearchGroupTapped"/>
+                                    </Label.GestureRecognizers>
+                                </Label>
+                                <controls:ChevronIconView Grid.Column="2"
+                                                          IsExpanded="{Binding Source={x:Reference Root}, Path=SearchExpanded}"
+                                                          AnimateRotation="True"
+                                                          GlyphSize="14"
+                                                          GlyphColor="{StaticResource BrassEdgeColor}"
+                                                          HorizontalOptions="End"
+                                                          VerticalOptions="Center">
+                                    <controls:ChevronIconView.GestureRecognizers>
+                                        <TapGestureRecognizer Tapped="OnSearchGroupTapped"/>
+                                    </controls:ChevronIconView.GestureRecognizers>
+                                </controls:ChevronIconView>
+                            </Grid>
+
+                            <controls:AnimatedExpandView IsExpanded="{Binding Source={x:Reference Root}, Path=SearchExpanded}">
+                                <Grid Padding="12,0,0,0"><BoxView WidthRequest="1" HorizontalOptions="Start" Color="{StaticResource BrassGoldColor}" /><VerticalStackLayout Padding="12,0,0,0"
+                                                     Spacing="6">
+                                    <Border x:Name="SearchGlobalRow"
+                                            Padding="10,8"
+                                            StrokeThickness="0"
+                                            StrokeShape="RoundRectangle 14">
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="OnGlobalSearchTapped"/>
+                                        </Border.GestureRecognizers>
+                                        <Grid ColumnDefinitions="28,*"
+                                              ColumnSpacing="8">
+                                            <Label FontFamily="FASolid"
+                                                   FontSize="16"
+                                                   HorizontalTextAlignment="Center"
+                                                   Text="{x:Static helpers:FontAwesomeGlyphs.Globe}"
+                                                   VerticalTextAlignment="Center"/>
+                                            <Label Grid.Column="1"
+                                                   HorizontalOptions="Fill"
+                                                   HorizontalTextAlignment="Start"
+                                                   Text="Global"
+                                                   VerticalTextAlignment="Center"/>
+                                        </Grid>
+                                    </Border>
+                                    <Border x:Name="SearchSpellsRow"
+                                            Padding="10,8"
+                                            StrokeThickness="0"
+                                            StrokeShape="RoundRectangle 14">
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="OnSearchSpellsTapped"/>
+                                        </Border.GestureRecognizers>
+                                        <Grid ColumnDefinitions="28,*"
+                                              ColumnSpacing="8">
+                                            <Label FontFamily="FASolid"
+                                                   FontSize="16"
+                                                   HorizontalTextAlignment="Center"
+                                                   Text="{x:Static helpers:FontAwesomeGlyphs.Wand}"
+                                                   VerticalTextAlignment="Center"/>
+                                            <Label Grid.Column="1"
+                                                   HorizontalOptions="Fill"
+                                                   HorizontalTextAlignment="Start"
+                                                   Text="Spells"
+                                                   VerticalTextAlignment="Center"/>
+                                        </Grid>
+                                    </Border>
+                                    <Border x:Name="SearchMiraclesRow"
+                                            Padding="10,8"
+                                            StrokeThickness="0"
+                                            StrokeShape="RoundRectangle 14">
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="OnSearchMiraclesTapped"/>
+                                        </Border.GestureRecognizers>
+                                        <Grid ColumnDefinitions="28,*"
+                                              ColumnSpacing="8">
+                                            <Label FontFamily="FASolid"
+                                                   FontSize="16"
+                                                   HorizontalTextAlignment="Center"
+                                                   Text="{x:Static helpers:FontAwesomeGlyphs.Miracle}"
+                                                   VerticalTextAlignment="Center"/>
+                                            <Label Grid.Column="1"
+                                                   HorizontalOptions="Fill"
+                                                   HorizontalTextAlignment="Start"
+                                                   Text="Miracles"
+                                                   VerticalTextAlignment="Center"/>
+                                        </Grid>
+                                    </Border>
+                                    <Border x:Name="SearchEvocationsRow"
+                                            Padding="10,8"
+                                            StrokeThickness="0"
+                                            StrokeShape="RoundRectangle 14">
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="OnSearchEvocationsTapped"/>
+                                        </Border.GestureRecognizers>
+                                        <Grid ColumnDefinitions="28,*"
+                                              ColumnSpacing="8">
+                                            <Label FontFamily="FASolid"
+                                                   FontSize="16"
+                                                   HorizontalTextAlignment="Center"
+                                                   Text="{x:Static helpers:FontAwesomeGlyphs.Tree}"
+                                                   VerticalTextAlignment="Center"/>
+                                            <Label Grid.Column="1"
+                                                   HorizontalOptions="Fill"
+                                                   HorizontalTextAlignment="Start"
+                                                   Text="Evocations"
+                                                   VerticalTextAlignment="Center"/>
+                                        </Grid>
+                                    </Border>
+                                    <Border x:Name="SearchNeuronicsRow"
+                                            Padding="10,8"
+                                            StrokeThickness="0"
+                                            StrokeShape="RoundRectangle 14">
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="OnSearchNeuronicsTapped"/>
+                                        </Border.GestureRecognizers>
+                                        <Grid ColumnDefinitions="28,*"
+                                              ColumnSpacing="8">
+                                            <Image Source="{x:Static helpers:IconAssets.Neuronic}"
+                                                   WidthRequest="17"
+                                                   HeightRequest="17"
+                                                   HorizontalOptions="Center"
+                                                   VerticalOptions="Center"/>
+                                            <Label Grid.Column="1"
+                                                   HorizontalOptions="Fill"
+                                                   HorizontalTextAlignment="Start"
+                                                   Text="Neuronics"
+                                                   VerticalTextAlignment="Center"/>
+                                        </Grid>
+                                    </Border>
+                                    <Border x:Name="SearchClassesRow"
+                                            Padding="10,8"
+                                            StrokeThickness="0"
+                                            StrokeShape="RoundRectangle 14">
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="OnSearchClassesTapped"/>
+                                        </Border.GestureRecognizers>
+                                        <Grid ColumnDefinitions="28,*"
+                                              ColumnSpacing="8">
+                                            <Label FontFamily="FASolid"
+                                                   FontSize="16"
+                                                   HorizontalTextAlignment="Center"
+                                                   Text="{x:Static helpers:FontAwesomeGlyphs.CharacterClass}"
+                                                   VerticalTextAlignment="Center"/>
+                                            <Label Grid.Column="1"
+                                                   HorizontalOptions="Fill"
+                                                   HorizontalTextAlignment="Start"
+                                                   Text="Classes"
+                                                   VerticalTextAlignment="Center"/>
+                                        </Grid>
+                                    </Border>
+                                    <Border x:Name="SearchRacesRow"
+                                            Padding="10,8"
+                                            StrokeThickness="0"
+                                            StrokeShape="RoundRectangle 14">
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="OnSearchRacesTapped"/>
+                                        </Border.GestureRecognizers>
+                                        <Grid ColumnDefinitions="28,*"
+                                              ColumnSpacing="8">
+                                            <Label FontFamily="FASolid"
+                                                   FontSize="16"
+                                                   HorizontalTextAlignment="Center"
+                                                   Text="{x:Static helpers:FontAwesomeGlyphs.Race}"
+                                                   VerticalTextAlignment="Center"/>
+                                            <Label Grid.Column="1"
+                                                   HorizontalOptions="Fill"
+                                                   HorizontalTextAlignment="Start"
+                                                   Text="Races"
+                                                   VerticalTextAlignment="Center"/>
+                                        </Grid>
+                                    </Border>
+                                    <Border x:Name="SearchAbilitiesRow"
+                                            Padding="10,8"
+                                            StrokeThickness="0"
+                                            StrokeShape="RoundRectangle 14">
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="OnSearchAbilitiesTapped"/>
+                                        </Border.GestureRecognizers>
+                                        <Grid ColumnDefinitions="28,*"
+                                              ColumnSpacing="8">
+                                            <Label FontFamily="FASolid"
+                                                   FontSize="16"
+                                                   HorizontalTextAlignment="Center"
+                                                   Text="{x:Static helpers:FontAwesomeGlyphs.Lightning}"
+                                                   VerticalTextAlignment="Center"/>
+                                            <Label Grid.Column="1"
+                                                   HorizontalOptions="Fill"
+                                                   HorizontalTextAlignment="Start"
+                                                   Text="Abilities"
+                                                   VerticalTextAlignment="Center"/>
+                                        </Grid>
+                                    </Border>
+                                    <Border x:Name="SearchGuildsRow"
+                                            Padding="10,8"
+                                            StrokeThickness="0"
+                                            StrokeShape="RoundRectangle 14">
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="OnSearchGuildsTapped"/>
+                                        </Border.GestureRecognizers>
+                                        <Grid ColumnDefinitions="28,*"
+                                              ColumnSpacing="8">
+                                            <Label FontFamily="FASolid"
+                                                   FontSize="16"
+                                                   HorizontalTextAlignment="Center"
+                                                   Text="{x:Static helpers:FontAwesomeGlyphs.Guild}"
+                                                   VerticalTextAlignment="Center"/>
+                                            <Label Grid.Column="1"
+                                                   HorizontalOptions="Fill"
+                                                   HorizontalTextAlignment="Start"
+                                                   Text="Guilds"
+                                                   VerticalTextAlignment="Center"/>
+                                        </Grid>
+                                    </Border>
+                                    <Border x:Name="SearchMultiClassesRow"
+                                            Padding="10,8"
+                                            StrokeThickness="0"
+                                            StrokeShape="RoundRectangle 14">
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="OnSearchMultiClassesTapped"/>
+                                        </Border.GestureRecognizers>
+                                        <Grid ColumnDefinitions="28,*"
+                                              ColumnSpacing="8">
+                                            <Label FontFamily="FASolid"
+                                                   FontSize="16"
+                                                   HorizontalTextAlignment="Center"
+                                                   Text="{x:Static helpers:FontAwesomeGlyphs.MultiClass}"
+                                                   VerticalTextAlignment="Center"/>
+                                            <Label Grid.Column="1"
+                                                   HorizontalOptions="Fill"
+                                                   HorizontalTextAlignment="Start"
+                                                   Text="Multi-classes"
+                                                   VerticalTextAlignment="Center"/>
+                                        </Grid>
+                                    </Border>
+                                    <Border x:Name="SearchMultiRacesRow"
+                                            Padding="10,8"
+                                            StrokeThickness="0"
+                                            StrokeShape="RoundRectangle 14">
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="OnSearchMultiRacesTapped"/>
+                                        </Border.GestureRecognizers>
+                                        <Grid ColumnDefinitions="28,*"
+                                              ColumnSpacing="8">
+                                            <Label FontFamily="FASolid"
+                                                   FontSize="16"
+                                                   HorizontalTextAlignment="Center"
+                                                   Text="{x:Static helpers:FontAwesomeGlyphs.MultiRace}"
+                                                   VerticalTextAlignment="Center"/>
+                                            <Label Grid.Column="1"
+                                                   HorizontalOptions="Fill"
+                                                   HorizontalTextAlignment="Start"
+                                                   Text="Multi-races"
+                                                   VerticalTextAlignment="Center"/>
+                                        </Grid>
+                                    </Border>
+                                </VerticalStackLayout></Grid>
+                            </controls:AnimatedExpandView>
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <Border x:Name="TradeRow"
+                            Padding="12,10"
+                            StrokeThickness="0"
+                            StrokeShape="RoundRectangle 18">
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnInitiateTradeTapped"/>
+                        </Border.GestureRecognizers>
+                        <Grid ColumnDefinitions="28,*,24"
+                              ColumnSpacing="8">
+                            <Border StyleId="seal" WidthRequest="26" HeightRequest="26" Padding="0" StrokeThickness="1" Stroke="{StaticResource BrassGoldColor}" Background="{StaticResource BrassParchmentBrush}" StrokeShape="RoundRectangle 13" HorizontalOptions="Center" VerticalOptions="Center">
+                                <Label FontFamily="FASolid" FontSize="12"
+                                   Text="{x:Static helpers:FontAwesomeGlyphs.Mobile}" HorizontalOptions="Center" VerticalOptions="Center"/>
+                            </Border>
+                            <Label Grid.Column="1"
+                                   FontFamily="WolfsBane"
+                                   FontSize="14"
+                                   HorizontalOptions="Fill"
+                                   HorizontalTextAlignment="Start"
+                                   Text="Trade"
+                                   VerticalTextAlignment="Center"/>
+                            <Label Grid.Column="2"
+                                   Opacity="0"
+                                   Text="v"/>
+                        </Grid>
+                    </Border>
+                    <Border x:Name="CalendarRow"
+                            Padding="12,10"
+                            StrokeThickness="0"
+                            StrokeShape="RoundRectangle 18">
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnOpenCalendarTapped"/>
+                        </Border.GestureRecognizers>
+                        <Grid ColumnDefinitions="28,*,24"
+                              ColumnSpacing="8">
+                            <Border StyleId="seal" WidthRequest="26" HeightRequest="26" Padding="0" StrokeThickness="1" Stroke="{StaticResource BrassGoldColor}" Background="{StaticResource BrassParchmentBrush}" StrokeShape="RoundRectangle 13" HorizontalOptions="Center" VerticalOptions="Center">
+                                <Label FontFamily="FASolid" FontSize="12"
+                                   Text="{x:Static helpers:FontAwesomeGlyphs.Calendar}" HorizontalOptions="Center" VerticalOptions="Center"/>
+                            </Border>
+                            <Label Grid.Column="1"
+                                   FontFamily="WolfsBane"
+                                   FontSize="14"
+                                   HorizontalOptions="Fill"
+                                   HorizontalTextAlignment="Start"
+                                   Text="Calendar"
+                                   VerticalTextAlignment="Center"/>
+                            <Label x:Name="CalendarLockIcon"
+                                   Grid.Column="2"
+                                   IsVisible="False"
+                                   FontFamily="FASolid"
+                                   Text="{x:Static helpers:FontAwesomeGlyphs.Lock}"
+                                   VerticalTextAlignment="Center"
+                                   SemanticProperties.Description="Calendar requires a member login"/>
+                        </Grid>
+                    </Border>
+                    <Border x:Name="MapRow"
+                            Padding="12,10"
+                            StrokeThickness="0"
+                            StrokeShape="RoundRectangle 18">
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnOpenPrimusMapClicked"/>
+                        </Border.GestureRecognizers>
+                        <Grid ColumnDefinitions="28,*,24"
+                              ColumnSpacing="8">
+                            <Border StyleId="seal" WidthRequest="26" HeightRequest="26" Padding="0" StrokeThickness="1" Stroke="{StaticResource BrassGoldColor}" Background="{StaticResource BrassParchmentBrush}" StrokeShape="RoundRectangle 13" HorizontalOptions="Center" VerticalOptions="Center">
+                                <Label FontFamily="FASolid" FontSize="12"
+                                   Text="{x:Static helpers:FontAwesomeGlyphs.Map}" HorizontalOptions="Center" VerticalOptions="Center"/>
+                            </Border>
+                            <Label Grid.Column="1"
+                                   FontFamily="WolfsBane"
+                                   FontSize="14"
+                                   HorizontalOptions="Fill"
+                                   HorizontalTextAlignment="Start"
+                                   Text="Map of Primus"
+                                   VerticalTextAlignment="Center"/>
+                        </Grid>
+                    </Border>
+                    <Border x:Name="LogoutRow"
+                            Padding="12,10"
+                            StrokeThickness="0"
+                            StrokeShape="RoundRectangle 18">
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnSwitchAccountClicked"/>
+                        </Border.GestureRecognizers>
+                        <Grid ColumnDefinitions="28,*,24"
+                              ColumnSpacing="8">
+                            <Border StyleId="seal" WidthRequest="26" HeightRequest="26" Padding="0" StrokeThickness="1" Stroke="{StaticResource BrassGoldColor}" Background="{StaticResource BrassParchmentBrush}" StrokeShape="RoundRectangle 13" HorizontalOptions="Center" VerticalOptions="Center">
+                                <Label FontFamily="FASolid" FontSize="12"
+                                   Text="{x:Static helpers:FontAwesomeGlyphs.Logout}" HorizontalOptions="Center" VerticalOptions="Center"/>
+                            </Border>
+                            <Label Grid.Column="1"
+                                   FontFamily="WolfsBane"
+                                   FontSize="14"
+                                   HorizontalOptions="Fill"
+                                   HorizontalTextAlignment="Start"
+                                   Text="Switch account"
+                                   VerticalTextAlignment="Center"/>
+                        </Grid>
+                    </Border>
+                    <Border x:Name="SettingsRow"
+                            Padding="12,10"
+                            StrokeThickness="0"
+                            StrokeShape="RoundRectangle 18">
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnSettingsTapped"/>
+                        </Border.GestureRecognizers>
+                        <Grid ColumnDefinitions="28,*,24"
+                              ColumnSpacing="8">
+                            <Border StyleId="seal" WidthRequest="26" HeightRequest="26" Padding="0" StrokeThickness="1" Stroke="{StaticResource BrassGoldColor}" Background="{StaticResource BrassParchmentBrush}" StrokeShape="RoundRectangle 13" HorizontalOptions="Center" VerticalOptions="Center">
+                                <Label FontFamily="FASolid" FontSize="12"
+                                   Text="{x:Static helpers:FontAwesomeGlyphs.Settings}" HorizontalOptions="Center" VerticalOptions="Center"/>
+                            </Border>
+                            <Label Grid.Column="1"
+                                   FontFamily="WolfsBane"
+                                   FontSize="14"
+                                   HorizontalOptions="Fill"
+                                   HorizontalTextAlignment="Start"
+                                   Text="Settings"
+                                   VerticalTextAlignment="Center"/>
+                            <Label Grid.Column="2"
+                                   Opacity="0"
+                                   Text="v"/>
+                        </Grid>
+                    </Border>
+                </VerticalStackLayout>
+            </ScrollView>
+        </Border>
+
+        <BoxView Grid.Column="1"
+                 BackgroundColor="Transparent">
+            <BoxView.GestureRecognizers>
+                <TapGestureRecognizer Tapped="OnCloseMenuTapped"/>
+            </BoxView.GestureRecognizers>
+        </BoxView>
+    </Grid>
+</ContentView>

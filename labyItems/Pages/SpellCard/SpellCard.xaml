@@ -6,12 +6,12 @@
     xmlns:controls="clr-namespace:labyItems.Controls"
     xmlns:spellCard="clr-namespace:labyItems.Pages.SpellCard"
     NavigationPage.HasNavigationBar="False"
-    Shell.NavBarIsVisible="False">
+    Shell.NavBarIsVisible="False" BackgroundColor="{StaticResource ParchmentColor}">
     <Grid RowDefinitions="Auto,*">
     <controls:DetailPageHeader x:Name="DetailHeader" HeaderText="Wizard Grimoire"/>
     <ScrollView Grid.Row="1">
-        <VerticalStackLayout Padding="16">
-            <spellCard:SpellDetailCardView x:Name="SpellDetails" />
+        <VerticalStackLayout Padding="12,12,12,20">
+            <controls:FolioPanel><spellCard:SpellDetailCardView x:Name="SpellDetails" /></controls:FolioPanel>
         </VerticalStackLayout>
     </ScrollView>
     </Grid>

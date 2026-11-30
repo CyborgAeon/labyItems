@@ -65,7 +65,7 @@ public partial class MultiClassDetailCardView : ContentView
         foreach (var option in Definition?.AvailabilityOptions ?? [])
         {
             var selected = ReferenceEquals(option, _selectedAvailability);
-            AvailabilityRows.Add(new(option, $"{TotalCost(option)} pts", selected ? Color.FromArgb("#F4E7C4") : RowColor(AvailabilityRows.Count), selected ? Color.FromArgb("#8F2634") : Colors.Transparent, selected ? 1d : 0d));
+            AvailabilityRows.Add(new(option, $"{TotalCost(option)} pts", selected ? global::labyItems.Theming.ThemePalette.Hex("#F4E7C4") : RowColor(AvailabilityRows.Count), selected ? global::labyItems.Theming.ThemePalette.Hex("#8F2634") : Colors.Transparent, selected ? 1d : 0d));
         }
     }
 
@@ -97,7 +97,7 @@ public partial class MultiClassDetailCardView : ContentView
     private static int ParseLevel(string value) => int.TryParse(value, out var result) ? result : 0;
     private static string Join(IEnumerable<string>? values) => string.Join(", ", values?.Where(x => !string.IsNullOrWhiteSpace(x)) ?? []);
     private static string NotesText(JsonElement value) => value.ValueKind switch { JsonValueKind.String => value.GetString() ?? string.Empty, JsonValueKind.Array => string.Join(", ", value.EnumerateArray().Select(x => x.ToString())), _ => string.Empty };
-    private static Color RowColor(int index) => index % 2 == 0 ? Colors.White : Color.FromArgb("#FAF8F3");
+    private static Color RowColor(int index) => index % 2 == 0 ? Colors.Transparent : global::labyItems.Theming.ThemePalette.Hex("#F3E6C6");
     public sealed record ValueCell(int Level, string Value, bool ShowDivider = false, bool PrefixLevel = false) { public string LevelText => PrefixLevel ? $"L{Level}" : Level.ToString(); public string ValueText => Value; }
     public sealed record AvailabilityRow(MultiClassAvailabilityOption Option, string TotalText, Color RowBackgroundColor, Color BorderColor, double BorderThickness) { public string Display => Option.Display; }
     public sealed record LevelRow(int Level, string Name, string Detail, string AbilityRef, Color RowBackgroundColor) { public string LevelText => Level.ToString(); public bool HasDetails => !string.IsNullOrWhiteSpace(AbilityRef) || !string.IsNullOrWhiteSpace(Detail); }

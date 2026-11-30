@@ -8,8 +8,6 @@
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="Resources/Styles/Colors.xaml"/>
-                <ResourceDictionary Source="Resources/Styles/Styles.xaml"/>
                 <ResourceDictionary>
                     <controls:BooleanToChevronConverter x:Key="ChevronConverter"/>
                     <conv:InverseBoolConverter x:Key="InverseBoolConverter"/>

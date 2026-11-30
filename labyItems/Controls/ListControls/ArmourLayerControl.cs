@@ -232,7 +232,7 @@ public class ArmourLayerControl : ContentView
             WidthRequest = 40,
             HeightRequest = 40,
             Padding = new Thickness(0),
-            BackgroundColor = (Color?)Application.Current?.Resources["Primary"] ?? Colors.Purple,
+            BackgroundColor = (Color?)Application.Current?.Resources["Primary"] ?? global::labyItems.Theming.ThemePalette.Adapt(Colors.Purple),
         };
         deleteButton.Clicked += (_, __) =>
         {
@@ -271,8 +271,8 @@ public class ArmourLayerControl : ContentView
             HeightRequest = 40,
             Padding = new Thickness(0),
             IsEnabled = rowCanAdd,
-            BackgroundColor = rowCanAdd ? (Color?)Application.Current?.Resources["Primary"] ?? Colors.Purple : Colors.Gray,
-            TextColor = Colors.White,
+            BackgroundColor = rowCanAdd ? (Color?)Application.Current?.Resources["Primary"] ?? global::labyItems.Theming.ThemePalette.Adapt(Colors.Purple) : global::labyItems.Theming.ThemePalette.Adapt(Colors.Gray),
+            TextColor = global::labyItems.Theming.ThemePalette.Adapt(Colors.White),
             Opacity = rowCanAdd ? 1.0 : 0.5,
         };
         addButton.Clicked += (_, __) =>

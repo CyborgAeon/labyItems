@@ -27,11 +27,15 @@
               ColumnSpacing="8">
           <controls:BackNavigationButton Command="{Binding Source={x:Reference RootPage}, Path=BackNavigationCommand}" />
           <Label Grid.Column="1"
-                 FontAttributes="Bold"
+                 FontFamily="WolfsBane"
                  FontSize="28"
                  Text="Spells"
                  VerticalTextAlignment="Center" />
         </Grid>
+
+        <controls:SectionBannerView Source="{x:Static helpers:IconAssets.MagicItemsBanner}"
+                                    Title="Magic"
+                                    Subtitle="Spells bound to items" />
 
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
         <controls:DictionarySearchBar Grid.Column="0" x:Name="SpellSearch"
@@ -44,7 +48,7 @@
                                       ClearAfterResultSelection="True"
                                       KeyboardAvoidanceEnabled="True"
                                       IsEnabled="{Binding Source={x:Reference RootPage}, Path=IsLoading, Converter={StaticResource InverseBoolConverter}}"/>
-        <Button Grid.Column="1" Text="{x:Static helpers:FontAwesomeGlyphs.Search}" FontFamily="FASolid" FontSize="16" Padding="0" WidthRequest="44" HeightRequest="44" MinimumWidthRequest="0" MinimumHeightRequest="0" BackgroundColor="Transparent" TextColor="{StaticResource SubtleTextColor}" BorderColor="{StaticResource SurfaceBorderColor}" BorderWidth="1" CornerRadius="10" VerticalOptions="Center" Clicked="OnSearchSpellsClicked" />
+        <Button Grid.Column="1" Text="{x:Static helpers:FontAwesomeGlyphs.Search}" FontFamily="FASolid" FontSize="16" Padding="0" WidthRequest="44" HeightRequest="44" MinimumWidthRequest="0" MinimumHeightRequest="0" BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" Shadow="{x:Null}" TextColor="{StaticResource SubtleTextColor}" BorderColor="{StaticResource SurfaceBorderColor}" BorderWidth="1" CornerRadius="10" VerticalOptions="Center" Clicked="OnSearchSpellsClicked" />
         </Grid>
 
         <Label Text="No spells selected yet."

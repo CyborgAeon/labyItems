@@ -1,6 +1,7 @@
-﻿<?xml version="1.0" encoding="UTF-8" ?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <?xaml-comp compile="true" ?>
-<ResourceDictionary 
+<ResourceDictionary xmlns:th="clr-namespace:labyItems.Theming"
+    x:Class="labyItems.Resources.Styles.AppStyles"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
 
@@ -23,35 +24,31 @@
         <Setter Property="BackgroundColor" Value="{StaticResource Gray950}" />
     </Style>
 
+    <!-- Brass plaque buttons. Buttons that set BackgroundColor="Transparent" also need
+         Background="{StaticResource TransparentBrush}", because Background wins over BackgroundColor. -->
     <Style TargetType="Button">
-        <Setter Property="TextColor" Value="{StaticResource White}" />
-        <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
-        <Setter Property="FontFamily" Value="LibreCaslonTextRegular"/>
+        <Setter Property="TextColor" Value="{StaticResource BrassInkColor}" />
+        <Setter Property="Background" Value="{StaticResource BrassBrush}" />
+        <Setter Property="BorderColor" Value="{StaticResource BrassEdgeColor}" />
+        <Setter Property="FontFamily" Value="WolfsBane"/>
         <Setter Property="FontSize" Value="14"/>
-        <Setter Property="BorderWidth" Value="0"/>
+        <Setter Property="BorderWidth" Value="1"/>
         <Setter Property="CornerRadius" Value="8"/>
-        <Setter Property="Padding" Value="14,10"/>
+        <Setter Property="Padding" Value="16,10"/>
         <Setter Property="MinimumHeightRequest" Value="44"/>
         <Setter Property="MinimumWidthRequest" Value="44"/>
-        <Style.Triggers>
-            <Trigger TargetType="Button" Property="FontAttributes" Value="Bold">
-                <Setter Property="FontFamily" Value="LibreCaslonTextBold" />
-            </Trigger>
-            <Trigger TargetType="Button" Property="FontAttributes" Value="Italic">
-                <Setter Property="FontFamily" Value="LibreCaslonTextItalic" />
-            </Trigger>
-            <Trigger TargetType="Button" Property="FontAttributes" Value="Bold, Italic">
-                <Setter Property="FontFamily" Value="LibreCaslonTextBold" />
-            </Trigger>
-        </Style.Triggers>
+        <Setter Property="Shadow">
+            <Shadow Brush="{th:HexBrush Value='#7A5418'}" Offset="0,2" Radius="0" Opacity="0.9" />
+        </Setter>
         <Setter Property="VisualStateManager.VisualStateGroups">
             <VisualStateGroupList>
                 <VisualStateGroup x:Name="CommonStates">
                     <VisualState x:Name="Normal" />
                     <VisualState x:Name="Disabled">
                         <VisualState.Setters>
-                            <Setter Property="TextColor" Value="{StaticResource Gray950}" />
-                            <Setter Property="BackgroundColor" Value="{StaticResource Gray200}" />
+                            <Setter Property="TextColor" Value="{StaticResource BrassDisabledTextColor}" />
+                            <Setter Property="Background" Value="{StaticResource BrassDisabledBrush}" />
+                            <Setter Property="BorderColor" Value="{th:Hex Value='#BFB093'}" />
                         </VisualState.Setters>
                     </VisualState>
                     <VisualState x:Name="PointerOver" />
@@ -60,8 +57,25 @@
         </Setter>
     </Style>
 
+    <!-- Secondary brass plaque button: gold-edged parchment. -->
+    <Style TargetType="Button" x:Key="SecondaryButtonStyle">
+        <Setter Property="TextColor" Value="{StaticResource BrassDarkInkColor}" />
+        <Setter Property="Background" Value="{StaticResource BrassParchmentBrush}" />
+        <Setter Property="BorderColor" Value="{StaticResource BrassGoldColor}" />
+        <Setter Property="BorderWidth" Value="1"/>
+        <Setter Property="FontFamily" Value="WolfsBane"/>
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="CornerRadius" Value="8"/>
+        <Setter Property="Padding" Value="16,10"/>
+        <Setter Property="MinimumHeightRequest" Value="44"/>
+        <Setter Property="MinimumWidthRequest" Value="44"/>
+        <Setter Property="Shadow">
+            <Shadow Brush="{th:HexBrush Value='#D6B873'}" Offset="0,2" Radius="0" Opacity="1" />
+        </Setter>
+    </Style>
+
     <Style TargetType="CheckBox">
-        <Setter Property="Color" Value="{StaticResource Primary}" />
+        <Setter Property="Color" Value="{th:Hex Value='#B08A3A'}" />
         <Setter Property="MinimumHeightRequest" Value="44"/>
         <Setter Property="MinimumWidthRequest" Value="44"/>
         <Setter Property="VisualStateManager.VisualStateGroups">
@@ -164,9 +178,9 @@
     </Style>
 
     <Style TargetType="Border" x:Key="CardBorderStyle">
-        <Setter Property="Stroke" Value="{StaticResource Gray200}" />
+        <Setter Property="Stroke" Value="{StaticResource ParchmentCardStrokeColor}" />
         <Setter Property="StrokeShape" Value="RoundRectangle 8" />
-        <Setter Property="BackgroundColor" Value="{StaticResource White}" />
+        <Setter Property="BackgroundColor" Value="{StaticResource ParchmentCardColor}" />
         <Setter Property="Padding" Value="20" />
         <Setter Property="StrokeThickness" Value="1" />
     </Style>
@@ -241,6 +255,7 @@
         <Setter Property="FontSize" Value="32" />
         <Setter Property="HorizontalOptions" Value="Center" />
         <Setter Property="HorizontalTextAlignment" Value="Center" />
+        <Setter Property="FontFamily" Value="WolfsBane" />
     </Style>
 
     <Style TargetType="Label" x:Key="SubHeadline">
@@ -248,47 +263,55 @@
         <Setter Property="FontSize" Value="24" />
         <Setter Property="HorizontalOptions" Value="Center" />
         <Setter Property="HorizontalTextAlignment" Value="Center" />
+        <Setter Property="FontFamily" Value="WolfsBane" />
     </Style>
 
     <!-- Reusable styles for repeated card/detail patterns -->
     <Style BasedOn="{StaticResource CardBorderStyle}" TargetType="Border" x:Key="DetailCardBorderStyle">
         <Setter Property="Padding" Value="16"/>
         <Setter Property="StrokeShape" Value="RoundRectangle 12"/>
-        <Setter Property="Stroke" Value="{StaticResource SurfaceBorderColor}"/>
+        <Setter Property="Stroke" Value="{StaticResource ParchmentCardStrokeColor}"/>
     </Style>
 
     <Style BasedOn="{StaticResource CardBorderStyle}" TargetType="Border" x:Key="SectionCardBorderStyle">
         <Setter Property="Padding" Value="12"/>
         <Setter Property="StrokeShape" Value="RoundRectangle 12"/>
-        <Setter Property="Stroke" Value="{StaticResource SurfaceBorderColor}"/>
+        <Setter Property="Stroke" Value="{StaticResource ParchmentCardStrokeColor}"/>
     </Style>
 
     <Style BasedOn="{StaticResource CardBorderStyle}" TargetType="Border" x:Key="SelectableCardBorderStyle">
         <Setter Property="StrokeShape" Value="RoundRectangle 12"/>
         <Setter Property="Padding" Value="0"/>
-        <Setter Property="Stroke" Value="{StaticResource SurfaceBorderColor}"/>
-        <Setter Property="BackgroundColor" Value="{StaticResource White}"/>
+        <Setter Property="Stroke" Value="{StaticResource ParchmentCardStrokeColor}"/>
+        <Setter Property="BackgroundColor" Value="{StaticResource ParchmentCardColor}"/>
     </Style>
 
     <Style TargetType="Label" x:Key="SectionHeaderLabelStyle">
-        <Setter Property="FontAttributes" Value="Bold"/>
         <Setter Property="FontSize" Value="12"/>
-        <Setter Property="Opacity" Value="0.7"/>
+        <Setter Property="TextColor" Value="{StaticResource ParchmentInkColor}"/>
+        <Setter Property="FontFamily" Value="WolfsBane" />
     </Style>
 
     <Style TargetType="Button" x:Key="ChevronButtonStyle">
-        <Setter Property="BackgroundColor" Value="Transparent"/>
-        <Setter Property="TextColor" Value="{StaticResource MutedTextColor}"/>
+        <Setter Property="Background" Value="{StaticResource BrassBrush}"/>
+        <Setter Property="BorderColor" Value="{StaticResource BrassEdgeColor}"/>
+        <Setter Property="BorderWidth" Value="1"/>
+        <Setter Property="CornerRadius" Value="16"/>
+        <Setter Property="Shadow" Value="{x:Null}"/>
+        <Setter Property="MinimumHeightRequest" Value="0"/>
+        <Setter Property="MinimumWidthRequest" Value="0"/>
+        <Setter Property="TextColor" Value="{StaticResource BrassInkColor}"/>
         <Setter Property="FontFamily" Value="FASolid"/>
-        <Setter Property="FontSize" Value="18"/>
+        <Setter Property="FontSize" Value="14"/>
         <Setter Property="Padding" Value="0"/>
         <Setter Property="WidthRequest" Value="32"/>
         <Setter Property="HeightRequest" Value="32"/>
     </Style>
 
     <Style TargetType="Button" x:Key="CardChevronButtonStyle" BasedOn="{StaticResource ChevronButtonStyle}">
-        <Setter Property="WidthRequest" Value="40"/>
-        <Setter Property="HeightRequest" Value="40"/>
+        <Setter Property="WidthRequest" Value="36"/>
+        <Setter Property="HeightRequest" Value="36"/>
+        <Setter Property="CornerRadius" Value="18"/>
         <Setter Property="HorizontalOptions" Value="End"/>
         <Setter Property="VerticalOptions" Value="Center"/>
     </Style>
@@ -314,8 +337,8 @@
     <Style TargetType="Border" x:Key="FilterPillBorderStyle">
         <Setter Property="StrokeShape" Value="RoundRectangle 999"/>
         <Setter Property="Padding" Value="12,6"/>
-        <Setter Property="BackgroundColor" Value="{StaticResource Gray500}"/>
-        <Setter Property="Stroke" Value="{StaticResource Gray600}"/>
+        <Setter Property="Background" Value="{StaticResource BrassParchmentBrush}"/>
+        <Setter Property="Stroke" Value="{StaticResource BrassGoldColor}"/>
         <Setter Property="StrokeThickness" Value="1"/>
         <Setter Property="MinimumHeightRequest" Value="34"/>
     </Style>
@@ -327,21 +350,21 @@
             <DataTrigger TargetType="Border"
                          Binding="{Binding IsSelected}"
                          Value="True">
-                <Setter Property="BackgroundColor"
-                        Value="{StaticResource AccentMaroonColor}"/>
+                <Setter Property="Background"
+                        Value="{StaticResource BrassBrush}"/>
                 <Setter Property="Stroke"
-                        Value="{StaticResource Primary}"/>
+                        Value="{StaticResource BrassEdgeColor}"/>
             </DataTrigger>
         </Style.Triggers>
     </Style>
 
     <Style TargetType="Label" x:Key="FilterPillLabelStyle">
         <Setter Property="FontSize" Value="12"/>
-        <Setter Property="FontAttributes" Value="Bold"/>
-        <Setter Property="TextColor" Value="{StaticResource White}"/>
+        <Setter Property="TextColor" Value="{StaticResource BrassDarkInkColor}"/>
         <Setter Property="VerticalTextAlignment" Value="Center"/>
         <Setter Property="HorizontalTextAlignment" Value="Center"/>
         <Setter Property="LineBreakMode" Value="NoWrap"/>
+        <Setter Property="FontFamily" Value="WolfsBane" />
     </Style>
 
     <Style TargetType="ImageButton" x:Key="EmojiActionIconButtonStyle">
@@ -359,7 +382,10 @@
 
     <Style TargetType="Button" x:Key="GlyphIconButtonStyle">
         <Setter Property="BackgroundColor" Value="Transparent"/>
-        <Setter Property="TextColor" Value="{StaticResource GlyphIconButtonColor}"/>
+        <Setter Property="Background" Value="{StaticResource TransparentBrush}"/>
+        <Setter Property="BorderWidth" Value="0"/>
+        <Setter Property="Shadow" Value="{x:Null}"/>
+        <Setter Property="TextColor" Value="{StaticResource BrassEdgeColor}"/>
         <Setter Property="FontFamily" Value="FASolid"/>
         <Setter Property="FontSize" Value="12"/>
         <Setter Property="Padding" Value="0"/>
@@ -378,10 +404,11 @@
     </Style>
 
     <Style TargetType="Button" x:Key="ExpandedActionButtonStyle">
-        <Setter Property="BackgroundColor" Value="{StaticResource Primary}"/>
-        <Setter Property="TextColor" Value="{StaticResource White}"/>
-        <Setter Property="BorderColor" Value="Transparent"/>
-        <Setter Property="BorderWidth" Value="0"/>
+        <Setter Property="Background" Value="{StaticResource BrassBrush}"/>
+        <Setter Property="TextColor" Value="{StaticResource BrassInkColor}"/>
+        <Setter Property="FontFamily" Value="WolfsBane"/>
+        <Setter Property="BorderColor" Value="{StaticResource BrassEdgeColor}"/>
+        <Setter Property="BorderWidth" Value="1"/>
         <Setter Property="CornerRadius" Value="8"/>
         <Setter Property="Padding" Value="12,10"/>
         <Setter Property="HorizontalOptions" Value="Fill"/>
@@ -391,16 +418,16 @@
         <Setter Property="Padding" Value="10,4"/>
         <Setter Property="StrokeShape" Value="RoundRectangle 14"/>
         <Setter Property="Margin" Value="4,2"/>
-        <Setter Property="Stroke" Value="{StaticResource SurfaceBorderColor}"/>
-        <Setter Property="BackgroundColor" Value="{StaticResource SurfaceMutedBackgroundColor}"/>
+        <Setter Property="Stroke" Value="{StaticResource BrassGoldColor}"/>
+        <Setter Property="BackgroundColor" Value="{th:Hex Value='#F6EAD0'}"/>
     </Style>
 
     <Style BasedOn="{StaticResource CardBorderStyle}" TargetType="Border" x:Key="TagPillBorderStyle">
         <Setter Property="Padding" Value="8,2"/>
-        <Setter Property="StrokeShape" Value="RoundRectangle 999"/>
+        <Setter Property="StrokeShape" Value="RoundRectangle 4"/>
         <Setter Property="Margin" Value="0,0,8,8"/>
-        <Setter Property="Stroke" Value="{StaticResource SurfaceBorderColor}"/>
-        <Setter Property="BackgroundColor" Value="Transparent"/>
+        <Setter Property="Stroke" Value="{StaticResource BrassGoldColor}"/>
+        <Setter Property="BackgroundColor" Value="{th:Hex Value='#F6EAD0'}"/>
     </Style>
 
     <Style TargetType="BoxView" x:Key="SectionDividerBoxStyle">
@@ -410,8 +437,9 @@
 
     <Style TargetType="Label" x:Key="KeyInfoLabelStyle">
         <Setter Property="FontSize" Value="10"/>
-        <Setter Property="TextColor" Value="{StaticResource MutedTextColor}"/>
+        <Setter Property="TextColor" Value="{StaticResource BrassEdgeColor}"/>
         <Setter Property="HorizontalTextAlignment" Value="Center"/>
+        <Setter Property="FontFamily" Value="WolfsBane" />
     </Style>
 
     <Style TargetType="Label" x:Key="KeyInfoValueStyle">
@@ -419,6 +447,7 @@
         <Setter Property="FontAttributes" Value="Bold"/>
         <Setter Property="HorizontalTextAlignment" Value="Center"/>
         <Setter Property="LineBreakMode" Value="WordWrap"/>
+        <Setter Property="FontFamily" Value="LibreCaslonTextBold" />
     </Style>
 
     <Style TargetType="ListView">
@@ -569,8 +598,8 @@
     </Style>
 
     <Style TargetType="Switch">
-        <Setter Property="OnColor" Value="{StaticResource Primary}" />
-        <Setter Property="ThumbColor" Value="{StaticResource White}" />
+        <Setter Property="OnColor" Value="{StaticResource BrassGoldColor}" />
+        <Setter Property="ThumbColor" Value="{StaticResource BrassParchmentColor}" />
         <Setter Property="VisualStateManager.VisualStateGroups">
             <VisualStateGroupList>
                 <VisualStateGroup x:Name="CommonStates">
@@ -583,8 +612,8 @@
                     </VisualState>
                     <VisualState x:Name="On">
                         <VisualState.Setters>
-                            <Setter Property="OnColor" Value="{StaticResource Secondary}" />
-                            <Setter Property="ThumbColor" Value="{StaticResource Primary}" />
+                            <Setter Property="OnColor" Value="{StaticResource BrassGoldColor}" />
+                            <Setter Property="ThumbColor" Value="{StaticResource BrassParchmentColor}" />
                         </VisualState.Setters>
                     </VisualState>
                     <VisualState x:Name="Off">
@@ -647,6 +676,20 @@
         <Setter Property="BarTextColor" Value="{StaticResource Magenta}" />
         <Setter Property="UnselectedTabColor" Value="{StaticResource Gray200}" />
         <Setter Property="SelectedTabColor" Value="{StaticResource Gray950}" />
+    </Style>
+
+    <!-- Royal velvet panel text (see Controls/VelvetPanel). -->
+    <Style x:Key="VelvetTitleLabel" TargetType="Label">
+        <Setter Property="FontFamily" Value="WolfsBane" />
+        <Setter Property="FontSize" Value="21" />
+        <Setter Property="TextColor" Value="{StaticResource VelvetGoldTextColor}" />
+        <Setter Property="CharacterSpacing" Value="0.5" />
+    </Style>
+    <Style x:Key="VelvetBodyLabel" TargetType="Label">
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="FontAttributes" Value="Italic" />
+        <Setter Property="TextColor" Value="{StaticResource VelvetCreamTextColor}" />
+        <Setter Property="FontFamily" Value="LibreCaslonTextItalic" />
     </Style>
 
 </ResourceDictionary>

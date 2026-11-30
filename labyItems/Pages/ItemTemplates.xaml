@@ -1,11 +1,22 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:helpers="clr-namespace:labyItems.Helpers"
+    xmlns:controls="clr-namespace:labyItems.Controls"
              x:Class="labyItems.Pages.ItemTemplates"
-             Title="Saved Items">
+             Title="Saved Items"
+    NavigationPage.HasNavigationBar="False">
   <CollectionView x:Name="ItemsView"
       SelectionMode="Single"
       SelectionChanged="OnSelected">
+    <CollectionView.Header>
+      <controls:SectionBannerView IsHero="True"
+                                  ShowBack="True"
+                                  Margin="0"
+                                  Source="{x:Static helpers:IconAssets.ItemTemplatesBanner}"
+                                  Title="Saved Items"
+                                  Subtitle="Start from a saved item" />
+    </CollectionView.Header>
     <CollectionView.ItemTemplate>
       <DataTemplate>
         <Border Margin="12"

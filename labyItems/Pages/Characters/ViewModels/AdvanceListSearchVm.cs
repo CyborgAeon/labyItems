@@ -89,8 +89,8 @@ public sealed class ListSearchItemVm : INotifyPropertyChanged
     public string SelectionGlyph => IsSelected ? FontAwesomeGlyphs.CheckCircle : FontAwesomeGlyphs.Circle;
 
     public Color SelectionColor => IsSelected
-        ? Color.FromArgb("#7F1D1D")
-        : Color.FromArgb("#6B7280");
+        ? global::labyItems.Theming.ThemePalette.Hex("#7F1D1D")
+        : global::labyItems.Theming.ThemePalette.Hex("#6B7280");
 
     private void Raise([CallerMemberName] string? propertyName = null)
         => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
@@ -546,7 +546,7 @@ public sealed class AdvanceListSearchVm : INotifyPropertyChanged, IDisposable
         {
             var colourText = ((SpellOption)item.Option).Colour;
             string label;
-            var colour = Colors.Gray;
+            var colour = global::labyItems.Theming.ThemePalette.Adapt(Colors.Gray);
             if (WizardSpellRules.TryExtractSingleMagicColour(colourText, out var magicColour))
             {
                 label = magicColour.ToString();
@@ -578,7 +578,7 @@ public sealed class AdvanceListSearchVm : INotifyPropertyChanged, IDisposable
             .Select(r => new ListSearchBreakdownRowVm(
                 r.Label,
                 $"{r.Count} miracle(s), {r.Power} power",
-                Color.FromArgb("#6B7280"),
+                global::labyItems.Theming.ThemePalette.Hex("#6B7280"),
                 Math.Max(1, r.Power)))
             .ToList();
     }

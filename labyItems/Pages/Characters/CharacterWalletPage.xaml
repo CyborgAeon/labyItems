@@ -4,6 +4,7 @@
     x:Name="RootPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:helpers="clr-namespace:labyItems.Helpers"
     xmlns:controls="clr-namespace:labyItems.Controls"
     NavigationPage.HasNavigationBar="False"
     Shell.NavBarIsVisible="False"
@@ -15,21 +16,23 @@
         <VerticalStackLayout Grid.Row="0"
                              Spacing="8"
                              Margin="0,0,0,8">
-            <Grid ColumnDefinitions="Auto,*,Auto"
-                  ColumnSpacing="8">
-                <controls:BurgerMenuButton Command="{Binding Source={x:Reference ToolsetMenu}, Path=OpenMenuCommand}" />
-                <Label Grid.Column="1"
-                       Text="Characters"
-                       FontAttributes="Bold"
-                       FontSize="24"
-                       VerticalTextAlignment="Center" />
-                <Button Grid.Column="2"
-                        Text="+"
+            <controls:SectionBannerView IsHero="True"
+                                        Margin="-16,-8,-16,0"
+                                        MenuCommand="{Binding Source={x:Reference ToolsetMenu}, Path=OpenMenuCommand}"
+                                        Source="{x:Static helpers:IconAssets.CharactersBanner}"
+                                        Title="Characters"
+                                        Subtitle="Your adventurers">
+                <controls:SectionBannerView.TrailingContent>
+                <Button Text="+"
                         Clicked="OnAddCharacterClicked"
+                        FontSize="22"
+                        CornerRadius="22"
                         WidthRequest="44"
                         HeightRequest="44"
-                        Padding="0" />
-            </Grid>
+                        Padding="0"
+                        SemanticProperties.Description="Add character" />
+                </controls:SectionBannerView.TrailingContent>
+            </controls:SectionBannerView>
 
             <Label x:Name="EmptyStateLabel"
                    Text="No characters saved yet."
@@ -50,7 +53,7 @@
                     <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,12"
                            Padding="0"
                            StrokeShape="RoundRectangle 8"
-                           Stroke="{StaticResource SurfaceBorderColor}"
+                           Stroke="{StaticResource ParchmentCardStrokeColor}"
                            BindingContextChanged="OnWalletCardBindingContextChanged">
                         <Border.GestureRecognizers>
                             <TapGestureRecognizer Tapped="OnWalletCardTapped" />
@@ -85,7 +88,7 @@
                                                      Spacing="3"
                                                      VerticalOptions="Center">
                                     <Label Text="{Binding Name}"
-                                           FontAttributes="Bold"
+                                           FontFamily="WolfsBane"
                                            FontSize="17"
                                            LineBreakMode="TailTruncation" />
 
@@ -96,7 +99,7 @@
                                                VerticalTextAlignment="Center"
                                                LineBreakMode="TailTruncation" />
 
-                                        <Border Stroke="{StaticResource SurfaceBorderColor}"
+                                        <Border Stroke="{StaticResource ParchmentCardStrokeColor}"
                                                 StrokeThickness="1"
                                                 StrokeShape="RoundRectangle 999"
                                                 BackgroundColor="{StaticResource SurfaceMutedBackgroundColor}"

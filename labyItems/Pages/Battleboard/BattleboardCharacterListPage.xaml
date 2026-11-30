@@ -11,7 +11,7 @@
               RowSpacing="12">
             <Label Text="Select a character"
                    FontSize="20"
-                   FontAttributes="Bold"/>
+                   FontFamily="WolfsBane"/>
             <Label Grid.Row="1"
                    x:Name="EmptyStateLabel"
                    Text="No characters saved yet."
@@ -27,7 +27,7 @@
                         <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,12"
                                Padding="12"
                                StrokeShape="RoundRectangle 12"
-                               Stroke="{StaticResource SurfaceBorderColor}">
+                               Stroke="{StaticResource ParchmentCardStrokeColor}">
                             <Border.GestureRecognizers>
                                 <TapGestureRecognizer Tapped="OnCardTapped"/>
                             </Border.GestureRecognizers>
@@ -37,7 +37,7 @@
                                 <Label Grid.Row="0"
                                        Grid.ColumnSpan="2"
                                        Text="{Binding Name}"
-                                       FontAttributes="Bold"
+                                       FontFamily="WolfsBane"
                                        FontSize="17"/>
                                 <Label Grid.Row="1"
                                        Grid.Column="0"

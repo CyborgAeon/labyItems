@@ -17,7 +17,7 @@ namespace labyItems.Pages.Configs
     public sealed class GeneralAbilitySelectionEntry : INotifyPropertyChanged, IListItemRowModel
     {
         private bool _immunityOnlyFirstTimeNeeded;
-        private Color _rowBackgroundColor = Colors.White;
+        private Color _rowBackgroundColor = global::labyItems.Theming.ThemePalette.Adapt(Colors.White);
 
         public GeneralAbilitySelectionEntry(EvolutionService.AbilityResult ability)
         {
@@ -143,8 +143,8 @@ namespace labyItems.Pages.Configs
     public class GeneralConfig : ConfigBase
     {
         protected override string NoneSelectedText => "Ability (none selected)";
-        private static readonly Color RowEvenColor = Colors.White;
-        private static readonly Color RowOddColor = Color.FromArgb("#F6F6F6");
+        private static Color RowEvenColor => global::labyItems.Theming.ThemePalette.Adapt(Colors.White);
+        private static Color RowOddColor => global::labyItems.Theming.ThemePalette.Hex("#F6F6F6");
 
         public GeneralConfig()
         {

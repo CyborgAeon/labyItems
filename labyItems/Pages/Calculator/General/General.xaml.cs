@@ -498,9 +498,9 @@ public sealed class GeneralAbilitySearchResultVm : INotifyPropertyChanged
     }
 
     public string SelectionGlyph => IsSelected ? FontAwesomeGlyphs.Check : string.Empty;
-    public Color SelectionGlyphColor => IsSelected ? Colors.White : Colors.Transparent;
-    public Color SelectionBackgroundColor => IsSelected ? Color.FromArgb("#7F1D1D") : Colors.Transparent;
-    public Color SelectionBorderColor => IsSelected ? Color.FromArgb("#530000") : Color.FromArgb("#D1D5DB");
+    public Color SelectionGlyphColor => IsSelected ? global::labyItems.Theming.ThemePalette.Adapt(Colors.White) : Colors.Transparent;
+    public Color SelectionBackgroundColor => IsSelected ? global::labyItems.Theming.ThemePalette.Hex("#7F1D1D") : Colors.Transparent;
+    public Color SelectionBorderColor => IsSelected ? global::labyItems.Theming.ThemePalette.Hex("#530000") : global::labyItems.Theming.ThemePalette.Hex("#D1D5DB");
 
     public GeneralAbilitySearchResultVm(EvolutionService.AbilityResult ability)
     {

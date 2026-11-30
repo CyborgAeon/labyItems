@@ -26,7 +26,7 @@
 
                 <Label x:Name="PageTitleLabel"
                        Grid.Column="1"
-                       FontAttributes="Bold"
+                       FontFamily="WolfsBane"
                        FontSize="18"
                        HorizontalTextAlignment="Center"
                        LineBreakMode="TailTruncation"
@@ -52,8 +52,8 @@
                    FontAttributes="Italic"
                    TextColor="{StaticResource Gray500}" />
 
-            <Border Padding="18"
-                    Stroke="{StaticResource SurfaceBorderColor}"
+            <Border BackgroundColor="{StaticResource ParchmentCardColor}" Padding="18"
+                    Stroke="{StaticResource ParchmentCardStrokeColor}"
                     StrokeShape="RoundRectangle 18">
                 <VerticalStackLayout Spacing="8">
                     <Label x:Name="EventDateLabel"

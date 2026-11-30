@@ -893,9 +893,9 @@ public partial class CharacterReviewPage : ContentPage
         foreach (var section in AvailableReviewSections)
         {
             section.IsSelected = section.Key == _selectedReviewSection;
-            section.BackgroundColor = section.IsSelected ? Color.FromArgb("#530000") : Colors.White;
-            section.BorderColor = section.IsSelected ? Color.FromArgb("#530000") : Color.FromArgb("#E5E7EB");
-            section.TextColor = section.IsSelected ? Colors.White : Colors.Black;
+            section.BackgroundColor = section.IsSelected ? global::labyItems.Theming.ThemePalette.Hex("#530000") : global::labyItems.Theming.ThemePalette.Adapt(Colors.White);
+            section.BorderColor = section.IsSelected ? global::labyItems.Theming.ThemePalette.Hex("#530000") : global::labyItems.Theming.ThemePalette.Hex("#E5E7EB");
+            section.TextColor = section.IsSelected ? global::labyItems.Theming.ThemePalette.Adapt(Colors.White) : global::labyItems.Theming.ThemePalette.Adapt(Colors.Black);
         }
     }
 
@@ -1500,7 +1500,7 @@ public partial class CharacterReviewPage : ContentPage
             node.WidthRequest = 14;
             node.HeightRequest = 14;
             node.StrokeThickness = 0;
-            node.BackgroundColor = Colors.White;
+            node.BackgroundColor = global::labyItems.Theming.ThemePalette.Adapt(Colors.White);
             node.Content = null;
         }
 
@@ -1514,8 +1514,8 @@ public partial class CharacterReviewPage : ContentPage
         var selected = nodes[idx];
         selected.WidthRequest = 24;
         selected.HeightRequest = 24;
-        var accentColor = Colors.White;
-        selected.Stroke = new SolidColorBrush(Colors.White);
+        var accentColor = global::labyItems.Theming.ThemePalette.Adapt(Colors.White);
+        selected.Stroke = new SolidColorBrush(global::labyItems.Theming.ThemePalette.Adapt(Colors.White));
         selected.StrokeThickness = 2;
         selected.BackgroundColor = Color.FromRgba(accentColor.Red, accentColor.Green, accentColor.Blue, 0.22f);
         selected.Content = new Label

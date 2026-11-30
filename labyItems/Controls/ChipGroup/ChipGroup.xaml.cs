@@ -242,15 +242,15 @@ public partial class ChipGroup : ContentView
 
     private static ChipPalette ResolvePalette()
     {
-        var unselectedBackground = ResolveColor("Gray500", Color.FromArgb("#6E6E6E"));
-        var unselectedText = ResolveColor("White", Colors.White);
-        var unselectedBorder = ResolveColor("Gray600", Color.FromArgb("#404040"));
-        var selectedBackground = ResolveColor("AccentMaroonColor", Color.FromArgb("#7F1D1D"));
-        var selectedText = ResolveColor("White", Colors.White);
-        var selectedBorder = ResolveColor("Primary", Color.FromArgb("#530000"));
-        var disabledBackground = ResolveColor("Gray300", Color.FromArgb("#D1D5DB"));
-        var disabledText = ResolveColor("Gray600", Color.FromArgb("#4B5563"));
-        var disabledBorder = ResolveColor("Gray400", Color.FromArgb("#9CA3AF"));
+        var unselectedBackground = ResolveColor("Gray500", global::labyItems.Theming.ThemePalette.Hex("#6E6E6E"));
+        var unselectedText = ResolveColor("White", global::labyItems.Theming.ThemePalette.Adapt(Colors.White));
+        var unselectedBorder = ResolveColor("Gray600", global::labyItems.Theming.ThemePalette.Hex("#404040"));
+        var selectedBackground = ResolveColor("AccentMaroonColor", global::labyItems.Theming.ThemePalette.Hex("#7F1D1D"));
+        var selectedText = ResolveColor("White", global::labyItems.Theming.ThemePalette.Adapt(Colors.White));
+        var selectedBorder = ResolveColor("Primary", global::labyItems.Theming.ThemePalette.Hex("#530000"));
+        var disabledBackground = ResolveColor("Gray300", global::labyItems.Theming.ThemePalette.Hex("#D1D5DB"));
+        var disabledText = ResolveColor("Gray600", global::labyItems.Theming.ThemePalette.Hex("#4B5563"));
+        var disabledBorder = ResolveColor("Gray400", global::labyItems.Theming.ThemePalette.Hex("#9CA3AF"));
         return new ChipPalette(
             unselectedBackground,
             unselectedText,

@@ -1,5 +1,6 @@
 using Microsoft.Maui.Controls;
 using Microsoft.Maui.Graphics;
+using labyItems.Helpers;
 
 namespace labyItems.Pages;
 
@@ -16,15 +17,15 @@ public sealed class StartupDataRefreshPage : ContentPage
     public StartupDataRefreshPage()
     {
         Title = "Updating data";
-        BackgroundColor = Colors.White;
+        BackgroundColor = global::labyItems.Theming.ThemePalette.Hex("#FAF3E3");
         Padding = new Thickness(24, 32);
 
         _title = new Label
         {
             Text = "Refreshing built-in game data",
             FontSize = 24,
-            FontAttributes = FontAttributes.Bold,
-            TextColor = Colors.Black,
+            FontFamily = "WolfsBane",
+            TextColor = global::labyItems.Theming.ThemePalette.Hex("#3B2A1E"),
             HorizontalOptions = LayoutOptions.Center,
             HorizontalTextAlignment = TextAlignment.Center
         };
@@ -33,7 +34,8 @@ public sealed class StartupDataRefreshPage : ContentPage
         {
             Text = "The app is checking this install for new data and updating local storage. This screen cannot be dismissed.",
             FontSize = 16,
-            TextColor = Colors.Black,
+            FontAttributes = FontAttributes.Italic,
+            TextColor = global::labyItems.Theming.ThemePalette.Hex("#5A4632"),
             HorizontalOptions = LayoutOptions.Center,
             HorizontalTextAlignment = TextAlignment.Center,
             Margin = new Thickness(0, 16, 0, 0)
@@ -42,7 +44,7 @@ public sealed class StartupDataRefreshPage : ContentPage
         _activity = new ActivityIndicator
         {
             IsRunning = true,
-            Color = Colors.Black,
+            Color = global::labyItems.Theming.ThemePalette.Hex("#A07A2C"),
             HorizontalOptions = LayoutOptions.Center,
             VerticalOptions = LayoutOptions.Center,
             Margin = new Thickness(0, 32, 0, 0)
@@ -52,7 +54,7 @@ public sealed class StartupDataRefreshPage : ContentPage
         {
             Text = "Please wait while the data is refreshed. You will be taken to the app as soon as the update completes.",
             FontSize = 14,
-            TextColor = Colors.Gray,
+            TextColor = global::labyItems.Theming.ThemePalette.Hex("#7A6248"),
             HorizontalOptions = LayoutOptions.Center,
             HorizontalTextAlignment = TextAlignment.Center,
             Margin = new Thickness(0, 20, 0, 0)
@@ -73,7 +75,28 @@ public sealed class StartupDataRefreshPage : ContentPage
             {
                 Spacing = 0,
                 VerticalOptions = LayoutOptions.CenterAndExpand,
-                Children = { _title, _subtitle, _activity, _note, _retryButton }
+                Children =
+                {
+                    new Image
+                    {
+                        Source = IconAssets.Logo,
+                        WidthRequest = 120,
+                        HeightRequest = 108,
+                        Aspect = Aspect.AspectFit,
+                        HorizontalOptions = LayoutOptions.Center,
+                        Margin = new Thickness(0, 0, 0, 20)
+                    },
+                    _title,
+                    new BoxView
+                    {
+                        HeightRequest = 1,
+                        WidthRequest = 120,
+                        Color = global::labyItems.Theming.ThemePalette.Hex("#C9A24A"),
+                        HorizontalOptions = LayoutOptions.Center,
+                        Margin = new Thickness(0, 12, 0, 0)
+                    },
+                    _subtitle, _activity, _note, _retryButton
+                }
             }
         };
     }

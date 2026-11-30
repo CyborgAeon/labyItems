@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<ContentPage
+<ContentPage xmlns:th="clr-namespace:labyItems.Theming"
     x:Class="labyItems.Pages.Search.GlobalSearchPage"
     x:Name="Root"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
@@ -13,17 +13,21 @@
     <Grid RowDefinitions="Auto,*,Auto"
           RowSpacing="10"
           Padding="16">
-        <Grid Grid.Row="0"
-              ColumnDefinitions="Auto,*"
-              ColumnSpacing="8">
-            <controls:BurgerMenuButton Grid.Column="0"
-                                       IsVisible="{Binding ShowNavigationMenu}"
-                                       Command="{Binding Source={x:Reference ToolsetMenu}, Path=OpenMenuCommand}" />
-            <controls:SearchFilterBar Grid.Column="1"
-                                      Placeholder="{Binding SearchPlaceholder}"
+        <controls:SectionBannerView Grid.Row="0"
+                                    IsHero="True"
+                                    HeroHeight="160"
+                                    Margin="-16,-16,-16,0"
+                                    ShowArtwork="{Binding HasSectionBanner}"
+                                    ShowMenu="{Binding ShowNavigationMenu}"
+                                    MenuCommand="{Binding Source={x:Reference ToolsetMenu}, Path=OpenMenuCommand}"
+                                    Source="{Binding SectionBannerSource}"
+                                    Title="{Binding SectionBannerTitle}">
+            <controls:SectionBannerView.TopBarContent>
+                <controls:SearchFilterBar Placeholder="{Binding SearchPlaceholder}"
                                       SearchText="{Binding SearchText, Mode=TwoWay}"
                                       OpenFiltersCommand="{Binding OpenFiltersCommand}" />
-        </Grid>
+            </controls:SectionBannerView.TopBarContent>
+        </controls:SectionBannerView>
         <Grid Grid.Row="1">
             <CollectionView x:Name="ResultsCollection"
                             ItemsSource="{Binding FilteredResults}"
@@ -33,20 +37,18 @@
                             Margin="0,2,0,0">
                 <CollectionView.ItemTemplate>
                     <DataTemplate>
-                        <Border Padding="12"
-                                Stroke="{StaticResource SubtleTextColor}"
+                        <VerticalStackLayout Spacing="0">
+                        <Border Padding="0"
+                                Stroke="{StaticResource ParchmentStrokeColor}"
                                 StrokeThickness="1"
                                 StrokeShape="RoundRectangle 12"
-                                BackgroundColor="{StaticResource White}"
-                                Margin="0,0,0,8">
+                                BackgroundColor="{StaticResource ParchmentColor}">
                             <Border.Triggers>
                                 <DataTrigger TargetType="Border"
                                              Binding="{Binding IsSelected}"
                                              Value="True">
                                     <Setter Property="Stroke"
                                             Value="{StaticResource AccentMaroonColor}"/>
-                                    <Setter Property="BackgroundColor"
-                                            Value="{StaticResource SelectedSurfaceBackgroundColor}"/>
                                 </DataTrigger>
                             </Border.Triggers>
                             <Border.GestureRecognizers>
@@ -54,73 +56,104 @@
                                                       CommandParameter="{Binding .}"/>
                             </Border.GestureRecognizers>
 
-                            <Grid ColumnDefinitions="Auto,*,Auto"
-                                  ColumnSpacing="10">
-                                <Border Stroke="{Binding IconBorderColor}"
-                                        BackgroundColor="{Binding IconBackgroundColor}"
-                                        StrokeThickness="1"
-                                        StrokeShape="RoundRectangle 999"
-                                        WidthRequest="26"
-                                        HeightRequest="26"
-                                        VerticalOptions="Start"
-                                        Margin="0,2,0,0">
-                                    <Label Text="{Binding IconGlyph}"
-                                           FontFamily="FASolid"
-                                           FontSize="12"
-                                           TextColor="{Binding IconColor}"
-                                           IsVisible="{Binding UsesFontIcon}"
-                                           HorizontalTextAlignment="Center"
-                                           VerticalTextAlignment="Center"/>
-                                    <Image Source="{Binding IconImageSource}"
-                                           IsVisible="{Binding UsesImageIcon}"
-                                           WidthRequest="15"
-                                           HeightRequest="15"
-                                           HorizontalOptions="Center"
-                                           VerticalOptions="Center" />
-                                </Border>
+                            <Grid>
+                                <Image Source="{Binding RowBackground}"
+                                       Aspect="Fill"
+                                       InputTransparent="True"/>
+                                <BoxView Background="{StaticResource ParchmentRowGradientBrush}"
+                                         InputTransparent="True"/>
+                                <BoxView BackgroundColor="{StaticResource SelectedSurfaceBackgroundColor}"
+                                         Opacity="0.55"
+                                         IsVisible="{Binding IsSelected}"
+                                         InputTransparent="True"/>
 
-                                <VerticalStackLayout Grid.Column="1"
-                                                     Spacing="2">
-                                    <Label Text="{Binding Name}"
-                                           FontSize="18"
-                                           FontAttributes="Bold"
-                                           LineBreakMode="WordWrap"
-                                           Margin="0,0,4,0"/>
-                                    <Label Text="{Binding MetaText}"
-                                           FontSize="12"
-                                           Opacity="0.75"
-                                           LineBreakMode="WordWrap"/>
-                                    <Label Text="{Binding DescriptionText}"
-                                           FontSize="12"
-                                           Opacity="0.8"
-                                           LineBreakMode="WordWrap"
-                                           MaxLines="2"
-                                           IsVisible="{Binding HasDescription}"/>
-                                </VerticalStackLayout>
+                                <Grid ColumnDefinitions="Auto,*,Auto"
+                                      ColumnSpacing="10"
+                                      Padding="12">
+                                    <Image Source="{Binding SealImageSource}"
+                                           IsVisible="{Binding UsesSealIcon}"
+                                           WidthRequest="40"
+                                           HeightRequest="40"
+                                           VerticalOptions="Start"
+                                           SemanticProperties.Description="{Binding GroupText}"/>
+                                    <Border Stroke="{Binding IconBorderColor}"
+                                            BackgroundColor="{Binding IconBackgroundColor}"
+                                            IsVisible="{Binding UsesIconBadge}"
+                                            StrokeThickness="1"
+                                            StrokeShape="RoundRectangle 999"
+                                            WidthRequest="26"
+                                            HeightRequest="26"
+                                            VerticalOptions="Start"
+                                            Margin="0,2,0,0">
+                                        <Grid>
+                                            <Label Text="{Binding IconGlyph}"
+                                                   FontFamily="FASolid"
+                                                   FontSize="12"
+                                                   TextColor="{Binding IconColor}"
+                                                   IsVisible="{Binding UsesFontIcon}"
+                                                   HorizontalTextAlignment="Center"
+                                                   VerticalTextAlignment="Center"/>
+                                            <Image Source="{Binding IconImageSource}"
+                                                   IsVisible="{Binding UsesImageIcon}"
+                                                   WidthRequest="15"
+                                                   HeightRequest="15"
+                                                   HorizontalOptions="Center"
+                                                   VerticalOptions="Center" />
+                                        </Grid>
+                                    </Border>
 
-                                <Border Grid.Column="2"
-                                        Stroke="{StaticResource SubtleTextColor}"
-                                        BackgroundColor="{StaticResource White}"
-                                        StrokeThickness="0"
-                                        StrokeShape="RoundRectangle 999"
-                                        WidthRequest="28"
-                                        HeightRequest="28"
-                                        VerticalOptions="Start"
-                                        HorizontalOptions="End"
-                                        IsVisible="{Binding CanOpenDetails}">
-                                    <Border.GestureRecognizers>
-                                        <TapGestureRecognizer Tapped="OnResultInfoTapped"
-                                                              CommandParameter="{Binding .}"/>
-                                    </Border.GestureRecognizers>
-                                    <Label Text="{x:Static helpers:FontAwesomeGlyphs.InfoCircle}"
-                                           FontFamily="{x:Static helpers:FontAwesomeGlyphs.SolidFamily}"
-                                           FontSize="13"
-                                           TextColor="{StaticResource SubtleTextColor}"
-                                           HorizontalTextAlignment="Center"
-                                           VerticalTextAlignment="Center"/>
-                                </Border>
+                                    <VerticalStackLayout Grid.Column="1"
+                                                         Spacing="2">
+                                        <Label Text="{Binding Name}"
+                                               FontSize="18"
+                                               FontFamily="WolfsBane"
+                                               TextColor="{StaticResource ParchmentInkColor}"
+                                               LineBreakMode="WordWrap"
+                                               Margin="0,0,4,0"/>
+                                        <Label Text="{Binding MetaText}"
+                                               FontSize="12"
+                                               TextColor="{StaticResource ParchmentMutedInkColor}"
+                                               LineBreakMode="WordWrap"/>
+                                        <Label Text="{Binding DescriptionText}"
+                                               FontSize="12"
+                                               TextColor="{StaticResource ParchmentMutedInkColor}"
+                                               LineBreakMode="WordWrap"
+                                               MaxLines="2"
+                                               IsVisible="{Binding HasDescription}"/>
+                                    </VerticalStackLayout>
+
+                                    <VerticalStackLayout Grid.Column="2"
+                                                         Spacing="6"
+                                                         HorizontalOptions="End">
+                                        <controls:RibbonTagView Text="{Binding RibbonText}"
+                                                                FillColor="{Binding RibbonColor}"
+                                                                IsVisible="{Binding HasRibbon}"/>
+                                        <Border Stroke="{StaticResource SubtleTextColor}"
+                                                BackgroundColor="Transparent"
+                                                StrokeThickness="0"
+                                                StrokeShape="RoundRectangle 999"
+                                                WidthRequest="28"
+                                                HeightRequest="28"
+                                                HorizontalOptions="End"
+                                                IsVisible="{Binding CanOpenDetails}">
+                                            <Border.GestureRecognizers>
+                                                <TapGestureRecognizer Tapped="OnResultInfoTapped"
+                                                                      CommandParameter="{Binding .}"/>
+                                            </Border.GestureRecognizers>
+                                            <Label Text="{x:Static helpers:FontAwesomeGlyphs.InfoCircle}"
+                                                   FontFamily="{x:Static helpers:FontAwesomeGlyphs.SolidFamily}"
+                                                   FontSize="13"
+                                                   TextColor="{StaticResource ParchmentMutedInkColor}"
+                                                   HorizontalTextAlignment="Center"
+                                                   VerticalTextAlignment="Center"
+                                                   SemanticProperties.Description="Show details"/>
+                                        </Border>
+                                    </VerticalStackLayout>
+                                </Grid>
                             </Grid>
                         </Border>
+                        <controls:FantasyDividerView Margin="0,1,0,1"/>
+                        </VerticalStackLayout>
                     </DataTemplate>
                 </CollectionView.ItemTemplate>
             </CollectionView>

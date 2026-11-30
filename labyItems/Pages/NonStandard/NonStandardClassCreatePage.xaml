@@ -34,7 +34,7 @@
                                    FontSize="11" FontAttributes="Bold" TextTransform="Uppercase"
                                    TextColor="{StaticResource AccentMaroonColor}"/>
                             <Label Text="{Binding Source={x:Reference Root}, Path=CurrentStepTitle}"
-                                   FontSize="21" FontAttributes="Bold"/>
+                                   FontSize="21" FontFamily="WolfsBane"/>
                             <Label Text="{Binding Source={x:Reference Root}, Path=CurrentStepDescription}"
                                    FontSize="12" TextColor="{StaticResource MutedTextColor}" LineBreakMode="WordWrap"/>
                         </VerticalStackLayout>
@@ -53,7 +53,7 @@
                     <controls:BackNavigationButton Command="{Binding Source={x:Reference Root}, Path=BackButtonCommand}" />
                     <Label Grid.Column="1"
                            Text="Review"
-                           FontAttributes="Bold"
+                           FontFamily="WolfsBane"
                            FontSize="24"
                            VerticalTextAlignment="Center" />
                 </Grid>

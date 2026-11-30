@@ -1391,8 +1391,8 @@ public sealed class InnateRowVm : ObservableObject
     }
 
     public Color RowBackgroundColor => (_rowIndex % 2) == 0
-        ? Colors.White
-        : Color.FromArgb("#F9FAFB");
+        ? global::labyItems.Theming.ThemePalette.Adapt(Colors.White)
+        : global::labyItems.Theming.ThemePalette.Hex("#F9FAFB");
 
     public string UsesLabel => $"{Used}/{MaxUses} used";
     public ICommand UseCommand { get; }
@@ -1437,15 +1437,15 @@ public sealed class ImmunityRowVm : ObservableObject
 
     public string Name { get; }
     public Color RowBackgroundColor => (_rowIndex % 2) == 0
-        ? Colors.White
-        : Color.FromArgb("#F9FAFB");
+        ? global::labyItems.Theming.ThemePalette.Adapt(Colors.White)
+        : global::labyItems.Theming.ThemePalette.Hex("#F9FAFB");
 }
 
 public sealed class TotalLifeVm : ObservableObject
 {
     private int _current;
-    private Color _backgroundColor = Colors.White;
-    private Color _textColor = Colors.Black;
+    private Color _backgroundColor = global::labyItems.Theming.ThemePalette.Adapt(Colors.White);
+    private Color _textColor = global::labyItems.Theming.ThemePalette.Adapt(Colors.Black);
 
     public TotalLifeVm(int max)
     {
@@ -1542,8 +1542,8 @@ public sealed class LifeLocationVm : ObservableObject
     private bool _showLifeMissing;
     private int _maxAc;
     private int _nac;
-    private Color _backgroundColor = Colors.White;
-    private Color _textColor = Colors.Black;
+    private Color _backgroundColor = global::labyItems.Theming.ThemePalette.Adapt(Colors.White);
+    private Color _textColor = global::labyItems.Theming.ThemePalette.Adapt(Colors.Black);
 
     public LifeLocationVm(string name, string key, int max, int pac, int dac, int maxAc)
     {

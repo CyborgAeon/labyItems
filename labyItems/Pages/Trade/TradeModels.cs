@@ -458,13 +458,13 @@ public sealed class TradeEntryVm : ObservableObject
 
     public Brush CardBorderBrush => new SolidColorBrush(
         HasCostOverride
-            ? Color.FromArgb("#16A34A")
-            : (HasIspEstimateFallback ? Color.FromArgb("#D97706") : Colors.Transparent));
+            ? global::labyItems.Theming.ThemePalette.Hex("#16A34A")
+            : (HasIspEstimateFallback ? global::labyItems.Theming.ThemePalette.Hex("#D97706") : Colors.Transparent));
 
     public Brush CardBackgroundBrush => new SolidColorBrush(
         HasCostOverride
-            ? Color.FromArgb("#ECFDF3")
-            : (HasIspEstimateFallback ? Color.FromArgb("#FFFBEB") : Colors.White));
+            ? global::labyItems.Theming.ThemePalette.Hex("#ECFDF3")
+            : (HasIspEstimateFallback ? global::labyItems.Theming.ThemePalette.Hex("#FFFBEB") : global::labyItems.Theming.ThemePalette.Adapt(Colors.White)));
 
     public double CardBorderThickness => (HasCostOverride || HasIspEstimateFallback) ? 3 : 0;
 

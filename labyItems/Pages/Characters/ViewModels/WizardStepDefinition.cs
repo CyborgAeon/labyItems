@@ -1,6 +1,6 @@
+using labyItems.Models;
 using System;
 using System.Threading.Tasks;
-using labyItems.Controls;
 using Microsoft.Maui.Controls;
 
 namespace labyItems.Pages.Characters.ViewModels;

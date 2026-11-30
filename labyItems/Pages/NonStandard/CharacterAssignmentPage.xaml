@@ -10,7 +10,7 @@
         <Grid Padding="16,12" ColumnDefinitions="Auto,*" ColumnSpacing="12">
             <controls:BackNavigationButton Command="{Binding CancelCommand}" />
             <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
-                <Label Text="Choose character" FontAttributes="Bold" FontSize="24" />
+                <Label Text="Choose character" FontFamily="WolfsBane" FontSize="24" />
                 <Label Text="Select who this creation belongs to" FontSize="13" TextColor="{StaticResource MutedTextColor}" />
             </VerticalStackLayout>
         </Grid>
@@ -43,10 +43,10 @@
                                                                SplitRightBackground="{Binding SplitRightBackground}"
                                                                BorderColor="{StaticResource SurfaceBorderColor}" />
                                 <VerticalStackLayout Grid.Column="1" Spacing="3" VerticalOptions="Center">
-                                    <Label Text="{Binding Name}" FontAttributes="Bold" FontSize="17" LineBreakMode="TailTruncation" />
+                                    <Label Text="{Binding Name}" FontFamily="WolfsBane" FontSize="17" LineBreakMode="TailTruncation" />
                                     <Label Text="{Binding Subtitle}" FontSize="12" TextColor="{StaticResource MutedTextColor}" LineBreakMode="TailTruncation" />
                                     <HorizontalStackLayout Spacing="8">
-                                        <Border Stroke="{StaticResource SurfaceBorderColor}" StrokeThickness="1" StrokeShape="RoundRectangle 999"
+                                        <Border Stroke="{StaticResource ParchmentCardStrokeColor}" StrokeThickness="1" StrokeShape="RoundRectangle 999"
                                                 BackgroundColor="{StaticResource SurfaceMutedBackgroundColor}" Padding="8,2">
                                             <Label Text="{Binding PointsText}" FontSize="12" />
                                         </Border>

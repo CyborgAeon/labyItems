@@ -1,4 +1,4 @@
-using labyItems.Controls;
+using labyItems.Models.ViewModels;
 using labyItems.Models.Enums;
 
 namespace labyItems.Helpers;

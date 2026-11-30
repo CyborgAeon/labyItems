@@ -1,21 +1,28 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<ContentPage
+<ContentPage xmlns:th="clr-namespace:labyItems.Theming"
     x:Class="labyItems.Pages.MakeSheetPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:helpers="clr-namespace:labyItems.Helpers"
     xmlns:controls="clr-namespace:labyItems.Controls"
     xmlns:makes="clr-namespace:labyItems.Pages.Makes"
-    Title="Make Sheet">
+    Title="Make Sheet"
+    NavigationPage.HasNavigationBar="False">
 
     <ScrollView>
         <VerticalStackLayout Padding="16" Spacing="12">
+            <controls:SectionBannerView IsHero="True"
+                                        ShowBack="True"
+                                        Margin="-16,-16,-16,0"
+                                        Source="{x:Static helpers:IconAssets.CraftingBanner}"
+                                        Title="Make Sheet"
+                                        Subtitle="Make sheet" />
             <Border Style="{StaticResource CardBorderStyle}"
                 Stroke="{StaticResource Gray200}"
                 IsVisible="{Binding HasCharacterContext}"
                 Padding="12">
                 <VerticalStackLayout Spacing="4">
-                    <Label FontAttributes="Bold" FontSize="18" Text="{Binding CharacterName}" />
+                    <Label FontFamily="WolfsBane" FontSize="18" Text="{Binding CharacterName}" />
                     <Label Text="{Binding PlayerName, StringFormat='Player: {0}'}" />
                     <Label Text="{Binding CharacterClass, StringFormat='Class: {0}'}" />
                 </VerticalStackLayout>
@@ -195,7 +202,7 @@
                                 PlaceholderText="{Binding EffectSearchPlaceholder}"
                                 SelectedValue="{Binding SelectedEffectLookup, Mode=TwoWay}"
                                 SelectionDisplayMemberPath="Name" />
-                            <Button Grid.Column="1" Text="{x:Static helpers:FontAwesomeGlyphs.Search}" FontFamily="FASolid" FontSize="16" Padding="0" WidthRequest="44" HeightRequest="44" MinimumWidthRequest="0" MinimumHeightRequest="0" BackgroundColor="Transparent" TextColor="{StaticResource SubtleTextColor}" BorderColor="{StaticResource SurfaceBorderColor}" BorderWidth="1" CornerRadius="10" VerticalOptions="Center" Clicked="OnSearchEffectsClicked" />
+                            <Button Grid.Column="1" Text="{x:Static helpers:FontAwesomeGlyphs.Search}" FontFamily="FASolid" FontSize="16" Padding="0" WidthRequest="44" HeightRequest="44" MinimumWidthRequest="0" MinimumHeightRequest="0" BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" Shadow="{x:Null}" TextColor="{StaticResource SubtleTextColor}" BorderColor="{StaticResource SurfaceBorderColor}" BorderWidth="1" CornerRadius="10" VerticalOptions="Center" Clicked="OnSearchEffectsClicked" />
                         </Grid>
 
                         <Entry
@@ -248,7 +255,7 @@
                                                 FontFamily="FASolid"
                                                 FontSize="12"
                                                 Padding="0"
-                                                BackgroundColor="Transparent"
+                                                BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
                                                 TextColor="{StaticResource SubtleTextColor}"
                                                 HeightRequest="18"
                                                 WidthRequest="18"
@@ -265,7 +272,7 @@
                                                 FontFamily="FASolid"
                                                 FontSize="12"
                                                 Padding="0"
-                                                BackgroundColor="Transparent"
+                                                BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
                                                 TextColor="{StaticResource SubtleTextColor}"
                                                 HeightRequest="18"
                                                 WidthRequest="18"
@@ -283,7 +290,7 @@
                                                 FontFamily="FASolid"
                                                 FontSize="12"
                                                 Padding="0"
-                                                BackgroundColor="Transparent"
+                                                BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
                                                 TextColor="{StaticResource SubtleTextColor}"
                                                 HeightRequest="18"
                                                 WidthRequest="18"
@@ -365,7 +372,7 @@
                                         <Border
                                             StrokeThickness="0"
                                             StrokeShape="RoundRectangle 8"
-                                            BackgroundColor="#F9FAFB"
+                                            BackgroundColor="{th:Hex Value='#F9FAFB'}"
                                             Padding="10,8">
                                             <Grid ColumnDefinitions="*,72,Auto,Auto,Auto" ColumnSpacing="8">
                                                 <Label
@@ -387,7 +394,7 @@
                                                     FontFamily="FASolid"
                                                     FontSize="12"
                                                     Padding="0"
-                                                    BackgroundColor="Transparent"
+                                                    BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
                                                     TextColor="{StaticResource SubtleTextColor}"
                                                     HeightRequest="18"
                                                     WidthRequest="18"
@@ -405,7 +412,7 @@
                                                     FontFamily="FASolid"
                                                     FontSize="12"
                                                     Padding="0"
-                                                    BackgroundColor="Transparent"
+                                                    BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
                                                     TextColor="{StaticResource SubtleTextColor}"
                                                     HeightRequest="18"
                                                     WidthRequest="18"
@@ -423,7 +430,7 @@
                                                     FontFamily="FASolid"
                                                     FontSize="12"
                                                     Padding="0"
-                                                    BackgroundColor="Transparent"
+                                                    BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
                                                     TextColor="{StaticResource SubtleTextColor}"
                                                     HeightRequest="18"
                                                     WidthRequest="18"
@@ -491,7 +498,7 @@
             </VerticalStackLayout>
 
             <VerticalStackLayout IsVisible="{Binding ShowConsequencesTab}" Spacing="10">
-                <Label FontAttributes="Bold" FontSize="18" Text="Failure Table" />
+                <Label FontFamily="WolfsBane" FontSize="18" Text="Failure Table" />
                 <Label
                     LineBreakMode="WordWrap"
                     Text="Roll on this table when a failed make roll is outside your margin of error." />
@@ -508,7 +515,7 @@
             </VerticalStackLayout>
 
             <VerticalStackLayout IsVisible="{Binding ShowCriticalTab}" Spacing="10">
-                <Label FontAttributes="Bold" FontSize="18" Text="Catastrophic Failure Table" />
+                <Label FontFamily="WolfsBane" FontSize="18" Text="Catastrophic Failure Table" />
                 <Label
                     LineBreakMode="WordWrap"
                     Text="Use this when the failure table result escalates to catastrophic consequences." />

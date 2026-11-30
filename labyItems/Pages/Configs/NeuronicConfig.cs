@@ -15,7 +15,7 @@ public sealed class NeuronicSelectionEntry : INotifyPropertyChanged, IListItemRo
 {
     private int _usesPerDay = 1;
     private bool _addToBaseList;
-    private Color _rowBackgroundColor = Colors.White;
+    private Color _rowBackgroundColor = global::labyItems.Theming.ThemePalette.Adapt(Colors.White);
 
     public NeuronicSelectionEntry(NeuronicService.NeuronicRaw neuronic)
     {
@@ -125,8 +125,8 @@ public sealed class NeuronicSelectionEntry : INotifyPropertyChanged, IListItemRo
 
 public class NeuronicConfig : ConfigBase
 {
-    private static readonly Color RowEvenColor = Colors.White;
-    private static readonly Color RowOddColor = Color.FromArgb("#F6F6F6");
+    private static Color RowEvenColor => global::labyItems.Theming.ThemePalette.Adapt(Colors.White);
+    private static Color RowOddColor => global::labyItems.Theming.ThemePalette.Hex("#F6F6F6");
 
     public NeuronicConfig()
     {

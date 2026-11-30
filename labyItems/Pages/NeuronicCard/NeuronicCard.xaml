@@ -6,12 +6,12 @@
     xmlns:controls="clr-namespace:labyItems.Controls"
     xmlns:neuronicCard="clr-namespace:labyItems.Pages.NeuronicCard"
     NavigationPage.HasNavigationBar="False"
-    Shell.NavBarIsVisible="False">
+    Shell.NavBarIsVisible="False" BackgroundColor="{StaticResource ParchmentColor}">
     <Grid RowDefinitions="Auto,*">
     <controls:DetailPageHeader x:Name="DetailHeader" HeaderText="Oraculum Insight"/>
     <ScrollView Grid.Row="1">
-        <VerticalStackLayout Padding="16">
-            <neuronicCard:NeuronicDetailCardView x:Name="NeuronicDetails" />
+        <VerticalStackLayout Padding="12,12,12,20">
+            <controls:FolioPanel><neuronicCard:NeuronicDetailCardView x:Name="NeuronicDetails" /></controls:FolioPanel>
         </VerticalStackLayout>
     </ScrollView>
     </Grid>

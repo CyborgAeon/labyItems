@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<ContentPage
+<ContentPage xmlns:th="clr-namespace:labyItems.Theming"
     x:Class="labyItems.Pages.RecipientPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
@@ -10,7 +10,7 @@
   <ScrollView>
     <VerticalStackLayout Padding="20" Spacing="16">
       <Label Text="{Binding BreakdownTitle}"
-             FontAttributes="Bold"
+             FontFamily="WolfsBane"
              FontSize="24" />
 
       <Border IsVisible="{Binding HasSubmissionSummary}"
@@ -29,9 +29,9 @@
                   <Label.FormattedText>
                     <FormattedString>
                       <Span Text="{Binding Text}" />
-                      <Span Text=" (" TextColor="Gray" />
-                      <Span Text="{Binding RunningTotal}" TextColor="Gray" />
-                      <Span Text=")" TextColor="Gray" />
+                      <Span Text=" (" TextColor="{th:Hex Value='#808080'}" />
+                      <Span Text="{Binding RunningTotal}" TextColor="{th:Hex Value='#808080'}" />
+                      <Span Text=")" TextColor="{th:Hex Value='#808080'}" />
                     </FormattedString>
                   </Label.FormattedText>
                 </Label>
@@ -56,7 +56,7 @@
               StrokeShape="RoundRectangle 16">
         <VerticalStackLayout Spacing="10">
           <Label Text="Email to desk"
-                 FontAttributes="Bold"
+                 FontFamily="WolfsBane"
                  FontSize="18" />
           <Entry x:Name="ItemNameEntry" Placeholder="Item name" MaxLength="30" IsVisible="{Binding RequiresItemName}" />
           <Entry x:Name="RecipientPlayerNameEntry" Placeholder="Recipient player name" />

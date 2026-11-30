@@ -30,14 +30,14 @@
 
         <Border Grid.Row="0"
                 Padding="16,12"
-                Stroke="{StaticResource SurfaceBorderColor}"
+                Stroke="{StaticResource ParchmentCardStrokeColor}"
                 StrokeThickness="1"
-                BackgroundColor="{StaticResource White}">
+                BackgroundColor="{StaticResource ParchmentCardColor}">
             <Grid ColumnDefinitions="*,Auto"
                   ColumnSpacing="8">
                 <VerticalStackLayout Spacing="2">
                     <Label Text="Multi-Race Wizard"
-                           FontAttributes="Bold"
+                           FontFamily="WolfsBane"
                            FontSize="18"/>
                     <Label Text="{Binding StepDescription}"
                            FontSize="12"
@@ -84,7 +84,7 @@
                     <VerticalStackLayout Grid.Row="0"
                                          Spacing="2">
                         <Label Text="{Binding SelectedCardName}"
-                               FontAttributes="Bold"
+                               FontFamily="WolfsBane"
                                FontSize="18"/>
                         <Label Text="{Binding SelectedAvailabilityText}"
                                FontSize="12"
@@ -95,10 +95,10 @@
                                 IsVisible="{Binding HasSelectedCard}">
                         <VerticalStackLayout Spacing="10"
                                              Padding="0,0,0,2">
-                            <Border Stroke="{StaticResource SurfaceBorderColor}"
+                            <Border Stroke="{StaticResource ParchmentCardStrokeColor}"
                                     StrokeThickness="1"
                                     StrokeShape="RoundRectangle 12"
-                                    BackgroundColor="{StaticResource White}">
+                                    BackgroundColor="{StaticResource ParchmentCardColor}">
                                 <VerticalStackLayout Spacing="1"
                                                      BackgroundColor="{StaticResource SoftStrokeColor}">
                                     <Grid ColumnSpacing="8"
@@ -187,7 +187,7 @@
                                                                 FontFamily="FASolid"
                                                                 FontSize="12"
                                                                 Padding="0"
-                                                                BackgroundColor="Transparent"
+                                                                BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
                                                                 TextColor="{StaticResource SubtleTextColor}"
                                                                 HeightRequest="18"
                                                                 WidthRequest="18"
@@ -233,7 +233,7 @@
                                                                 FontFamily="FASolid"
                                                                 FontSize="12"
                                                                 Padding="0"
-                                                                BackgroundColor="Transparent"
+                                                                BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
                                                                 TextColor="{StaticResource SubtleTextColor}"
                                                                 HeightRequest="18"
                                                                 WidthRequest="18"
@@ -252,10 +252,10 @@
                                 </VerticalStackLayout>
                             </Border>
 
-                            <Border Stroke="{StaticResource SurfaceBorderColor}"
+                            <Border Stroke="{StaticResource ParchmentCardStrokeColor}"
                                     StrokeThickness="1"
                                     StrokeShape="RoundRectangle 12"
-                                    BackgroundColor="{StaticResource White}"
+                                    BackgroundColor="{StaticResource ParchmentCardColor}"
                                     Padding="12">
                                 <VerticalStackLayout Spacing="8">
                                     <Grid ColumnDefinitions="Auto,*"

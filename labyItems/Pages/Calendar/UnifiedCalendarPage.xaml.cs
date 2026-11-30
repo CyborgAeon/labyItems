@@ -372,7 +372,7 @@ public partial class UnifiedCalendarPage : ContentPage, INotifyPropertyChanged
                 Text = dayNames[i],
                 FontAttributes = FontAttributes.Bold,
                 HorizontalTextAlignment = TextAlignment.Center,
-                TextColor = Colors.Black
+                TextColor = global::labyItems.Theming.ThemePalette.Adapt(Colors.Black)
             }, i, 0);
         }
 
@@ -424,7 +424,7 @@ public partial class UnifiedCalendarPage : ContentPage, INotifyPropertyChanged
             {
                 Padding = new Thickness(6, 8),
                 StrokeThickness = isSelected ? 2 : 0,
-                Stroke = CalendarVisualHelper.ResolveColor("Primary", Colors.Maroon),
+                Stroke = CalendarVisualHelper.ResolveColor("Primary", global::labyItems.Theming.ThemePalette.Adapt(Colors.Maroon)),
                 MinimumHeightRequest = 58,
                 StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(12) },
                 BackgroundColor = CalendarVisualHelper.ResolveDayBackgroundColor(isSelected, hasEvents, bookedRole, isDisabled),

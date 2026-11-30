@@ -180,12 +180,12 @@ public partial class EventDetailsPage : ContentPage
         {
             var row = new Grid { ColumnDefinitions = new ColumnDefinitionCollection
                 { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) } };
-            var label = new Label { FontSize = 15, TextColor = Colors.Black, VerticalOptions = LayoutOptions.Center };
+            var label = new Label { FontSize = 15, TextColor = global::labyItems.Theming.ThemePalette.Adapt(Colors.Black), VerticalOptions = LayoutOptions.Center };
             label.SetBinding(Label.TextProperty, ".");
             var cancel = new Button
             {
                 Text = FontAwesomeGlyphs.Trash, FontFamily = FontAwesomeGlyphs.SolidFamily,
-                BackgroundColor = Colors.Transparent, TextColor = Colors.DarkRed,
+                BackgroundColor = Colors.Transparent, TextColor = global::labyItems.Theming.ThemePalette.Adapt(Colors.DarkRed),
                 WidthRequest = 44, HeightRequest = 44, Padding = 8, IsVisible = false
             };
             SemanticProperties.SetDescription(cancel, "Cancel your booking");

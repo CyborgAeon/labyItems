@@ -185,8 +185,8 @@ public partial class ItemWalletPage : ContentPage
             @"^(?<label>.+?)\s*=\s*(?<cost>-?\d+)(?:\s*\(\s*-?\d+\s*\))?$",
             RegexOptionsCompat.ForRuntime(RegexOptions.Compiled | RegexOptions.CultureInvariant));
 
-        private static readonly Color RowEvenColor = Colors.White;
-        private static readonly Color RowOddColor = Color.FromArgb("#F6F6F6");
+        private static Color RowEvenColor => global::labyItems.Theming.ThemePalette.Adapt(Colors.White);
+        private static Color RowOddColor => global::labyItems.Theming.ThemePalette.Hex("#F6F6F6");
         private bool _isExpanded;
 
         public ItemWalletCardVm(Item item)
@@ -200,6 +200,8 @@ public partial class ItemWalletPage : ContentPage
         public Item Item { get; }
 
         public string HeaderText => BuildHeader(Item);
+        public string? ItemTypeSeal => FantasyThemeHelper.GetItemTypeSeal(Item.ItemType);
+        public bool HasItemTypeSeal => ItemTypeSeal != null;
 
         public ObservableCollection<ItemWalletDetailRowVm> DetailRows { get; private set; }
 
@@ -223,6 +225,8 @@ public partial class ItemWalletPage : ContentPage
         {
             DetailRows = BuildDetailRows(Item);
             OnPropertyChanged(nameof(HeaderText));
+            OnPropertyChanged(nameof(ItemTypeSeal));
+            OnPropertyChanged(nameof(HasItemTypeSeal));
             OnPropertyChanged(nameof(DetailRows));
             OnPropertyChanged(nameof(ShowAssignButton));
             OnPropertyChanged(nameof(ShowChangeButton));

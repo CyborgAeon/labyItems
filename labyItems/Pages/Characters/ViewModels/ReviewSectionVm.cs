@@ -6,9 +6,9 @@ namespace labyItems.Pages.Characters.ViewModels;
 public sealed class ReviewSectionVm : INotifyPropertyChanged
 {
     private bool _isSelected;
-    private Color _backgroundColor = Colors.White;
-    private Color _borderColor = Color.FromArgb("#E5E7EB");
-    private Color _textColor = Colors.Black;
+    private Color _backgroundColor = global::labyItems.Theming.ThemePalette.Adapt(Colors.White);
+    private Color _borderColor = global::labyItems.Theming.ThemePalette.Hex("#E5E7EB");
+    private Color _textColor = global::labyItems.Theming.ThemePalette.Adapt(Colors.Black);
 
     public ReviewSectionVm(string key, string title)
     {

@@ -19,7 +19,7 @@ public sealed class SpellSelectionEntry : INotifyPropertyChanged, IListItemRowMo
     private bool _isTeachingScroll;
     private bool _addBasicToBaseList;
     private bool _addAdvancedToBaseList;
-    private Color _rowBackgroundColor = Colors.White;
+    private Color _rowBackgroundColor = global::labyItems.Theming.ThemePalette.Adapt(Colors.White);
 
     public SpellSelectionEntry(SpellService.SpellRaw spell)
     {
@@ -244,8 +244,8 @@ public sealed class SpellSelectionEntry : INotifyPropertyChanged, IListItemRowMo
 
 public class SpellConfig : ConfigBase
 {
-    private static readonly Color RowEvenColor = Colors.White;
-    private static readonly Color RowOddColor = Color.FromArgb("#F6F6F6");
+    private static Color RowEvenColor => global::labyItems.Theming.ThemePalette.Adapt(Colors.White);
+    private static Color RowOddColor => global::labyItems.Theming.ThemePalette.Hex("#F6F6F6");
 
     public SpellConfig()
     {

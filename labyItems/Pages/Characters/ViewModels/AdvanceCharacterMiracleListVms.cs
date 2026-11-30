@@ -231,14 +231,14 @@ public sealed class MiracleListVm : INotifyPropertyChanged
     public ObservableCollection<ScriptureSegmentVm> ScripturesSegments { get; } = new();
     public bool HasScripturesSegments => ScripturesSegments.Count > 0;
 
-    private Color _scripturesFillColor = Colors.White;
+    private Color _scripturesFillColor = global::labyItems.Theming.ThemePalette.Adapt(Colors.White);
     public Color ScripturesFillColor
     {
         get => _scripturesFillColor;
         private set => Set(ref _scripturesFillColor, value);
     }
 
-    private Color _scripturesFillStrokeColor = Color.FromArgb("#374151");
+    private Color _scripturesFillStrokeColor = global::labyItems.Theming.ThemePalette.Hex("#374151");
     public Color ScripturesFillStrokeColor
     {
         get => _scripturesFillStrokeColor;
@@ -667,16 +667,16 @@ public sealed class MiracleListVm : INotifyPropertyChanged
         switch (alignmentToken)
         {
             case "good":
-                ScripturesFillColor = Colors.White;
-                ScripturesFillStrokeColor = Color.FromArgb("#374151");
+                ScripturesFillColor = global::labyItems.Theming.ThemePalette.Adapt(Colors.White);
+                ScripturesFillStrokeColor = global::labyItems.Theming.ThemePalette.Hex("#374151");
                 break;
             case "evil":
-                ScripturesFillColor = Color.FromArgb("#111827");
-                ScripturesFillStrokeColor = Color.FromArgb("#374151");
+                ScripturesFillColor = global::labyItems.Theming.ThemePalette.Hex("#111827");
+                ScripturesFillStrokeColor = global::labyItems.Theming.ThemePalette.Hex("#374151");
                 break;
             default:
-                ScripturesFillColor = Color.FromArgb("#4B5563");
-                ScripturesFillStrokeColor = Color.FromArgb("#374151");
+                ScripturesFillColor = global::labyItems.Theming.ThemePalette.Hex("#4B5563");
+                ScripturesFillStrokeColor = global::labyItems.Theming.ThemePalette.Hex("#374151");
                 break;
         }
     }
@@ -699,13 +699,13 @@ public sealed class MiracleListVm : INotifyPropertyChanged
         var remaining = ScripturesRemaining;
 
         if (good > 0)
-            ScripturesSegments.Add(new ScriptureSegmentVm(good, Colors.White));
+            ScripturesSegments.Add(new ScriptureSegmentVm(good, global::labyItems.Theming.ThemePalette.Adapt(Colors.White)));
         if (neutral > 0)
-            ScripturesSegments.Add(new ScriptureSegmentVm(neutral, Color.FromArgb("#6B7280")));
+            ScripturesSegments.Add(new ScriptureSegmentVm(neutral, global::labyItems.Theming.ThemePalette.Hex("#6B7280")));
         if (evil > 0)
-            ScripturesSegments.Add(new ScriptureSegmentVm(evil, Color.FromArgb("#111827")));
+            ScripturesSegments.Add(new ScriptureSegmentVm(evil, global::labyItems.Theming.ThemePalette.Hex("#111827")));
         if (remaining > 0)
-            ScripturesSegments.Add(new ScriptureSegmentVm(remaining, Color.FromArgb("#80D1D5DB"), isUnselected: true));
+            ScripturesSegments.Add(new ScriptureSegmentVm(remaining, global::labyItems.Theming.ThemePalette.Hex("#80D1D5DB"), isUnselected: true));
     }
 
     private string ResolveScripturesAlignmentToken()
@@ -770,7 +770,7 @@ public sealed class MiracleEntryVm : INotifyPropertyChanged
 
     public bool HasMiracle => !string.IsNullOrWhiteSpace(Draft.Name);
     private int _rowIndex;
-    public Color RowBackgroundColor => (_rowIndex % 2) == 0 ? Colors.White : Color.FromArgb("#FAF8F3");
+    public Color RowBackgroundColor => (_rowIndex % 2) == 0 ? global::labyItems.Theming.ThemePalette.Adapt(Colors.White) : global::labyItems.Theming.ThemePalette.Hex("#FAF8F3");
 
     private MiracleOption? _selectedMiracle;
     public MiracleOption? SelectedMiracle

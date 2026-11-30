@@ -133,7 +133,7 @@ public partial class ClassDetailCardView : ContentView
     private static string Join(IEnumerable<string>? values) => string.Join(", ", values?.Where(v => !string.IsNullOrWhiteSpace(v)) ?? []);
     private static string ValueOrDash(params string?[] values) => values.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v)) ?? "—";
     private static string JsonText(JsonElement value) => value.ValueKind is JsonValueKind.Undefined or JsonValueKind.Null ? "—" : value.ToString();
-    private static Color RowColor(int index) => index % 2 == 0 ? Colors.White : Color.FromArgb("#FAF8F3");
+    private static Color RowColor(int index) => index % 2 == 0 ? Colors.Transparent : global::labyItems.Theming.ThemePalette.Hex("#F3E6C6");
     internal static string FormatGuilds(GuildOverrideRules? rules) { if (rules == null) return ""; var values = new List<string>(); if (rules.IsCityBound) values.Add("City bound"); AddChannel(values, "Social", rules.Social); AddChannel(values, "Professional", rules.Professional); AddChannel(values, "Political", rules.Political); return string.Join("; ", values); }
     private static void AddChannel(List<string> values, string name, GuildOverrideChannel channel) { if (channel.CanJoin == false) values.Add($"No {name.ToLowerInvariant()} guild"); if (!string.IsNullOrWhiteSpace(channel.GuildPeople)) values.Add($"{name}: {channel.GuildPeople}"); if (channel.ReplacedBy.Count > 0) values.Add($"{name}: {Join(channel.ReplacedBy)}"); }
     public sealed record DetailRow(string Label, string Value);

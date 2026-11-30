@@ -20,7 +20,7 @@
                     <VerticalStackLayout Grid.Column="1"
                                          Spacing="2">
                         <Label Text="Creation Files"
-                               FontAttributes="Bold"
+                               FontFamily="WolfsBane"
                                FontSize="24" />
                         <Label Text="{Binding CreationTitle}"
                                FontSize="13"
@@ -37,10 +37,10 @@
                             Clicked="OnUploadClicked" />
                 </Grid>
 
-                <Border Stroke="{StaticResource SurfaceBorderColor}"
+                <Border Stroke="{StaticResource ParchmentCardStrokeColor}"
                         StrokeThickness="1"
                         StrokeShape="RoundRectangle 16"
-                        BackgroundColor="{StaticResource White}"
+                        BackgroundColor="{StaticResource ParchmentCardColor}"
                         Padding="14">
                     <Label Text="This app doesn't store the file, if it is lost on your device there is no backup"
                            FontSize="13"
@@ -54,10 +54,10 @@
                 <CollectionView ItemsSource="{Binding Documents}"
                                 SelectionMode="None">
                     <CollectionView.EmptyView>
-                        <Border Stroke="{StaticResource SurfaceBorderColor}"
+                        <Border Stroke="{StaticResource ParchmentCardStrokeColor}"
                                 StrokeThickness="1"
                                 StrokeShape="RoundRectangle 16"
-                                BackgroundColor="{StaticResource White}"
+                                BackgroundColor="{StaticResource ParchmentCardColor}"
                                 Padding="16"
                                 IsVisible="{Binding ShowEmptyUploadButton}">
                             <VerticalStackLayout Spacing="10">
@@ -76,7 +76,7 @@
                                       ColumnSpacing="10">
                                     <VerticalStackLayout Spacing="4">
                                         <Label Text="{Binding DisplayName}"
-                                               FontAttributes="Bold"
+                                               FontFamily="WolfsBane"
                                                FontSize="16" />
                                         <Label Text="{Binding MetaText}"
                                                FontSize="12"

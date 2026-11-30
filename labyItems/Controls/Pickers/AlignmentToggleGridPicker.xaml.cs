@@ -143,7 +143,7 @@ public partial class AlignmentToggleGridPicker : ContentView
             FontSize = 22,
             HorizontalTextAlignment = TextAlignment.Center,
             VerticalTextAlignment = TextAlignment.Center,
-            TextColor = Color.FromArgb("#475569"),
+            TextColor = global::labyItems.Theming.ThemePalette.Hex("#475569"),
             Opacity = 0.22,
             InputTransparent = true
         };
@@ -194,8 +194,8 @@ public partial class AlignmentToggleGridPicker : ContentView
                 ? accent.WithAlpha(0.14f)
                 : BaseBackground;
 
-            visual.Title.TextColor = isSelected ? accent : Colors.Black;
-            visual.ShortLabel.TextColor = isSelected ? accent : Color.FromArgb("#4B5563");
+            visual.Title.TextColor = isSelected ? accent : global::labyItems.Theming.ThemePalette.Adapt(Colors.Black);
+            visual.ShortLabel.TextColor = isSelected ? accent : global::labyItems.Theming.ThemePalette.Hex("#4B5563");
             visual.Border.Opacity = IsEnabled ? 1.0 : 0.45;
             visual.Border.InputTransparent = !IsEnabled;
             visual.LockWatermark.IsVisible = !isSelected;
@@ -221,14 +221,14 @@ public partial class AlignmentToggleGridPicker : ContentView
 
     private static Color AccentFor(MoralAxis moral) => moral switch
     {
-        MoralAxis.Good => Color.FromArgb("#15803D"),
-        MoralAxis.Neutral => Color.FromArgb("#334155"),
-        MoralAxis.Evil => Color.FromArgb("#B91C1C"),
-        _ => Color.FromArgb("#2563EB")
+        MoralAxis.Good => global::labyItems.Theming.ThemePalette.Hex("#15803D"),
+        MoralAxis.Neutral => global::labyItems.Theming.ThemePalette.Hex("#334155"),
+        MoralAxis.Evil => global::labyItems.Theming.ThemePalette.Hex("#B91C1C"),
+        _ => global::labyItems.Theming.ThemePalette.Hex("#2563EB")
     };
 
-    private static readonly Color BaseBackground = Color.FromArgb("#F8FAFC");
-    private static readonly Color EnabledStroke = Color.FromArgb("#CBD5E1");
+    private static Color BaseBackground => global::labyItems.Theming.ThemePalette.Hex("#F8FAFC");
+    private static Color EnabledStroke => global::labyItems.Theming.ThemePalette.Hex("#CBD5E1");
 
     private sealed record CellVisual(Border Border, Label Title, Label ShortLabel, Label LockWatermark);
 }

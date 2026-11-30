@@ -1,4 +1,6 @@
 using System.Linq;
+using labyItems.Helpers;
+using labyItems.Models.Search;
 using labyItems.Services;
 using labyItems.Pages.Calendar;
 using labyItems.Pages.Calculator;
@@ -13,6 +15,7 @@ public partial class ItemRoutePage : ContentPage
     public ItemRoutePage()
     {
         InitializeComponent();
+        BindableLayout.SetItemsSource(SearchSectionCards, SearchSections.Create());
     }
 
     public bool IsBusy
@@ -52,6 +55,12 @@ public partial class ItemRoutePage : ContentPage
     {
         if (!LabyrintheSession.Shared.CanViewCalendar) return;
         await ExecuteNavigationAsync(() => Navigation.PushAsync(new UnifiedCalendarPage()));
+    }
+
+    private async void OnSearchSectionTapped(object sender, TappedEventArgs e)
+    {
+        if (e.Parameter is SearchSection section)
+            await ExecuteNavigationAsync(() => Navigation.PushAsync(section.CreatePage()));
     }
 
     private async void OnOpenNonStandardDashboardTapped(object sender, TappedEventArgs e)

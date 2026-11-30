@@ -6,12 +6,12 @@
     xmlns:controls="clr-namespace:labyItems.Controls"
     xmlns:miracleCard="clr-namespace:labyItems.Pages.MiracleCard"
     NavigationPage.HasNavigationBar="False"
-    Shell.NavBarIsVisible="False">
+    Shell.NavBarIsVisible="False" BackgroundColor="{StaticResource ParchmentColor}">
     <Grid RowDefinitions="Auto,*">
     <controls:DetailPageHeader x:Name="DetailHeader" HeaderText="Words From Above"/>
     <ScrollView Grid.Row="1">
-        <VerticalStackLayout Padding="16">
-            <miracleCard:MiracleDetailCardView x:Name="MiracleDetails" />
+        <VerticalStackLayout Padding="12,12,12,20">
+            <controls:FolioPanel><miracleCard:MiracleDetailCardView x:Name="MiracleDetails" /></controls:FolioPanel>
         </VerticalStackLayout>
     </ScrollView>
     </Grid>

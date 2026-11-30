@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<ContentPage
+<ContentPage xmlns:th="clr-namespace:labyItems.Theming"
     x:Class="labyItems.Pages.Characters.Wizard"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
@@ -10,13 +10,35 @@
     Shell.NavBarIsVisible="False"
     x:Name="Root">
     <Grid RowDefinitions="Auto,*,Auto">
+        <VerticalStackLayout Grid.Row="0" Spacing="0">
+        <!-- Compact hero: the title sits beside the back button so the header stays short. -->
+        <controls:SectionBannerView IsHero="True"
+                                    ShowBack="True"
+                                    HeroHeight="92"
+                                    Source="{x:Static helpers:IconAssets.CharacterBuilderBanner}">
+            <controls:SectionBannerView.TopBarContent>
+                <VerticalStackLayout Spacing="0" InputTransparent="True">
+                    <Label Text="New character"
+                           FontFamily="WolfsBane"
+                           FontSize="22"
+                           TextColor="{StaticResource ParchmentInkColor}"
+                           MaxLines="1"
+                           LineBreakMode="TailTruncation"
+                           SemanticProperties.HeadingLevel="Level1" />
+                    <Label Text="Forge a hero"
+                           FontFamily="LibreCaslonTextItalic"
+                           FontSize="12"
+                           TextColor="{StaticResource ParchmentMutedInkColor}" />
+                </VerticalStackLayout>
+            </controls:SectionBannerView.TopBarContent>
+        </controls:SectionBannerView>
         <controls:StepIndicator
-            Grid.Row="0"
             Steps="{Binding StepSteps}"
             CurrentStep="{Binding CurrentStep}"
             StepClickCommand="{Binding StepClickCommand}"
             BubbleSize="40"
             Padding="0,6"/>
+        </VerticalStackLayout>
         <ContentView
             Grid.Row="1"
             Content="{Binding CurrentStepView}"/>
@@ -74,7 +96,7 @@
                   Padding="16"
                   RowSpacing="10">
                 <Label Text="Selected guilds"
-                       FontAttributes="Bold"
+                       FontFamily="WolfsBane"
                        FontSize="18"/>
                 <CollectionView Grid.Row="1"
                                 ItemsSource="{Binding GuildsVm.ReviewGuilds}"
@@ -92,16 +114,16 @@
                                         CommandParameter="{Binding .}" />
                                 </Border.GestureRecognizers>
                                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
-                                    <Border Stroke="#D8B4FE" BackgroundColor="#F3E8FF"
+                                    <Border Stroke="{th:HexBrush Value='#D8B4FE'}" BackgroundColor="{th:Hex Value='#F3E8FF'}"
                                             StrokeThickness="1" StrokeShape="RoundRectangle 999"
                                             WidthRequest="26" HeightRequest="26" VerticalOptions="Start" Margin="0,2,0,0">
                                         <Label Text="{x:Static helpers:FontAwesomeGlyphs.Guild}"
                                                FontFamily="{x:Static helpers:FontAwesomeGlyphs.SolidFamily}"
-                                               FontSize="12" TextColor="#581C87"
+                                               FontSize="12" TextColor="{th:Hex Value='#581C87'}"
                                                HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
                                     </Border>
                                     <VerticalStackLayout Grid.Column="1" Spacing="2">
-                                        <Label Text="{Binding Name}" FontSize="18" FontAttributes="Bold"
+                                        <Label Text="{Binding Name}" FontSize="18" FontFamily="WolfsBane"
                                                LineBreakMode="WordWrap" Margin="0,0,4,0" />
                                         <Label Text="{Binding Type}" FontSize="12" Opacity="0.75"
                                                LineBreakMode="WordWrap" />

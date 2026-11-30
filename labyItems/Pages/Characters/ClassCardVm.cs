@@ -43,7 +43,7 @@ public sealed class ClassCardVm : INotifyPropertyChanged
     public int TBLP { get; init; }
     public string? PowerBase { get; init; } = "";
     public bool IsNonStandard { get; init; }
-    private Color _cardBackgroundColor = Colors.White;
+    private Color _cardBackgroundColor = global::labyItems.Theming.ThemePalette.Adapt(Colors.White);
 
     public Color CardBackgroundColor
     {

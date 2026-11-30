@@ -9,8 +9,8 @@ namespace labyItems.Pages.AbilityCard;
 
 public partial class AbilityCardOptionListPage : ContentPage
 {
-    private static readonly Color RowEvenColor = Colors.White;           // White
-    private static readonly Color RowOddColor = Color.FromArgb("#F6F6F6"); // Light gray
+    private static Color RowEvenColor => global::labyItems.Theming.ThemePalette.Adapt(Colors.White);           // White
+    private static Color RowOddColor => global::labyItems.Theming.ThemePalette.Hex("#F6F6F6"); // Light gray
 
     public ObservableCollection<ChoiceSetAbilityRowVm> Options { get; } = new();
     public string TitleText { get; private set; }

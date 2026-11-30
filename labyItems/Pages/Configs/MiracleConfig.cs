@@ -20,7 +20,7 @@ public sealed class MiracleSelectionEntry : INotifyPropertyChanged, IListItemRow
     private bool _addAdvancedToBaseList;
     private bool _addWithPrep30;
     private bool _isTeachingScroll;
-    private Color _rowBackgroundColor = Colors.White;
+    private Color _rowBackgroundColor = global::labyItems.Theming.ThemePalette.Adapt(Colors.White);
 
     public MiracleSelectionEntry(MiracleService.MiracRaw miracle)
     {
@@ -284,7 +284,7 @@ public sealed class MiracleSelectionEntry : INotifyPropertyChanged, IListItemRow
 public sealed class TrueBelieverGuildEntry : INotifyPropertyChanged
 {
     private int _count = 1;
-    private Color _rowBackgroundColor = Colors.White;
+    private Color _rowBackgroundColor = global::labyItems.Theming.ThemePalette.Adapt(Colors.White);
 
     public TrueBelieverGuildEntry(string guildName)
     {
@@ -325,8 +325,8 @@ public sealed class TrueBelieverGuildEntry : INotifyPropertyChanged
 
 public class MiracleConfig : ConfigBase
 {
-    private static readonly Color RowEvenColor = Colors.White;
-    private static readonly Color RowOddColor = Color.FromArgb("#F6F6F6");
+    private static Color RowEvenColor => global::labyItems.Theming.ThemePalette.Adapt(Colors.White);
+    private static Color RowOddColor => global::labyItems.Theming.ThemePalette.Hex("#F6F6F6");
 
     public MiracleConfig()
     {

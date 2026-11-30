@@ -80,7 +80,7 @@ public partial class DictionarySearchBar<TValue> : ContentView, ILoadableSearchB
             VerticalOptions = LayoutOptions.Center,
             Margin = new Thickness(0, 0, 12, 0),
             InputTransparent = true,
-            Color = Color.FromArgb("#6B7280")
+            Color = global::labyItems.Theming.ThemePalette.Hex("#6B7280")
         };
 
         _searchBar.Focused += OnSearchFocused;
@@ -832,7 +832,7 @@ public partial class DictionarySearchBar<TValue> : ContentView, ILoadableSearchB
             SelectionMode = SelectionMode.None,
             ItemsLayout = new LinearItemsLayout(ItemsLayoutOrientation.Vertical) { ItemSpacing = 0 },
             IsVisible = false,
-            BackgroundColor = Colors.White
+            BackgroundColor = global::labyItems.Theming.ThemePalette.Adapt(Colors.White)
         };
 
         resultsView.ItemTemplate = BuildResultTemplate();
@@ -844,9 +844,9 @@ public partial class DictionarySearchBar<TValue> : ContentView, ILoadableSearchB
     {
         return new Border
         {
-            Background = new SolidColorBrush(Colors.White),
+            Background = new SolidColorBrush(global::labyItems.Theming.ThemePalette.Adapt(Colors.White)),
             StrokeThickness = 1,
-            Stroke = new SolidColorBrush(Color.FromArgb("#ECECEC")),
+            Stroke = new SolidColorBrush(global::labyItems.Theming.ThemePalette.Hex("#ECECEC")),
             Padding = new Thickness(0),
             StrokeShape = new RoundRectangle { CornerRadius = 6 },
             IsVisible = false,

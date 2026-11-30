@@ -160,9 +160,9 @@ public partial class CreateEventPage : ContentPage, INotifyPropertyChanged
             var mapShape = new RoundRectangle { CornerRadius = new CornerRadius(14) };
             var mapPreview = new Border
             {
-                Stroke = ResolveColor("SurfaceBorderColor", Colors.LightGray),
+                Stroke = ResolveColor("SurfaceBorderColor", global::labyItems.Theming.ThemePalette.Adapt(Colors.LightGray)),
                 StrokeShape = mapShape,
-                BackgroundColor = Color.FromArgb("#F8F5EF"),
+                BackgroundColor = global::labyItems.Theming.ThemePalette.Hex("#F8F5EF"),
                 Padding = new Thickness(12),
                 Content = new VerticalStackLayout
                 {
@@ -179,14 +179,14 @@ public partial class CreateEventPage : ContentPage, INotifyPropertyChanged
                         {
                             Text = "Map preview",
                             FontAttributes = FontAttributes.Italic,
-                            TextColor = ResolveColor("Gray500", Colors.Gray)
+                            TextColor = ResolveColor("Gray500", global::labyItems.Theming.ThemePalette.Adapt(Colors.Gray))
                         },
                         new Border
                         {
                             HeightRequest = 80,
                             StrokeThickness = 0,
                             StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(12) },
-                            BackgroundColor = Color.FromArgb("#E8E0D0")
+                            BackgroundColor = global::labyItems.Theming.ThemePalette.Hex("#E8E0D0")
                         }
                     }
                 }
@@ -195,10 +195,10 @@ public partial class CreateEventPage : ContentPage, INotifyPropertyChanged
             var viewMapButton = new Button
             {
                 Text = "View Map",
-                BackgroundColor = Colors.White,
-                BorderColor = ResolveColor("Primary", Colors.Maroon),
+                BackgroundColor = global::labyItems.Theming.ThemePalette.Adapt(Colors.White),
+                BorderColor = ResolveColor("Primary", global::labyItems.Theming.ThemePalette.Adapt(Colors.Maroon)),
                 BorderWidth = 1,
-                TextColor = ResolveColor("Primary", Colors.Maroon)
+                TextColor = ResolveColor("Primary", global::labyItems.Theming.ThemePalette.Adapt(Colors.Maroon))
             };
             viewMapButton.Clicked += async (_, __) => await Navigation.PushAsync(new AreaMapPage(area.Code));
 
@@ -216,7 +216,7 @@ public partial class CreateEventPage : ContentPage, INotifyPropertyChanged
             AreaOptionsHost.Children.Add(new Border
             {
                 Padding = new Thickness(12),
-                Stroke = ResolveColor("SurfaceBorderColor", Colors.LightGray),
+                Stroke = ResolveColor("SurfaceBorderColor", global::labyItems.Theming.ThemePalette.Adapt(Colors.LightGray)),
                 StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(16) },
                 Content = BuildAreaCardContent(mapPreview, viewMapButton, bookingButton)
             });

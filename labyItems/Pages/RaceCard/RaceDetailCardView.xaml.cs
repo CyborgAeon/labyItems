@@ -47,6 +47,9 @@ public partial class RaceDetailCardView : ContentView
     public bool IsNonStandard => RaceRecord?.NonStandard == true;
     public string PeopleTypeText => PeopleTypeFormatting.FormatPeopleTypes(PeopleTypeFormatting.NormalizePeopleTypes(RaceRecord?.PeopleType));
     public string Icon => PeopleTypeFormatting.IconForPeopleType(PeopleTypeFormatting.SelectPrimaryPeopleType(PeopleTypeFormatting.NormalizePeopleTypes(RaceRecord?.PeopleType)));
+    public string? RaceSeal => FantasyThemeHelper.GetRaceSeal(RaceName);
+    public bool HasRaceSeal => RaceSeal != null;
+    public bool HasNoRaceSeal => !HasRaceSeal;
     public string BuyAsText => ValueOrDash(RaceRecord?.BuyAs);
     public string AlignmentText => ValueOrDash(NotationHelper.FormatAlignment(RaceRecord?.AlignmentRule));
     public string DescriptionText => RaceRecord?.Description?.Trim() ?? string.Empty;
@@ -185,8 +188,8 @@ public partial class RaceDetailCardView : ContentView
         return value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct(StringComparer.OrdinalIgnoreCase);
     }
     private static string DisplaySubtype(string value) => value.Equals("Barbarian", StringComparison.OrdinalIgnoreCase) ? "Tribal Human" : value;
-    private void RaiseAll() { foreach (var property in new[] { nameof(RaceName), nameof(HasLevels), nameof(HasLevelArmour), nameof(HasPostEighth), nameof(HasAvailableClasses), nameof(HasSubtypeOptions), nameof(HasNoSubtypeOptions), nameof(IsAvailableClassesExpanded), nameof(IsNonStandard), nameof(PeopleTypeText), nameof(Icon), nameof(BuyAsText), nameof(AlignmentText), nameof(DescriptionText), nameof(HasDescription), nameof(DescriptionMaxLines), nameof(ShowDescriptionMore) }) OnPropertyChanged(property); }
-    private static Color RowColor(int index) => index % 2 == 0 ? Colors.White : Color.FromArgb("#FAF8F3");
+    private void RaiseAll() { foreach (var property in new[] { nameof(RaceName), nameof(HasLevels), nameof(HasLevelArmour), nameof(HasPostEighth), nameof(HasAvailableClasses), nameof(HasSubtypeOptions), nameof(HasNoSubtypeOptions), nameof(IsAvailableClassesExpanded), nameof(IsNonStandard), nameof(PeopleTypeText), nameof(Icon), nameof(RaceSeal), nameof(HasRaceSeal), nameof(HasNoRaceSeal), nameof(BuyAsText), nameof(AlignmentText), nameof(DescriptionText), nameof(HasDescription), nameof(DescriptionMaxLines), nameof(ShowDescriptionMore) }) OnPropertyChanged(property); }
+    private static Color RowColor(int index) => index % 2 == 0 ? Colors.Transparent : global::labyItems.Theming.ThemePalette.Hex("#F3E6C6");
     private static string ValueOrDash(string? value) => string.IsNullOrWhiteSpace(value) ? "—" : value.Trim();
     private static int StageSort(string value) => int.TryParse(new string(value.Where(char.IsDigit).ToArray()), out var number) ? number : int.MaxValue;
     private static bool TryStage(string value, out int level, out bool table) { table = value.Contains("table", StringComparison.OrdinalIgnoreCase) || value.StartsWith('T'); return int.TryParse(new string(value.Where(char.IsDigit).ToArray()), out level); }

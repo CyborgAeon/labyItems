@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<ContentView x:Class="labyItems.Controls.Specialisations.SpecialisationSectionView"
+<ContentView xmlns:th="clr-namespace:labyItems.Theming" x:Class="labyItems.Controls.Specialisations.SpecialisationSectionView"
              x:Name="Root"
              xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:controls="clr-namespace:labyItems.Controls"
              xmlns:helpers="clr-namespace:labyItems.Helpers">
-    <Border x:Name="Container" Stroke="{StaticResource SurfaceBorderColor}" StrokeThickness="1"
-            StrokeShape="RoundRectangle 12" BackgroundColor="{StaticResource White}">
+    <Border x:Name="Container" Stroke="{StaticResource ParchmentCardStrokeColor}" StrokeThickness="1"
+            StrokeShape="RoundRectangle 12" BackgroundColor="{StaticResource ParchmentCardColor}">
         <Grid RowDefinitions="Auto,Auto">
             <Grid x:Name="Header" Padding="12,9" ColumnDefinitions="38,*,Auto" ColumnSpacing="10">
                 <Grid.GestureRecognizers><TapGestureRecognizer Tapped="OnHeaderTapped"/></Grid.GestureRecognizers>
@@ -14,13 +14,13 @@
                         StrokeShape="RoundRectangle 15" BackgroundColor="{StaticResource Gray500}">
                     <Grid>
                         <Label x:Name="NumberLabel" Text="{Binding SectionNumber, Source={x:Reference Root}}"
-                               TextColor="White" FontAttributes="Bold" HorizontalTextAlignment="Center" VerticalTextAlignment="Center"/>
+                               TextColor="{th:Hex Value='#FFFFFF'}" FontAttributes="Bold" HorizontalTextAlignment="Center" VerticalTextAlignment="Center"/>
                         <Label x:Name="CheckLabel" Text="{x:Static helpers:FontAwesomeGlyphs.Check}" FontFamily="FASolid"
-                               TextColor="White" Opacity="0" HorizontalTextAlignment="Center" VerticalTextAlignment="Center"/>
+                               TextColor="{th:Hex Value='#FFFFFF'}" Opacity="0" HorizontalTextAlignment="Center" VerticalTextAlignment="Center"/>
                     </Grid>
                 </Border>
                 <VerticalStackLayout Grid.Column="1" Spacing="1" VerticalOptions="Center">
-                    <Label Text="{Binding Title, Source={x:Reference Root}}" FontAttributes="Bold" FontSize="16" LineBreakMode="WordWrap"/>
+                    <Label Text="{Binding Title, Source={x:Reference Root}}" FontFamily="WolfsBane" FontSize="16" LineBreakMode="WordWrap"/>
                     <Label Text="{Binding StatusText, Source={x:Reference Root}}" FontSize="12" Opacity="0.72" LineBreakMode="WordWrap"/>
                 </VerticalStackLayout>
                 <Label x:Name="Chevron" Grid.Column="2" Text="{x:Static helpers:FontAwesomeGlyphs.ChevronRight}"

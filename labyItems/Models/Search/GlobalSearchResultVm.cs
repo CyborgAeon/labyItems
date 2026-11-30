@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using labyItems.Helpers;
 using labyItems.Services;
+using Microsoft.Maui.Graphics;
 
 namespace labyItems.Models.Search;
 
@@ -19,9 +20,54 @@ public sealed record GlobalSearchResultVm(
 {
     private bool _isSelected;
 
-    public bool UsesImageIcon => Kind == GlobalSearchKind.Neuronic;
-    public bool UsesFontIcon => !UsesImageIcon;
+    /// <summary>Themed seal artwork for races and classes; null keeps the standard icon.</summary>
+    public string? SealImageSource => Kind switch
+    {
+        GlobalSearchKind.Race => FantasyThemeHelper.GetRaceSeal(string.IsNullOrWhiteSpace(DetailKey) ? Name : DetailKey),
+        GlobalSearchKind.Class => FantasyThemeHelper.GetBracketSeal(GroupText),
+        _ => null
+    };
+
+    public bool UsesSealIcon => SealImageSource != null;
+    public bool UsesImageIcon => !UsesSealIcon && Kind == GlobalSearchKind.Neuronic;
+    public bool UsesFontIcon => !UsesSealIcon && !UsesImageIcon;
+    public bool UsesIconBadge => !UsesSealIcon;
     public string? IconImageSource => UsesImageIcon ? IconAssets.Neuronic : null;
+
+    /// <summary>Heraldic ribbon shown for races (people type) and classes (primary bracket).</summary>
+    public string RibbonText => Kind switch
+    {
+        GlobalSearchKind.Race => PrimaryGroup,
+        GlobalSearchKind.Class => PrimaryGroup,
+        _ => string.Empty
+    };
+
+    public bool HasRibbon => RibbonText.Length > 0;
+
+    public Color RibbonColor => Kind == GlobalSearchKind.Class
+        ? FantasyThemeHelper.GetBracketColour(PrimaryGroup)
+        : FantasyThemeHelper.GetPeopleTypeColour(PrimaryGroup);
+
+    private string PrimaryGroup => (GroupText ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault() ?? string.Empty;
+
+    private bool _isAlternate;
+
+    /// <summary>True for every second row, which uses the darker parchment.</summary>
+    public bool IsAlternate
+    {
+        get => _isAlternate;
+        set
+        {
+            if (_isAlternate == value)
+                return;
+
+            _isAlternate = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsAlternate)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(RowBackground)));
+        }
+    }
+
+    public string RowBackground => IconAssets.ParchmentRow(IsAlternate);
 
     public event PropertyChangedEventHandler? PropertyChanged;
 

@@ -55,9 +55,9 @@ public partial class SpecialisationSectionView : ContentView
     private async void ApplyCompleteState(bool animate)
     {
         AbortAnimations();
-        var success = Color.FromArgb("#2E7D32");
+        var success = global::labyItems.Theming.ThemePalette.Hex("#2E7D32");
         Indicator.BackgroundColor = IsComplete ? success : (Color)Application.Current!.Resources["Gray500"];
-        Header.BackgroundColor = IsComplete ? Color.FromArgb("#E8F5E9") : Colors.Transparent;
+        Header.BackgroundColor = IsComplete ? global::labyItems.Theming.ThemePalette.Hex("#E8F5E9") : Colors.Transparent;
         if (!animate)
         {
             NumberLabel.Opacity = IsComplete ? 0 : 1; CheckLabel.Opacity = IsComplete ? 1 : 0; Indicator.Rotation = 0;

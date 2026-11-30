@@ -63,7 +63,7 @@ public partial class VitaeSlider : ContentView
             {
                 StrokeThickness = 0,
                 StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(6) },
-                BackgroundColor = Colors.DimGray,
+                BackgroundColor = global::labyItems.Theming.ThemePalette.Adapt(Colors.DimGray),
                 HeightRequest = 34,
                 VerticalOptions = LayoutOptions.Center,
                 HorizontalOptions = LayoutOptions.Fill,
@@ -108,12 +108,12 @@ public partial class VitaeSlider : ContentView
 
     private Color GetRangeColor(int value)
     {
-        if (value >= 80) return Color.FromArgb("#2ECC71");
-        if (value >= 61) return Color.FromArgb("#B6E637");
-        if (value >= 41) return Color.FromArgb("#F1C40F");
-        if (value >= 21) return Color.FromArgb("#E67E22");
-        if (value >= 1) return Color.FromArgb("#E74C3C");
-        return Colors.DimGray;
+        if (value >= 80) return global::labyItems.Theming.ThemePalette.Hex("#2ECC71");
+        if (value >= 61) return global::labyItems.Theming.ThemePalette.Hex("#B6E637");
+        if (value >= 41) return global::labyItems.Theming.ThemePalette.Hex("#F1C40F");
+        if (value >= 21) return global::labyItems.Theming.ThemePalette.Hex("#E67E22");
+        if (value >= 1) return global::labyItems.Theming.ThemePalette.Hex("#E74C3C");
+        return global::labyItems.Theming.ThemePalette.Adapt(Colors.DimGray);
     }
 
     private void UpdateVisuals()
@@ -125,7 +125,7 @@ public partial class VitaeSlider : ContentView
             : (int)Math.Ceiling(displayValue / 10.0);
 
         var litColor = GetRangeColor(displayValue);
-        var unlitColor = Color.FromArgb("#6B6B6B");
+        var unlitColor = global::labyItems.Theming.ThemePalette.Hex("#6B6B6B");
 
         for (int i = 0; i < PipCount; i++)
         {

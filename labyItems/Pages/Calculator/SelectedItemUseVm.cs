@@ -12,7 +12,7 @@ public sealed class SelectedItemUseVm<TOption> : INotifyPropertyChanged, IListIt
     private readonly Action<SelectedItemUseVm<TOption>> _onUsesChanged;
     private readonly string _displayName;
     private int _uses;
-    private Color _rowBackgroundColor = Colors.White;
+    private Color _rowBackgroundColor = global::labyItems.Theming.ThemePalette.Adapt(Colors.White);
 
     public SelectedItemUseVm(
         TOption option,

@@ -17,7 +17,7 @@ public sealed class MultiRaceWizardVm : INotifyPropertyChanged
     private const int DetailStep = 1;
 
 
-    private static readonly Color PurchasedRowColor = Color.FromArgb("#DCFCE7");
+    private static Color PurchasedRowColor => global::labyItems.Theming.ThemePalette.Hex("#DCFCE7");
     private static readonly Color DefaultRowColor = Colors.Transparent;
 
     private readonly CharacterDraft _draft;

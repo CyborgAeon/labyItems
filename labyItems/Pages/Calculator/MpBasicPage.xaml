@@ -25,7 +25,7 @@
           <VerticalStackLayout Grid.Column="1"
                                Spacing="2"
                                VerticalOptions="Center">
-            <Label FontAttributes="Bold"
+            <Label FontFamily="WolfsBane"
                    FontSize="28"
                    Text="Standard" />
             <Label Text="Available on any day."
@@ -45,7 +45,7 @@
               ResultSelectedCommand="{Binding AddSelectedSpellCommand}"
               KeepFocusOnResultSelection="True"
               ClearAfterResultSelection="True"/>
-          <Button Grid.Column="1" Text="{x:Static helpers:FontAwesomeGlyphs.Search}" FontFamily="FASolid" FontSize="16" Padding="0" WidthRequest="44" HeightRequest="44" MinimumWidthRequest="0" MinimumHeightRequest="0" BackgroundColor="Transparent" TextColor="{StaticResource SubtleTextColor}" BorderColor="{StaticResource SurfaceBorderColor}" BorderWidth="1" CornerRadius="10" VerticalOptions="Center" Command="{Binding OpenSpellSearchCommand}"/>
+          <Button Grid.Column="1" Text="{x:Static helpers:FontAwesomeGlyphs.Search}" FontFamily="FASolid" FontSize="16" Padding="0" WidthRequest="44" HeightRequest="44" MinimumWidthRequest="0" MinimumHeightRequest="0" BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" Shadow="{x:Null}" TextColor="{StaticResource SubtleTextColor}" BorderColor="{StaticResource SurfaceBorderColor}" BorderWidth="1" CornerRadius="10" VerticalOptions="Center" Command="{Binding OpenSpellSearchCommand}"/>
         </Grid>
         <VerticalStackLayout BindableLayout.ItemsSource="{Binding SpellSelections}"
                              IsVisible="{Binding HasSpellSelections}"
@@ -77,7 +77,7 @@
               ResultSelectedCommand="{Binding AddSelectedMiracleCommand}"
               KeepFocusOnResultSelection="True"
               ClearAfterResultSelection="True"/>
-          <Button Grid.Column="1" Text="{x:Static helpers:FontAwesomeGlyphs.Search}" FontFamily="FASolid" FontSize="16" Padding="0" WidthRequest="44" HeightRequest="44" MinimumWidthRequest="0" MinimumHeightRequest="0" BackgroundColor="Transparent" TextColor="{StaticResource SubtleTextColor}" BorderColor="{StaticResource SurfaceBorderColor}" BorderWidth="1" CornerRadius="10" VerticalOptions="Center" Command="{Binding OpenMiracleSearchCommand}"/>
+          <Button Grid.Column="1" Text="{x:Static helpers:FontAwesomeGlyphs.Search}" FontFamily="FASolid" FontSize="16" Padding="0" WidthRequest="44" HeightRequest="44" MinimumWidthRequest="0" MinimumHeightRequest="0" BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" Shadow="{x:Null}" TextColor="{StaticResource SubtleTextColor}" BorderColor="{StaticResource SurfaceBorderColor}" BorderWidth="1" CornerRadius="10" VerticalOptions="Center" Command="{Binding OpenMiracleSearchCommand}"/>
         </Grid>
         <VerticalStackLayout BindableLayout.ItemsSource="{Binding MiracleSelections}"
                              IsVisible="{Binding HasMiracleSelections}"
@@ -110,7 +110,7 @@
               ResultSelectedCommand="{Binding AddSelectedEvocationCommand}"
               KeepFocusOnResultSelection="True"
               ClearAfterResultSelection="True"/>
-          <Button Grid.Column="1" Text="{x:Static helpers:FontAwesomeGlyphs.Search}" FontFamily="FASolid" FontSize="16" Padding="0" WidthRequest="44" HeightRequest="44" MinimumWidthRequest="0" MinimumHeightRequest="0" BackgroundColor="Transparent" TextColor="{StaticResource SubtleTextColor}" BorderColor="{StaticResource SurfaceBorderColor}" BorderWidth="1" CornerRadius="10" VerticalOptions="Center" Command="{Binding OpenEvocationSearchCommand}"/>
+          <Button Grid.Column="1" Text="{x:Static helpers:FontAwesomeGlyphs.Search}" FontFamily="FASolid" FontSize="16" Padding="0" WidthRequest="44" HeightRequest="44" MinimumWidthRequest="0" MinimumHeightRequest="0" BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" Shadow="{x:Null}" TextColor="{StaticResource SubtleTextColor}" BorderColor="{StaticResource SurfaceBorderColor}" BorderWidth="1" CornerRadius="10" VerticalOptions="Center" Command="{Binding OpenEvocationSearchCommand}"/>
         </Grid>
         <VerticalStackLayout BindableLayout.ItemsSource="{Binding EvocationSelections}"
                              IsVisible="{Binding HasEvocationSelections}"
@@ -141,7 +141,7 @@
               ResultSelectedCommand="{Binding AddSelectedNeuroCommand}"
               KeepFocusOnResultSelection="True"
               ClearAfterResultSelection="True"/>
-          <Button Grid.Column="1" Text="{x:Static helpers:FontAwesomeGlyphs.Search}" FontFamily="FASolid" FontSize="16" Padding="0" WidthRequest="44" HeightRequest="44" MinimumWidthRequest="0" MinimumHeightRequest="0" BackgroundColor="Transparent" TextColor="{StaticResource SubtleTextColor}" BorderColor="{StaticResource SurfaceBorderColor}" BorderWidth="1" CornerRadius="10" VerticalOptions="Center" Command="{Binding OpenNeuroSearchCommand}"/>
+          <Button Grid.Column="1" Text="{x:Static helpers:FontAwesomeGlyphs.Search}" FontFamily="FASolid" FontSize="16" Padding="0" WidthRequest="44" HeightRequest="44" MinimumWidthRequest="0" MinimumHeightRequest="0" BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" Shadow="{x:Null}" TextColor="{StaticResource SubtleTextColor}" BorderColor="{StaticResource SurfaceBorderColor}" BorderWidth="1" CornerRadius="10" VerticalOptions="Center" Command="{Binding OpenNeuroSearchCommand}"/>
         </Grid>
         <VerticalStackLayout BindableLayout.ItemsSource="{Binding NeuroSelections}"
                              IsVisible="{Binding HasNeuroSelections}"

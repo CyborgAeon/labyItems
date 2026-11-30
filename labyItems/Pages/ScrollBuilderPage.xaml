@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<ContentPage
+<ContentPage xmlns:th="clr-namespace:labyItems.Theming"
     x:Class="labyItems.Pages.ScrollBuilderPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:helpers="clr-namespace:labyItems.Helpers"
     xmlns:controls="clr-namespace:labyItems.Controls"
     x:Name="Root"
     NavigationPage.HasNavigationBar="False"
@@ -11,15 +12,12 @@
     <Grid>
         <ScrollView>
             <VerticalStackLayout Padding="20,20,20,32" Spacing="14">
-                <Grid ColumnDefinitions="Auto,*"
-                      ColumnSpacing="12">
-                    <controls:BurgerMenuButton Command="{Binding Source={x:Reference ToolsetMenu}, Path=OpenMenuCommand}" />
-                    <Label Grid.Column="1"
-                           Text="Scroll builder"
-                           FontAttributes="Bold"
-                           FontSize="24"
-                           VerticalTextAlignment="Center" />
-                </Grid>
+                <controls:SectionBannerView IsHero="True"
+                                            Margin="-20,-20,-20,0"
+                                            MenuCommand="{Binding Source={x:Reference ToolsetMenu}, Path=OpenMenuCommand}"
+                                            Source="{x:Static helpers:IconAssets.ScrollBuilderBanner}"
+                                            Title="Scrolls"
+                                            Subtitle="Compose a scroll" />
 
                 <Picker
                     Title="Mode"
@@ -101,7 +99,7 @@
                         VerticalOptions="Center" />
                 </Grid>
 
-                <Border Style="{StaticResource CardBorderStyle}" Padding="14" Stroke="#D0D0D0">
+                <Border Style="{StaticResource CardBorderStyle}" Padding="14" Stroke="{th:HexBrush Value='#D0D0D0'}">
                     <VerticalStackLayout Spacing="8">
                         <Label FontAttributes="Bold" Text="Preview" />
                         <Label

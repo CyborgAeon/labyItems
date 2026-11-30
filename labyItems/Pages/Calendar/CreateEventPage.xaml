@@ -27,7 +27,7 @@
 
                 <Label x:Name="PageTitleLabel"
                        Grid.Column="1"
-                       FontAttributes="Bold"
+                       FontFamily="WolfsBane"
                        FontSize="28"
                        HorizontalTextAlignment="Center"
                        Text="Creating an Event"
@@ -38,7 +38,7 @@
                        InputTransparent="True" />
             </Grid>
 
-            <Label FontAttributes="Bold"
+            <Label FontFamily="WolfsBane"
                    FontSize="16"
                    Text="Event Title" />
             <Border Padding="14,6"
@@ -48,7 +48,7 @@
                        Placeholder="Enter the event name" />
             </Border>
 
-            <Label FontAttributes="Bold"
+            <Label FontFamily="WolfsBane"
                    FontSize="16"
                    Text="Date" />
             <Border Padding="14,6"
@@ -57,7 +57,7 @@
                 <DatePicker x:Name="EventDatePicker" />
             </Border>
 
-            <Label FontAttributes="Bold"
+            <Label FontFamily="WolfsBane"
                    FontSize="16"
                    Text="Location" />
             <Border Padding="14,6"
@@ -67,23 +67,23 @@
                        Placeholder="Enter the event location" />
             </Border>
 
-            <Label FontAttributes="Bold"
+            <Label FontFamily="WolfsBane"
                    FontSize="16"
                    Text="Dungeon Threshold" />
             <controls:ChipGroup Items="{Binding ThresholdOptions}"
                                 SelectedItem="{Binding SelectedThreshold, Mode=TwoWay}" />
 
-            <Label FontAttributes="Bold"
+            <Label FontFamily="WolfsBane"
                    FontSize="16"
                    Text="Event Type" />
             <controls:ChipGroup Items="{Binding EventTypeOptions}"
                                 SelectedItem="{Binding SelectedEventType, Mode=TwoWay}" />
 
-            <Border Padding="16"
-                    Stroke="{StaticResource SurfaceBorderColor}"
+            <Border BackgroundColor="{StaticResource ParchmentCardColor}" Padding="16"
+                    Stroke="{StaticResource ParchmentCardStrokeColor}"
                     StrokeShape="RoundRectangle 16">
                 <VerticalStackLayout Spacing="12">
-                    <Label FontAttributes="Bold"
+                    <Label FontFamily="WolfsBane"
                            FontSize="16"
                            Text="Optional Area Booking" />
                     <Label FontAttributes="Italic"
@@ -95,11 +95,11 @@
                 </VerticalStackLayout>
             </Border>
 
-            <Border Padding="16"
-                    Stroke="{StaticResource SurfaceBorderColor}"
+            <Border BackgroundColor="{StaticResource ParchmentCardColor}" Padding="16"
+                    Stroke="{StaticResource ParchmentCardStrokeColor}"
                     StrokeShape="RoundRectangle 16">
                 <VerticalStackLayout Spacing="12">
-                    <Label FontAttributes="Bold"
+                    <Label FontFamily="WolfsBane"
                            FontSize="16"
                            Text="Invitees" />
                     <controls:RepeatingEntryList Items="{Binding Invitees}"

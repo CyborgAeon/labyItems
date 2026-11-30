@@ -175,8 +175,12 @@ public partial class ClassSearchPage : ContentPage, INotifyPropertyChanged
         });
 
         FilteredClasses.Clear();
+        var index = 0;
         foreach (var m in matches.OrderBy(item => item.Name, StringComparer.OrdinalIgnoreCase))
+        {
+            m.IsAlternate = index++ % 2 == 1;
             FilteredClasses.Add(m);
+        }
 
         OnPropertyChanged(nameof(HasNoResults));
     }
@@ -189,8 +193,30 @@ public partial class ClassSearchPage : ContentPage, INotifyPropertyChanged
     }
 }
 
-public sealed class ClassSearchResultVm
+public sealed class ClassSearchResultVm : INotifyPropertyChanged
 {
+    private bool _isAlternate;
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    /// <summary>True for every second row, which uses the darker parchment.</summary>
+    public bool IsAlternate
+    {
+        get => _isAlternate;
+        set
+        {
+            if (_isAlternate == value) return;
+            _isAlternate = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsAlternate)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(RowBackground)));
+        }
+    }
+
+    public string RowBackground => IconAssets.ParchmentRow(IsAlternate);
+    public string RibbonText => ClassBracketIconHelper.GetBracketLabel(Record.Brackets.FirstOrDefault());
+    public bool HasRibbon => RibbonText.Length > 0;
+    public Color RibbonColor => FantasyThemeHelper.GetBracketColour(Record.Brackets.FirstOrDefault());
+
     public ClassSearchResultVm(string name, CharacterClassRecord record) { Name = name; Record = record; }
     public string Name { get; }
     public CharacterClassRecord Record { get; }

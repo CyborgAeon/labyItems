@@ -6,10 +6,10 @@
     <Border x:Name="ChoiceBorder"
             Padding="12,10"
             MinimumHeightRequest="44"
-            Stroke="{StaticResource SurfaceBorderColor}"
+            Stroke="{StaticResource ParchmentCardStrokeColor}"
             StrokeThickness="1"
             StrokeShape="RoundRectangle 7"
-            BackgroundColor="{StaticResource White}">
+            BackgroundColor="{StaticResource ParchmentCardColor}">
         <Border.GestureRecognizers>
             <TapGestureRecognizer Tapped="OnTapped"/>
         </Border.GestureRecognizers>

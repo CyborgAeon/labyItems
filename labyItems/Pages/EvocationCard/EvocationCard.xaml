@@ -6,12 +6,12 @@
     xmlns:controls="clr-namespace:labyItems.Controls"
     xmlns:evocationCard="clr-namespace:labyItems.Pages.EvocationCard"
     NavigationPage.HasNavigationBar="False"
-    Shell.NavBarIsVisible="False">
+    Shell.NavBarIsVisible="False" BackgroundColor="{StaticResource ParchmentColor}">
     <Grid RowDefinitions="Auto,*">
     <controls:DetailPageHeader x:Name="DetailHeader" HeaderText="Druids Way"/>
     <ScrollView Grid.Row="1">
-        <VerticalStackLayout Padding="16">
-            <evocationCard:EvocationDetailCardView x:Name="EvocationDetails" />
+        <VerticalStackLayout Padding="12,12,12,20">
+            <controls:FolioPanel><evocationCard:EvocationDetailCardView x:Name="EvocationDetails" /></controls:FolioPanel>
         </VerticalStackLayout>
     </ScrollView>
     </Grid>

@@ -1,3 +1,4 @@
+using labyItems.Models.ViewModels;
 using System.Text.RegularExpressions;
 using labyItems.Controls;
 using labyItems.Helpers;
@@ -201,7 +202,7 @@ public partial class MiracleDetailCardView : ContentView
     public bool IsAdvanced => Miracle?.isAdvanced == true;
     public bool ShowTier => IsEditing || IsAdvanced;
     public string TierDisplayText => IsAdvanced ? "★ Advanced" : "Standard";
-    public Color TierBackgroundColor => IsAdvanced ? Color.FromArgb("#FFF3D6") : Colors.Transparent;
+    public Color TierBackgroundColor => IsAdvanced ? global::labyItems.Theming.ThemePalette.Hex("#FFF3D6") : Colors.Transparent;
     private string RawImmunityDisplayText => ReadFirst(JoinValues(Miracle?.immunityName), Miracle?.immunity, Miracle?.ImmunityCompat, JoinValues(Miracle?.immunityIndex));
     public string ImmunityDisplayText => ReadOrFallback(RawImmunityDisplayText, IsEditing ? "Tap to set" : string.Empty);
     public bool HasImmunity => RawImmunityDisplayText.Length > 0;

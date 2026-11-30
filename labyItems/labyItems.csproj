@@ -76,8 +76,8 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\Splash\logo.svg" Color="#FFFFFF" />
-		<MauiSplashScreen Include="Resources\Splash\logo.svg" Color="#000000" />
+		<MauiIcon Include="Resources/AppIcon/appicon_light.svg" Color="#FFFFFF" />
+		<MauiSplashScreen Include="Resources\AppIcon\appicon_dark.svg" Color="#000000" BaseSize="180,162" />
 		<MauiImage Include="Resources\Images\**\*" Exclude="Resources\Images\primus.svg;Resources\Images\primus-overlay.svg;Resources\Images\primus-base.png" />
         <MauiImage Remove="Resources/Images/primus.svg;Resources/Images/primus-overlay.svg;Resources/Images/primus-base.png" />
         <MauiAsset Include="Resources/Images/primus-overlay.svg" LogicalName="primus-overlay.svg" />
@@ -86,8 +86,9 @@
         <MauiImage Update="Resources/Images/area-b.svg" Link="Resources/Images/area_b.svg" />
         <MauiImage Update="Resources/Images/area-c.svg" Link="Resources/Images/area_c.svg" />
         <MauiImage Update="Resources/Images/area-d.svg" Link="Resources/Images/area_d.svg" />
-        <MauiImage Include="Resources\Splash\logo.svg" Link="Resources\Images\login_watermark.svg" TintColor="#AAAAAA" BaseSize="180,180" />
-		<MauiImage Update="Resources\Images\dotnet_bot.png" Resize="True" BaseSize="300,185" />
+        <MauiImage Include="Resources/AppIcon/appicon_light.svg" Link="logo_light.svg" BaseSize="120,108" />
+        <MauiImage Include="Resources/AppIcon/appicon_dark.svg" Link="logo_dark.svg" BaseSize="120,108" />
+        <MauiImage Update="Resources/Images/Banners/banner_*.jpg;Resources/Images/Banners/parchment_*.jpg" Resize="False" />
 		<MauiFont Include="Resources\Fonts\*" />
 		<MauiAsset Include="Resources\Raw\**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
 		<MauiAsset Remove="Resources\Raw\**\.DS_Store" />
@@ -104,7 +105,6 @@
 		<!-- Microsoft.Data.Sqlite and SQLitePCL bundle for runtime provider on platforms like Android -->
 		<PackageReference Include="Microsoft.Data.Sqlite" />
 		<PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" />
-
 	</ItemGroup>
 
 	<ItemGroup Condition="'$(MauiDevFlowEnabled)' == 'true' and '$(Configuration)' == 'Debug' and $(TargetFramework.StartsWith('net10.0'))">
@@ -120,6 +120,36 @@
 	<ItemGroup>
 		<ProjectReference Include="../tools/migrationslib/migrationslib.csproj" />
 	</ItemGroup>
+
+	<Target Name="GenerateReferenceCatalogueFingerprint" BeforeTargets="CoreCompile">
+		<ItemGroup>
+			<ReferenceCatalogueInput Include="Resources/Raw/**/*.json;Resources/Raw/**/*.sql" Exclude="Resources/Raw/world-map/**" />
+			<WorldStatisticsInput Include="Resources/Raw/world-map/stats-index.json;Resources/Raw/world-map/stats/**/*.sql" />
+			<ReferenceCatalogueInput Include="../output/laby.db" Condition="Exists('../output/laby.db')" />
+		</ItemGroup>
+		<GetFileHash Files="@(ReferenceCatalogueInput)" Algorithm="SHA256">
+			<Output TaskParameter="Items" ItemName="HashedReferenceCatalogueInput" />
+		</GetFileHash>
+		<WriteLinesToFile File="$(IntermediateOutputPath)reference-catalogue.inputs"
+			Lines="@(HashedReferenceCatalogueInput->'%(Identity) %(FileHash)')" Overwrite="true" WriteOnlyWhenDifferent="true" />
+		<GetFileHash Files="$(IntermediateOutputPath)reference-catalogue.inputs" Algorithm="SHA256">
+			<Output TaskParameter="Hash" PropertyName="ReferenceCatalogueFingerprint" />
+		</GetFileHash>
+		<GetFileHash Files="@(WorldStatisticsInput)" Algorithm="SHA256">
+			<Output TaskParameter="Items" ItemName="HashedWorldStatisticsInput" />
+		</GetFileHash>
+		<WriteLinesToFile File="$(IntermediateOutputPath)world-statistics.inputs"
+			Lines="@(HashedWorldStatisticsInput->'%(Identity) %(FileHash)')" Overwrite="true" WriteOnlyWhenDifferent="true" />
+		<GetFileHash Files="$(IntermediateOutputPath)world-statistics.inputs" Algorithm="SHA256">
+			<Output TaskParameter="Hash" PropertyName="WorldStatisticsFingerprint" />
+		</GetFileHash>
+		<WriteLinesToFile File="$(IntermediateOutputPath)ReferenceCatalogueBuild.g.cs"
+			Lines="[assembly: System.Reflection.AssemblyMetadata(&quot;ReferenceCatalogueFingerprint&quot;, &quot;$(ReferenceCatalogueFingerprint)&quot;)];[assembly: System.Reflection.AssemblyMetadata(&quot;WorldStatisticsFingerprint&quot;, &quot;$(WorldStatisticsFingerprint)&quot;)]"
+			Overwrite="true" WriteOnlyWhenDifferent="true" />
+		<ItemGroup>
+			<Compile Include="$(IntermediateOutputPath)ReferenceCatalogueBuild.g.cs" />
+		</ItemGroup>
+	</Target>
 
 	<Target Name="ForceRegenerateAndroidNativeSourcesInDebug" BeforeTargets="_GeneratePackageManagerJava" Condition="'$(Configuration)' == 'Debug' and $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
 		<Delete Files="$(_AndroidStampDirectory)_GeneratePackageManagerJava.stamp" Condition="Exists('$(_AndroidStampDirectory)_GeneratePackageManagerJava.stamp')" />

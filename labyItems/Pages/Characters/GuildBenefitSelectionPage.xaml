@@ -1,20 +1,28 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<ContentPage
+<ContentPage xmlns:th="clr-namespace:labyItems.Theming"
     x:Class="labyItems.Pages.Characters.GuildBenefitSelectionPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:controls="clr-namespace:labyItems.Controls"
     Title="Choose guild benefit"
     Shell.NavBarIsVisible="True"
-    BackgroundColor="White">
+    BackgroundColor="{th:Hex Value='#FFFFFF'}"
+    NavigationPage.HasNavigationBar="False"
+    xmlns:helpers="clr-namespace:labyItems.Helpers">
 
     <Grid RowDefinitions="Auto,*,Auto"
           Padding="16"
           RowSpacing="12">
 
         <VerticalStackLayout Spacing="4">
+            <controls:SectionBannerView IsHero="True"
+                                        ShowBack="True"
+                                        Margin="-16,-16,-16,4"
+                                        Source="{x:Static helpers:IconAssets.GuildsBanner}"
+                                        Title="Guild benefits"
+                                        Subtitle="Choose your benefits" />
             <Label Text="Choose guild benefits"
-                   FontAttributes="Bold"
+                   FontFamily="WolfsBane"
                    FontSize="16"/>
             <Label Text="Set choices now. Higher-tier sections can still be selected early."
                    FontSize="13"
@@ -32,8 +40,8 @@
                     <DataTemplate>
                         <Border Style="{StaticResource CardBorderStyle}" Padding="12"
                                StrokeShape="RoundRectangle 12"
-                               Stroke="{StaticResource SurfaceBorderColor}"
-                               BackgroundColor="White">
+                               Stroke="{StaticResource ParchmentCardStrokeColor}"
+                               BackgroundColor="{StaticResource ParchmentCardColor}">
                             <VerticalStackLayout Spacing="8">
                                 <Grid ColumnDefinitions="*,Auto"
                                       ColumnSpacing="8">
@@ -69,7 +77,7 @@
                                                 <Border Stroke="{StaticResource SoftStrokeColor}"
                                                         StrokeThickness="1"
                                                         StrokeShape="RoundRectangle 8"
-                                                        BackgroundColor="#FFFFFF"
+                                                        BackgroundColor="{th:Hex Value='#FFFFFF'}"
                                                         Padding="10">
                                                     <VerticalStackLayout Spacing="8">
                                                         <Grid ColumnDefinitions="*,Auto"
@@ -96,8 +104,8 @@
                                                                            Grid.ColumnSpan="{Binding ColumnSpan}"
                                                                            Padding="12"
                                                                            StrokeShape="RoundRectangle 10"
-                                                                           Stroke="{StaticResource SurfaceBorderColor}"
-                                                                           BackgroundColor="White">
+                                                                           Stroke="{StaticResource ParchmentCardStrokeColor}"
+                                                                           BackgroundColor="{StaticResource ParchmentCardColor}">
                                                                         <Border.Triggers>
                                                                             <DataTrigger TargetType="Border"
                                                                                          Binding="{Binding IsSelected}"

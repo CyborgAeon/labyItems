@@ -5,14 +5,22 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:controls="clr-namespace:labyItems.Controls"
     x:Name="RootPage"
-    Title="Life">
+    Title="Life"
+    NavigationPage.HasNavigationBar="False"
+    xmlns:helpers="clr-namespace:labyItems.Helpers">
 <Grid>
   <Grid RowDefinitions="*,Auto">
     <ScrollView Grid.Row="0">
         <VerticalStackLayout Padding="20" Spacing="16">
+            <controls:SectionBannerView IsHero="True"
+                                        ShowBack="True"
+                                        Margin="-20,-20,-20,0"
+                                        Source="{x:Static helpers:IconAssets.IspCalculatorBanner}"
+                                        Title="Item life"
+                                        Subtitle="How long the item lasts" />
             <Label Text="Select Item-Life"
                    FontSize="20"
-                   FontAttributes="Bold"
+                   FontFamily="WolfsBane"
                    HorizontalOptions="Center" />
 
             <!-- Reusable slider -->

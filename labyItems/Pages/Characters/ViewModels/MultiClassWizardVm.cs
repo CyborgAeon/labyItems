@@ -22,10 +22,10 @@ public sealed class MultiClassWizardVm : INotifyPropertyChanged
     private const string ExistingBracketPurityWarningMessage = "Non-standard warning: This choice breaks bracket purity because this character already has a bracket-pure multi-class.";
 
 
-    private static readonly Color PurchasedRowColor = Color.FromArgb("#DCFCE7");
+    private static Color PurchasedRowColor => global::labyItems.Theming.ThemePalette.Hex("#DCFCE7");
     private static readonly Color DefaultRowColor = Colors.Transparent;
-    private static readonly Color ThirdBracketCardColor = Color.FromArgb("#F3F4F6");
-    private static readonly Color StandardCardColor = Colors.White;
+    private static Color ThirdBracketCardColor => global::labyItems.Theming.ThemePalette.Hex("#F3F4F6");
+    private static Color StandardCardColor => global::labyItems.Theming.ThemePalette.Adapt(Colors.White);
     private static readonly HashSet<string> KnownBracketLabels = new(StringComparer.OrdinalIgnoreCase)
     {
         "Warrior",

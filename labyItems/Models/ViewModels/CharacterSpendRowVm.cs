@@ -44,14 +44,14 @@ public sealed class CharacterSpendRowVm : INotifyPropertyChanged
     }
 
     public Color RowBackgroundColor => IsSelected
-        ? Color.FromArgb("#F4E7C4")
-        : Position % 2 == 0 ? Color.FromArgb("#FAF8F3") : Color.FromArgb("#FFFFFF");
-    public Color BorderColor => IsSelected ? Color.FromArgb("#530000") : Color.FromArgb("#00000000");
+        ? global::labyItems.Theming.ThemePalette.Hex("#F4E7C4")
+        : Position % 2 == 0 ? global::labyItems.Theming.ThemePalette.Hex("#FAF8F3") : global::labyItems.Theming.ThemePalette.Hex("#FFFFFF");
+    public Color BorderColor => IsSelected ? global::labyItems.Theming.ThemePalette.Hex("#530000") : global::labyItems.Theming.ThemePalette.Hex("#00000000");
     public Color TypeBackgroundColor => Type switch
     {
-        CharacterSpendEntryType.MultiClass => Color.FromArgb("#EEE9FA"),
-        CharacterSpendEntryType.MultiRace => Color.FromArgb("#DDF4EA"),
-        _ => Color.FromArgb("#E1EFFB")
+        CharacterSpendEntryType.MultiClass => global::labyItems.Theming.ThemePalette.Hex("#EEE9FA"),
+        CharacterSpendEntryType.MultiRace => global::labyItems.Theming.ThemePalette.Hex("#DDF4EA"),
+        _ => global::labyItems.Theming.ThemePalette.Hex("#E1EFFB")
     };
 
     private void Raise([CallerMemberName] string? propertyName = null)

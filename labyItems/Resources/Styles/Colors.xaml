@@ -1,6 +1,7 @@
 ﻿<?xml version="1.0" encoding="UTF-8" ?>
 <?xaml-comp compile="true" ?>
-<ResourceDictionary 
+<ResourceDictionary
+    x:Class="labyItems.Resources.Styles.AppColors"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
 
@@ -52,6 +53,19 @@
     <Color x:Key="RowBackgroundEven">#F8FAFC</Color>
     <Color x:Key="RowBackgroundOdd">#FFFFFF</Color>
 
+    <!-- Fantasy theme: parchment list rows, ink and gilt accents -->
+    <Color x:Key="ParchmentColor">#FAF3E3</Color>
+    <Color x:Key="ParchmentDarkColor">#F0E3C6</Color>
+    <Color x:Key="ParchmentStrokeColor">#D2B98C</Color>
+    <Color x:Key="ParchmentInkColor">#3B2A1E</Color>
+    <Color x:Key="ParchmentMutedInkColor">#7A6248</Color>
+    <Color x:Key="GiltColor">#D6B873</Color>
+    <LinearGradientBrush x:Key="ParchmentRowGradientBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#4DFFFFFF" Offset="0" />
+        <GradientStop Color="#00FFFFFF" Offset="0.45" />
+        <GradientStop Color="#175A3A1A" Offset="1" />
+    </LinearGradientBrush>
+
     <SolidColorBrush x:Key="PrimaryBrush" Color="{StaticResource Primary}"/>
     <SolidColorBrush x:Key="SecondaryBrush" Color="{StaticResource Secondary}"/>
     <SolidColorBrush x:Key="TertiaryBrush" Color="{StaticResource Tertiary}"/>
@@ -66,4 +80,45 @@
     <SolidColorBrush x:Key="Gray600Brush" Color="{StaticResource Gray600}"/>
     <SolidColorBrush x:Key="Gray900Brush" Color="{StaticResource Gray900}"/>
     <SolidColorBrush x:Key="Gray950Brush" Color="{StaticResource Gray950}"/>
+    <!-- Royal velvet panels: maroon velvet with a gold inner border and gold lettering. -->
+    <Color x:Key="VelvetDeepColor">#4A0000</Color>
+    <Color x:Key="VelvetLightColor">#7A1414</Color>
+    <Color x:Key="VelvetGoldColor">#C9A24A</Color>
+    <Color x:Key="VelvetGoldLineColor">#E8C977</Color>
+    <Color x:Key="VelvetGoldTextColor">#F3D98C</Color>
+    <Color x:Key="VelvetCreamTextColor">#ECD9B0</Color>
+    <Color x:Key="OnVelvetTextColor">#FFFFFF</Color>
+    <RadialGradientBrush x:Key="VelvetBrush" Center="0.5,0" Radius="1.3">
+        <GradientStop Color="#7A1414" Offset="0" />
+        <GradientStop Color="#4A0000" Offset="0.7" />
+    </RadialGradientBrush>
+    <!-- Brass plaque controls: polished brass for main actions and selected chips, gold-edged parchment for the rest. -->
+    <Color x:Key="BrassInkColor">#3B2A1E</Color>
+    <Color x:Key="BrassDarkInkColor">#5A3D12</Color>
+    <Color x:Key="BrassEdgeColor">#8A5E1C</Color>
+    <Color x:Key="BrassGoldColor">#C9A24A</Color>
+    <Color x:Key="BrassParchmentColor">#FBF4E2</Color>
+    <Color x:Key="BrassDisabledTextColor">#9A8D73</Color>
+    <LinearGradientBrush x:Key="BrassBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#F3D98C" Offset="0" />
+        <GradientStop Color="#C9A24A" Offset="0.55" />
+        <GradientStop Color="#A07A2C" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="BrassParchmentBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#FBF4E2" Offset="0" />
+        <GradientStop Color="#EFE1C0" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="BrassDisabledBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#E7DFCD" Offset="0" />
+        <GradientStop Color="#D6CBB2" Offset="1" />
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="TransparentBrush" Color="Transparent" />
+    <!-- Gilded parchment boxes: parchment fill with a gold edge for cards and panels. -->
+    <Color x:Key="ParchmentCardColor">#FBF4E2</Color>
+    <Color x:Key="ParchmentCardStrokeColor">#C9A24A</Color>
+    <Color x:Key="ParchmentCardInnerLineColor">#E3C98A</Color>
+    <LinearGradientBrush x:Key="ParchmentCardBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#FBF4E2" Offset="0" />
+        <GradientStop Color="#F0E3C6" Offset="1" />
+    </LinearGradientBrush>
 </ResourceDictionary>

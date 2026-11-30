@@ -423,7 +423,7 @@ public sealed class SpellEntryVm : INotifyPropertyChanged
         : LevelText;
 
     private int _rowIndex;
-    public Color RowBackgroundColor => (_rowIndex % 2) == 0 ? Colors.White : Color.FromArgb("#FAF8F3");
+    public Color RowBackgroundColor => (_rowIndex % 2) == 0 ? global::labyItems.Theming.ThemePalette.Adapt(Colors.White) : global::labyItems.Theming.ThemePalette.Hex("#FAF8F3");
 
     public bool HasSpell => !string.IsNullOrWhiteSpace(Draft.Name);
 

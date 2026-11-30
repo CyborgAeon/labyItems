@@ -20,7 +20,7 @@
                     <VerticalStackLayout Grid.Column="1"
                                          Spacing="2"
                                          VerticalOptions="Center">
-                        <Label FontAttributes="Bold"
+                        <Label FontFamily="WolfsBane"
                                FontSize="28"
                                Text="Add component" />
                         <Label Text="Choose a component type to add."
@@ -35,7 +35,7 @@
 
                 <Border Padding="14,10"
                         BackgroundColor="{StaticResource SurfaceMutedBackgroundColor}"
-                        Stroke="{StaticResource SurfaceBorderColor}"
+                        Stroke="{StaticResource ParchmentCardStrokeColor}"
                         StrokeShape="RoundRectangle 16">
                     <Grid ColumnDefinitions="Auto,*"
                           ColumnSpacing="10">

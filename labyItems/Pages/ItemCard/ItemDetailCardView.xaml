@@ -9,7 +9,7 @@
         <VerticalStackLayout Spacing="12">
             <Label Text="{Binding DisplayName, Source={x:Reference Root}}"
                    FontSize="28"
-                   FontAttributes="Bold"
+                   FontFamily="WolfsBane"
                    LineBreakMode="WordWrap"/>
 
             <Grid ColumnDefinitions="*,Auto,Auto"

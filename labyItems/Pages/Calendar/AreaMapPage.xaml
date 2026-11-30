@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<ContentPage
+<ContentPage xmlns:th="clr-namespace:labyItems.Theming"
     x:Class="labyItems.Pages.Calendar.AreaMapPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
@@ -23,14 +23,14 @@
 
             <Label Grid.Column="1"
                    x:Name="TitleLabel"
-                   FontAttributes="Bold"
+                   FontFamily="WolfsBane"
                    FontSize="28"
                    HorizontalTextAlignment="Center"
                    VerticalTextAlignment="Center" />
         </Grid>
 
-        <Border Padding="18"
-                Stroke="{StaticResource SurfaceBorderColor}"
+        <Border BackgroundColor="{StaticResource ParchmentCardColor}" Padding="18"
+                Stroke="{StaticResource ParchmentCardStrokeColor}"
                 StrokeShape="RoundRectangle 18">
             <VerticalStackLayout Spacing="12">
                 <Label FontAttributes="Italic"
@@ -39,7 +39,7 @@
                        TextColor="{StaticResource Gray500}" />
                 <BoxView HeightRequest="280"
                          CornerRadius="20"
-                         Color="#E8E0D0" />
+                         Color="{th:Hex Value='#E8E0D0'}" />
             </VerticalStackLayout>
         </Border>
     </VerticalStackLayout>

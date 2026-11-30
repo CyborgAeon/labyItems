@@ -112,7 +112,7 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
         private set => Set(ref _specialistSlotsTotal, value);
     }
 
-    private Color _specialistSlotsSummaryColor = Colors.Black;
+    private Color _specialistSlotsSummaryColor = global::labyItems.Theming.ThemePalette.Adapt(Colors.Black);
     public Color SpecialistSlotsSummaryColor
     {
         get => _specialistSlotsSummaryColor;
@@ -2558,7 +2558,7 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
 
         var totalUsed = segments.Sum(s => s.Weight);
         var unselected = Math.Max(0, totalAvailable - totalUsed);
-        var unselectedColour = Color.FromArgb("#D1D5DB");
+        var unselectedColour = global::labyItems.Theming.ThemePalette.Hex("#D1D5DB");
         if (unselected > 0)
             segments.Add(new SpecialistSlotSegmentVm(unselected, unselectedColour, isUnselected: true));
         if (totalAvailable > 0)
@@ -2569,8 +2569,8 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
         SpecialistSlotsUsed = selectedTotal;
         SpecialistSlotsTotal = totalAvailable;
         SpecialistSlotsSummaryColor = totalAvailable > 0 && selectedTotal > totalAvailable
-            ? Color.FromArgb("#B91C1C")
-            : Colors.Black;
+            ? global::labyItems.Theming.ThemePalette.Hex("#B91C1C")
+            : global::labyItems.Theming.ThemePalette.Adapt(Colors.Black);
         Raise(nameof(SpecialistSlotsSummary));
         Raise(nameof(ShowSpecialistSlotsBar));
         Raise(nameof(ShowSpecialistSlotsLegend));

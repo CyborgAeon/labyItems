@@ -1,7 +1,9 @@
-﻿<?xml version="1.0" encoding="utf-8" ?>
-<ContentPage x:Class="labyItems.ItemFormPage"
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns:th="clr-namespace:labyItems.Theming" x:Class="labyItems.ItemFormPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:helpers="clr-namespace:labyItems.Helpers"
+    xmlns:controls="clr-namespace:labyItems.Controls"
     xmlns:local="clr-namespace:labyItems.Models"
     xmlns:sys="clr-namespace:System;assembly=mscorlib" Title="Submit Item">
     <ContentPage.ToolbarItems>
@@ -9,6 +11,9 @@
     </ContentPage.ToolbarItems>
     <ScrollView>
         <VerticalStackLayout Padding="20" Spacing="15">
+            <controls:SectionBannerView Source="{x:Static helpers:IconAssets.ItemsBanner}"
+                                        Title="Items"
+                                        Subtitle="Record a new item" />
             <Label x:Name="CharacterHeader" FontAttributes="Bold" FontSize="18" />
 
             <VerticalStackLayout IsVisible="{Binding ShowPlayerNameField}">
@@ -58,7 +63,7 @@
                 <Switch x:Name="DnbuodSwitch" />
             </HorizontalStackLayout>
 
-            <Button Clicked="OnSubmitClicked" CornerRadius="12" HeightRequest="50" Text="Submit" TextColor="White" />
+            <Button Clicked="OnSubmitClicked" CornerRadius="12" HeightRequest="50" Text="Submit" TextColor="{th:Hex Value='#FFFFFF'}" />
 
         </VerticalStackLayout>
     </ScrollView>

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<ContentView
+<ContentView xmlns:th="clr-namespace:labyItems.Theming"
     x:Class="labyItems.Pages.Characters.Guilds"
     x:Name="Root"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
@@ -81,20 +81,20 @@
                                 <TapGestureRecognizer Tapped="OnGuildTapped" CommandParameter="{Binding .}" />
                             </Border.GestureRecognizers>
                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
-                                <Border Stroke="#D8B4FE"
-                                        BackgroundColor="#F3E8FF"
+                                <Border Stroke="{th:HexBrush Value='#D8B4FE'}"
+                                        BackgroundColor="{th:Hex Value='#F3E8FF'}"
                                         StrokeThickness="1"
                                         StrokeShape="RoundRectangle 999"
                                         WidthRequest="26" HeightRequest="26"
                                         VerticalOptions="Start" Margin="0,2,0,0">
                                     <Label Text="{x:Static helpers:FontAwesomeGlyphs.Guild}"
                                            FontFamily="{x:Static helpers:FontAwesomeGlyphs.SolidFamily}"
-                                           FontSize="12" TextColor="#581C87"
+                                           FontSize="12" TextColor="{th:Hex Value='#581C87'}"
                                            HorizontalTextAlignment="Center"
                                            VerticalTextAlignment="Center" />
                                 </Border>
                                 <VerticalStackLayout Grid.Column="1" Spacing="2">
-                                    <Label Text="{Binding Name}" FontSize="18" FontAttributes="Bold"
+                                    <Label Text="{Binding Name}" FontSize="18" FontFamily="WolfsBane"
                                            LineBreakMode="WordWrap" Margin="0,0,4,0" />
                                     <Label Text="{Binding Type}" FontSize="12" Opacity="0.75"
                                            LineBreakMode="WordWrap" />
@@ -135,7 +135,7 @@
             </CollectionView>
 
             <Border IsVisible="{Binding IsLoading}"
-                    BackgroundColor="#CCFFFFFF"
+                    BackgroundColor="{th:Hex Value='#CCFFFFFF'}"
                     StrokeThickness="0"
                     InputTransparent="True">
                 <controls:LoadingIndicator IsRunning="{Binding IsLoading}"
@@ -151,7 +151,7 @@
     </Grid>
 
     <Grid IsVisible="{Binding IsFilterModalOpen}"
-          BackgroundColor="#66000000">
+          BackgroundColor="{th:Hex Value='#66000000'}">
         <Grid.GestureRecognizers>
             <TapGestureRecognizer Command="{Binding CancelFiltersCommand}"/>
         </Grid.GestureRecognizers>
@@ -160,10 +160,10 @@
                 WidthRequest="360"
                 MaximumWidthRequest="420"
                 MaximumHeightRequest="560"
-                Stroke="{StaticResource SurfaceBorderColor}"
+                Stroke="{StaticResource ParchmentCardStrokeColor}"
                 StrokeThickness="1"
                 StrokeShape="RoundRectangle 12"
-                BackgroundColor="{StaticResource White}"
+                BackgroundColor="{StaticResource ParchmentCardColor}"
                 Padding="14">
             <Border.GestureRecognizers>
                 <TapGestureRecognizer />
@@ -171,7 +171,7 @@
             <Grid RowDefinitions="Auto,*,Auto"
                   RowSpacing="10">
                 <Label Text="Filters"
-                       FontAttributes="Bold"
+                       FontFamily="WolfsBane"
                        FontSize="18"/>
 
                 <ScrollView Grid.Row="1">

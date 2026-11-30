@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<ContentView
+<ContentView xmlns:th="clr-namespace:labyItems.Theming"
   x:Class="labyItems.Pages.Characters.CharacterBuilder"
   x:Name="Root"
   xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
@@ -52,7 +52,7 @@
                                  Spacing="2">
               <Label Text="{Binding Name}"
                      FontSize="18"
-                     FontAttributes="Bold"
+                     FontFamily="WolfsBane"
                      LineBreakMode="WordWrap"
                      Margin="0,0,4,0"/>
               <Label Text="{Binding BracketSubheading}"
@@ -114,8 +114,8 @@
 
           <Grid ColumnDefinitions="Auto,*,Auto"
                 ColumnSpacing="10">
-            <Border Stroke="#FDBA74"
-                    BackgroundColor="#FFEDD5"
+            <Border Stroke="{th:HexBrush Value='#FDBA74'}"
+                    BackgroundColor="{th:Hex Value='#FFEDD5'}"
                     StrokeThickness="1"
                     StrokeShape="RoundRectangle 999"
                     WidthRequest="26"
@@ -124,7 +124,7 @@
                     Margin="0,2,0,0">
               <Label Text="{Binding Icon}"
                      FontSize="12"
-                     TextColor="#C2410C"
+                     TextColor="{th:Hex Value='#C2410C'}"
                      HorizontalTextAlignment="Center"
                      VerticalTextAlignment="Center"/>
             </Border>
@@ -133,7 +133,7 @@
                                  Spacing="2">
               <Label Text="{Binding Name}"
                      FontSize="18"
-                     FontAttributes="Bold"
+                     FontFamily="WolfsBane"
                      LineBreakMode="WordWrap"
                      Margin="0,0,4,0"/>
               <Label Text="{Binding PeopleTypeDisplay}"
@@ -181,10 +181,10 @@
               RowSpacing="8"
               Padding="12,8">
           <Border Grid.Row="0"
-                  Stroke="{StaticResource SurfaceBorderColor}"
+                  Stroke="{StaticResource ParchmentCardStrokeColor}"
                   StrokeThickness="1"
                   StrokeShape="RoundRectangle 10"
-                  BackgroundColor="#F9FAFB"
+                  BackgroundColor="{th:Hex Value='#F9FAFB'}"
                   Padding="8,4">
             <Grid ColumnDefinitions="*,Auto"
                   ColumnSpacing="6">
@@ -196,7 +196,7 @@
                       FontFamily="FASolid"
                       FontSize="13"
                       Padding="0"
-                      BackgroundColor="Transparent"
+                      BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
                       TextColor="{StaticResource SubtleTextColor}"
                       HeightRequest="24"
                       WidthRequest="24"
@@ -218,10 +218,10 @@
         <Grid RowDefinitions="Auto,*"
               RowSpacing="12">
           <Border Grid.Row="0"
-                  Stroke="{StaticResource SurfaceBorderColor}"
+                  Stroke="{StaticResource ParchmentCardStrokeColor}"
                   StrokeThickness="1"
                   StrokeShape="RoundRectangle 10"
-                  BackgroundColor="#F9FAFB"
+                  BackgroundColor="{th:Hex Value='#F9FAFB'}"
                   Padding="8,4">
             <Grid ColumnDefinitions="*,Auto"
                   ColumnSpacing="6">
@@ -233,7 +233,7 @@
                       FontFamily="FASolid"
                       FontSize="13"
                       Padding="0"
-                      BackgroundColor="Transparent"
+                      BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
                       TextColor="{StaticResource SubtleTextColor}"
                       HeightRequest="24"
                       WidthRequest="24"
@@ -254,7 +254,7 @@
   </Grid>
 
   <Grid IsVisible="{Binding IsClassFilterModalOpen}"
-        BackgroundColor="#66000000">
+        BackgroundColor="{th:Hex Value='#66000000'}">
     <Grid.GestureRecognizers>
       <TapGestureRecognizer Command="{Binding CancelClassFiltersCommand}"/>
     </Grid.GestureRecognizers>
@@ -263,10 +263,10 @@
             WidthRequest="360"
             MaximumWidthRequest="420"
             MaximumHeightRequest="560"
-            Stroke="{StaticResource SurfaceBorderColor}"
+            Stroke="{StaticResource ParchmentCardStrokeColor}"
             StrokeThickness="1"
             StrokeShape="RoundRectangle 12"
-            BackgroundColor="{StaticResource White}"
+            BackgroundColor="{StaticResource ParchmentCardColor}"
             Padding="14">
       <Border.GestureRecognizers>
         <TapGestureRecognizer />
@@ -274,7 +274,7 @@
       <Grid RowDefinitions="Auto,*,Auto"
             RowSpacing="10">
         <Label Text="Filters"
-               FontAttributes="Bold"
+               FontFamily="WolfsBane"
                FontSize="18"/>
         <ScrollView Grid.Row="1">
           <VerticalStackLayout Spacing="6">
@@ -317,7 +317,7 @@
   </Grid>
 
   <Grid IsVisible="{Binding IsRaceFilterModalOpen}"
-        BackgroundColor="#66000000">
+        BackgroundColor="{th:Hex Value='#66000000'}">
     <Grid.GestureRecognizers>
       <TapGestureRecognizer Command="{Binding CancelRaceFiltersCommand}"/>
     </Grid.GestureRecognizers>
@@ -326,10 +326,10 @@
             WidthRequest="360"
             MaximumWidthRequest="420"
             MaximumHeightRequest="560"
-            Stroke="{StaticResource SurfaceBorderColor}"
+            Stroke="{StaticResource ParchmentCardStrokeColor}"
             StrokeThickness="1"
             StrokeShape="RoundRectangle 12"
-            BackgroundColor="{StaticResource White}"
+            BackgroundColor="{StaticResource ParchmentCardColor}"
             Padding="14">
       <Border.GestureRecognizers>
         <TapGestureRecognizer />
@@ -337,7 +337,7 @@
       <Grid RowDefinitions="Auto,*,Auto"
             RowSpacing="10">
         <Label Text="Filters"
-               FontAttributes="Bold"
+               FontFamily="WolfsBane"
                FontSize="18"/>
         <ScrollView Grid.Row="1">
           <VerticalStackLayout Spacing="6">

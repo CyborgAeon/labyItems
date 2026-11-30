@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<ContentPage
+<ContentPage xmlns:th="clr-namespace:labyItems.Theming"
     x:Class="labyItems.Pages.Characters.CharacterReviewPage"
     x:Name="RootPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
@@ -17,7 +17,7 @@
         <VerticalStackLayout x:Name="HeaderPanel"
                              Grid.Row="0"
                              ZIndex="20"
-                             BackgroundColor="{StaticResource Primary}"
+                             Background="{StaticResource VelvetBrush}"
                              Spacing="0"
                              BindingContext="{x:Reference RootPage}">
             <Grid Padding="8,6"
@@ -31,15 +31,15 @@
                         <FontImageSource FontFamily="FASolid"
                                          Glyph="{x:Static helpers:FontAwesomeGlyphs.Back}"
                                          Size="18"
-                                         Color="{StaticResource White}" />
+                                         Color="{StaticResource OnVelvetTextColor}" />
                     </ImageButton.Source>
                 </ImageButton>
 
                 <Label Grid.Column="1"
                        Text="Review Character"
                        FontSize="19"
-                       FontAttributes="Bold"
-                       TextColor="{StaticResource White}"
+                       FontFamily="WolfsBane"
+                       TextColor="{StaticResource OnVelvetTextColor}"
                        VerticalTextAlignment="Center" />
 
                 <ImageButton Grid.Column="2"
@@ -50,7 +50,7 @@
                         <FontImageSource FontFamily="FASolid"
                                          Glyph="{x:Static helpers:FontAwesomeGlyphs.MoreVertical}"
                                          Size="14"
-                                         Color="{StaticResource White}" />
+                                         Color="{StaticResource OnVelvetTextColor}" />
                     </ImageButton.Source>
                 </ImageButton>
             </Grid>
@@ -65,12 +65,12 @@
                       VerticalOptions="Start">
                     <controls:ClassBracketIconView x:Name="ProfilePortrait"
                                                    IconSize="104"
-                                                   BorderColor="{StaticResource White}" />
+                                                   BorderColor="{StaticResource OnVelvetTextColor}" />
 
                     <Border HorizontalOptions="End"
                             VerticalOptions="End"
                             StrokeThickness="1"
-                            Stroke="{StaticResource White}"
+                            Stroke="{StaticResource OnVelvetTextColor}"
                             BackgroundColor="{StaticResource Secondary}"
                             StrokeShape="RoundRectangle 999"
                             WidthRequest="30"
@@ -82,7 +82,7 @@
                         <Label Text="{x:Static helpers:FontAwesomeGlyphs.Edit}"
                                FontFamily="FASolid"
                                FontSize="12"
-                               TextColor="{StaticResource White}"
+                               TextColor="{StaticResource OnVelvetTextColor}"
                                HorizontalTextAlignment="Center"
                                VerticalTextAlignment="Center" />
                     </Border>
@@ -92,15 +92,15 @@
                        Grid.Column="1"
                        Grid.Row="0"
                        FontSize="26"
-                       FontAttributes="Bold"
-                       TextColor="{StaticResource White}"
+                       TextColor="{StaticResource VelvetGoldTextColor}"
+                       FontFamily="WolfsBane"
                        LineBreakMode="TailTruncation" />
 
                 <Label x:Name="ProfileMetaLabel"
                        Grid.Column="1"
                        Grid.Row="1"
                        FontSize="12"
-                       TextColor="{StaticResource White}"
+                       TextColor="{StaticResource OnVelvetTextColor}"
                        LineBreakMode="TailTruncation" />
 
                 <Grid Grid.Column="1"
@@ -113,21 +113,21 @@
                         <Label Text="{x:Static helpers:FontAwesomeGlyphs.MultiRace}"
                                FontFamily="FASolid"
                                FontSize="12"
-                               TextColor="{StaticResource White}"
+                               TextColor="{StaticResource OnVelvetTextColor}"
                                VerticalTextAlignment="Center" />
                         <Label x:Name="ProfileRaceLabel"
                                FontSize="12"
-                               TextColor="{StaticResource White}"
+                               TextColor="{StaticResource OnVelvetTextColor}"
                                VerticalTextAlignment="Center" />
                         <Border x:Name="ProfileSubtypeChip"
                                 Padding="8,2"
                                 StrokeThickness="0"
-                                BackgroundColor="#2CFFFFFF"
+                                BackgroundColor="{th:Hex Value='#2CFFFFFF'}"
                                 StrokeShape="RoundRectangle 999"
                                 IsVisible="False">
                             <Label x:Name="ProfileSubtypeLabel"
                                    FontSize="11"
-                                   TextColor="{StaticResource White}" />
+                                   TextColor="{StaticResource OnVelvetTextColor}" />
                         </Border>
                     </HorizontalStackLayout>
 
@@ -137,10 +137,10 @@
                         <Label x:Name="AlignmentMoralGlyphLabel"
                                FontFamily="FASolid"
                                FontSize="12"
-                               TextColor="{StaticResource White}" />
+                               TextColor="{StaticResource OnVelvetTextColor}" />
                         <Label x:Name="AlignmentMoralTextLabel"
                                FontSize="12"
-                               TextColor="{StaticResource White}" />
+                               TextColor="{StaticResource OnVelvetTextColor}" />
                     </HorizontalStackLayout>
                 </Grid>
 
@@ -158,13 +158,13 @@
                         <Border.Background>
                             <LinearGradientBrush StartPoint="0,0"
                                                  EndPoint="1,0">
-                                <GradientStop Color="#F97316"
+                                <GradientStop Color="{th:Hex Value='#F97316'}"
                                               Offset="0" />
-                                <GradientStop Color="#DC2626"
+                                <GradientStop Color="{th:Hex Value='#DC2626'}"
                                               Offset="0.25" />
-                                <GradientStop Color="#9333EA"
+                                <GradientStop Color="{th:Hex Value='#9333EA'}"
                                               Offset="0.5" />
-                                <GradientStop Color="#2563EB"
+                                <GradientStop Color="{th:Hex Value='#2563EB'}"
                                               Offset="1" />
                             </LinearGradientBrush>
                         </Border.Background>
@@ -177,7 +177,7 @@
                             HorizontalOptions="Center"
                             VerticalOptions="Center"
                             StrokeThickness="0"
-                            BackgroundColor="{StaticResource White}"
+                            BackgroundColor="{StaticResource OnVelvetTextColor}"
                             StrokeShape="RoundRectangle 999" />
                     <Border x:Name="AlignNode1"
                             Grid.Column="1"
@@ -186,7 +186,7 @@
                             HorizontalOptions="Center"
                             VerticalOptions="Center"
                             StrokeThickness="0"
-                            BackgroundColor="{StaticResource White}"
+                            BackgroundColor="{StaticResource OnVelvetTextColor}"
                             StrokeShape="RoundRectangle 999" />
                     <Border x:Name="AlignNode2"
                             Grid.Column="2"
@@ -195,7 +195,7 @@
                             HorizontalOptions="Center"
                             VerticalOptions="Center"
                             StrokeThickness="0"
-                            BackgroundColor="{StaticResource White}"
+                            BackgroundColor="{StaticResource OnVelvetTextColor}"
                             StrokeShape="RoundRectangle 999" />
                     <Border x:Name="AlignNode3"
                             Grid.Column="3"
@@ -204,7 +204,7 @@
                             HorizontalOptions="Center"
                             VerticalOptions="Center"
                             StrokeThickness="0"
-                            BackgroundColor="{StaticResource White}"
+                            BackgroundColor="{StaticResource OnVelvetTextColor}"
                             StrokeShape="RoundRectangle 999" />
                     <Border x:Name="AlignNode4"
                             Grid.Column="4"
@@ -213,7 +213,7 @@
                             HorizontalOptions="Center"
                             VerticalOptions="Center"
                             StrokeThickness="0"
-                            BackgroundColor="{StaticResource White}"
+                            BackgroundColor="{StaticResource OnVelvetTextColor}"
                             StrokeShape="RoundRectangle 999" />
                     <Border x:Name="AlignNode5"
                             Grid.Column="5"
@@ -222,7 +222,7 @@
                             HorizontalOptions="Center"
                             VerticalOptions="Center"
                             StrokeThickness="0"
-                            BackgroundColor="{StaticResource White}"
+                            BackgroundColor="{StaticResource OnVelvetTextColor}"
                             StrokeShape="RoundRectangle 999" />
                     <Border x:Name="AlignNode6"
                             Grid.Column="6"
@@ -231,7 +231,7 @@
                             HorizontalOptions="Center"
                             VerticalOptions="Center"
                             StrokeThickness="0"
-                            BackgroundColor="{StaticResource White}"
+                            BackgroundColor="{StaticResource OnVelvetTextColor}"
                             StrokeShape="RoundRectangle 999" />
                     <Border x:Name="AlignNode7"
                             Grid.Column="7"
@@ -240,7 +240,7 @@
                             HorizontalOptions="Center"
                             VerticalOptions="Center"
                             StrokeThickness="0"
-                            BackgroundColor="{StaticResource White}"
+                            BackgroundColor="{StaticResource OnVelvetTextColor}"
                             StrokeShape="RoundRectangle 999" />
                     <Border x:Name="AlignNode8"
                             Grid.Column="8"
@@ -249,7 +249,7 @@
                             HorizontalOptions="Center"
                             VerticalOptions="Center"
                             StrokeThickness="0"
-                            BackgroundColor="{StaticResource White}"
+                            BackgroundColor="{StaticResource OnVelvetTextColor}"
                             StrokeShape="RoundRectangle 999" />
                 </Grid>
 
@@ -260,17 +260,17 @@
                     <Label Grid.Column="0"
                            Text="Chaotic Evil"
                            FontSize="10"
-                           TextColor="#FCA5A5"
+                           TextColor="{th:Hex Value='#FCA5A5'}"
                            HorizontalTextAlignment="Start" />
                     <Label Grid.Column="1"
                            Text="Neutral"
                            FontSize="10"
-                           TextColor="{StaticResource White}"
+                           TextColor="{StaticResource OnVelvetTextColor}"
                            HorizontalTextAlignment="Center" />
                     <Label Grid.Column="2"
                            Text="Lawful Good"
                            FontSize="10"
-                           TextColor="#BFDBFE"
+                           TextColor="{th:Hex Value='#BFDBFE'}"
                            HorizontalTextAlignment="End" />
                 </Grid>
 
@@ -282,21 +282,21 @@
                       <Label x:Name="CurrentTableLabel"
                           FontAttributes="Bold"
                           FontSize="12"
-                          TextColor="{StaticResource White}"
+                          TextColor="{StaticResource OnVelvetTextColor}"
                           VerticalTextAlignment="Center" />
                       <ProgressBar x:Name="TableProgressBar"
                              Grid.Column="1"
                              Progress="0"
                              HeightRequest="8"
                              VerticalOptions="Center"
-                             BackgroundColor="#2CD30909"
-                             ProgressColor="{StaticResource White}" />
+                             BackgroundColor="{th:Hex Value='#2CD30909'}"
+                             ProgressColor="{StaticResource OnVelvetTextColor}" />
                       <Label x:Name="TableProgressTextLabel"
                           Grid.Column="2"
                           FontSize="11"
                           LineBreakMode="NoWrap"
                           MaxLines="1"
-                          TextColor="{StaticResource White}"
+                          TextColor="{StaticResource OnVelvetTextColor}"
                           VerticalTextAlignment="Center" />
                   </Grid>
             </Grid>
@@ -306,31 +306,31 @@
                                  Opacity="0"
                                  Spacing="0"
                                  Padding="8,0,8,8"
-                                 BackgroundColor="#19000000">
+                                 BackgroundColor="{th:Hex Value='#19000000'}">
                 <controls:GlyphActionRowView AutomationProperties.Name="Back to wallet"
                                              Text="Back to wallet"
                                              Glyph="{x:Static helpers:FontAwesomeGlyphs.Back}"
-                                             BorderColor="White"
-                                             NormalTextColor="White"
-                                             ChevronColor="White"
+                                             BorderColor="{StaticResource OnVelvetTextColor}"
+                                             NormalTextColor="{StaticResource OnVelvetTextColor}"
+                                             ChevronColor="{StaticResource OnVelvetTextColor}"
                                              Clicked="OnBackToWalletClicked" />
 
                 <controls:GlyphActionRowView AutomationProperties.Name="Edit character"
                                              StyleId="{x:Static helpers:CharacterActionOrderHelper.EditStyleId}"
                                              Text="Edit character"
                                              Glyph="{x:Static helpers:FontAwesomeGlyphs.Edit}"
-                                             BorderColor="White"
-                                             NormalTextColor="White"
-                                             ChevronColor="White"
+                                             BorderColor="{StaticResource OnVelvetTextColor}"
+                                             NormalTextColor="{StaticResource OnVelvetTextColor}"
+                                             ChevronColor="{StaticResource OnVelvetTextColor}"
                                              Clicked="OnEditClicked" />
 
                 <controls:GlyphActionRowView AutomationProperties.Name="Advance character"
                                              StyleId="{x:Static helpers:CharacterActionOrderHelper.AdvanceStyleId}"
                                              Text="Advance character"
                                              Glyph="{x:Static helpers:FontAwesomeGlyphs.Advance}"
-                                             BorderColor="White"
-                                             NormalTextColor="White"
-                                             ChevronColor="White"
+                                             BorderColor="{StaticResource OnVelvetTextColor}"
+                                             NormalTextColor="{StaticResource OnVelvetTextColor}"
+                                             ChevronColor="{StaticResource OnVelvetTextColor}"
                                              Clicked="OnAdvanceClicked" />
 
                 <controls:GlyphActionRowView AutomationProperties.Name="View battleboard"
@@ -338,40 +338,41 @@
                                              Text="View battleboard"
                                              Glyph="{x:Static helpers:FontAwesomeGlyphs.Battleboard}"
                                              GlyphFontFamily=""
-                                             BorderColor="White"
-                                             NormalTextColor="White"
-                                             ChevronColor="White"
+                                             BorderColor="{StaticResource OnVelvetTextColor}"
+                                             NormalTextColor="{StaticResource OnVelvetTextColor}"
+                                             ChevronColor="{StaticResource OnVelvetTextColor}"
                                              Clicked="OnBattleboardClicked" />
 
                 <controls:GlyphActionRowView AutomationProperties.Name="Export battleboard"
                                              StyleId="{x:Static helpers:CharacterActionOrderHelper.ExportStyleId}"
                                              Text="Export battleboard"
                                              Glyph="{x:Static helpers:FontAwesomeGlyphs.ExportBattleboard}"
-                                             BorderColor="White"
-                                             NormalTextColor="White"
-                                             ChevronColor="White"
+                                             BorderColor="{StaticResource OnVelvetTextColor}"
+                                             NormalTextColor="{StaticResource OnVelvetTextColor}"
+                                             ChevronColor="{StaticResource OnVelvetTextColor}"
                                              Clicked="OnExportExcelClicked" />
 
                 <controls:GlyphActionRowView AutomationProperties.Name="Open makes sheet"
                                              StyleId="{x:Static helpers:CharacterActionOrderHelper.MakeSheetStyleId}"
                                              Text="Open makes sheet"
                                              Glyph="{x:Static helpers:FontAwesomeGlyphs.Crafting}"
-                                             BorderColor="White"
-                                             NormalTextColor="White"
-                                             ChevronColor="White"
+                                             BorderColor="{StaticResource OnVelvetTextColor}"
+                                             NormalTextColor="{StaticResource OnVelvetTextColor}"
+                                             ChevronColor="{StaticResource OnVelvetTextColor}"
                                              Clicked="OnManufacturingClicked" />
 
                 <controls:GlyphActionRowView AutomationProperties.Name="Delete character"
                                              StyleId="{x:Static helpers:CharacterActionOrderHelper.DeleteStyleId}"
                                              Text="Delete character"
                                              Glyph="{x:Static helpers:FontAwesomeGlyphs.Delete}"
-                                             BorderColor="White"
-                                             NormalTextColor="White"
-                                             DestructiveTextColor="#DC2626"
-                                             ChevronColor="#DC2626"
+                                             BorderColor="{StaticResource OnVelvetTextColor}"
+                                             NormalTextColor="{StaticResource OnVelvetTextColor}"
+                                             DestructiveTextColor="{th:Hex Value='#DC2626'}"
+                                             ChevronColor="{th:Hex Value='#DC2626'}"
                                              IsDestructive="True"
                                              Clicked="OnDeleteClicked" />
             </VerticalStackLayout>
+            <BoxView HeightRequest="2" Color="{StaticResource VelvetGoldColor}" />
         </VerticalStackLayout>
 
         <Grid Grid.Row="1"
@@ -419,7 +420,7 @@
                       RowDefinitions="Auto,Auto,Auto,*"
                       RowSpacing="10">
                     <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-                        <Label Text="Spend Order" FontSize="20" FontAttributes="Bold" VerticalTextAlignment="Center" />
+                        <Label Text="Spend Order" FontSize="20" FontFamily="WolfsBane" VerticalTextAlignment="Center" />
                         <Button Grid.Column="1"
                                 Text="Clear selection"
                                 FontSize="11"
@@ -431,7 +432,7 @@
                                 FontSize="12"
                                 Padding="14,6"
                                 BackgroundColor="{StaticResource Primary}"
-                                TextColor="White"
+                                TextColor="{th:Hex Value='#FFFFFF'}"
                                 Clicked="OnAdvanceSelectedSpendClicked" />
                     </Grid>
                     <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="8">
@@ -488,7 +489,7 @@
                                                         FontFamily="FASolid"
                                                         FontSize="14"
                                                         Padding="0"
-                                                        BackgroundColor="Transparent"
+                                                        BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
                                                         TextColor="{StaticResource SubtleTextColor}"
                                                         HeightRequest="24"
                                                         WidthRequest="24"
@@ -541,7 +542,7 @@
                                                         FontFamily="FASolid"
                                                         FontSize="14"
                                                         Padding="0"
-                                                        BackgroundColor="Transparent"
+                                                        BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
                                                         TextColor="{StaticResource SubtleTextColor}"
                                                         HeightRequest="24"
                                                         WidthRequest="24"
@@ -594,7 +595,7 @@
                                                         FontFamily="FASolid"
                                                         FontSize="14"
                                                         Padding="0"
-                                                        BackgroundColor="Transparent"
+                                                        BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
                                                         TextColor="{StaticResource SubtleTextColor}"
                                                         HeightRequest="24"
                                                         WidthRequest="24"
@@ -675,7 +676,7 @@
                                     <Button Text="Add MP Item"
                                             FontSize="12"
                                             BackgroundColor="{StaticResource Primary}"
-                                            TextColor="White"
+                                            TextColor="{th:Hex Value='#FFFFFF'}"
                                             CornerRadius="10"
                                             Clicked="OnAddMpItemClicked" />
                                     <Button Grid.Column="1"
@@ -711,7 +712,7 @@
         <BoxView x:Name="ActionBackdrop"
                  Grid.RowSpan="2"
                  ZIndex="10"
-                 BackgroundColor="#66000000"
+                 BackgroundColor="{th:Hex Value='#66000000'}"
                  IsVisible="False"
                  InputTransparent="True"
                  Opacity="0">

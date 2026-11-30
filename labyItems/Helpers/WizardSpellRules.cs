@@ -402,7 +402,7 @@ public static class WizardSpellRules
     public static Color ResolveColourCircleColor(string? rawColour)
     {
         if (!TryResolveMagicColour(rawColour, out var parsed))
-            return Color.FromArgb("#9CA3AF");
+            return global::labyItems.Theming.ThemePalette.Hex("#9CA3AF");
 
         return MagicColourExtensions.ToColour(parsed);
     }

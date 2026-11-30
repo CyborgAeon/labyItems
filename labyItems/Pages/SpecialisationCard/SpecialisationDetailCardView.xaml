@@ -11,7 +11,7 @@
         <VerticalStackLayout Spacing="12">
             <Label Text="{Binding TitleText, Source={x:Reference Root}}"
                    FontSize="28"
-                   FontAttributes="Bold"
+                   FontFamily="WolfsBane"
                    LineBreakMode="WordWrap"/>
 
             <Label Text="{Binding SubheadingText, Source={x:Reference Root}}"
@@ -83,7 +83,7 @@
                                         FontFamily="FASolid"
                                         FontSize="12"
                                         Padding="0"
-                                        BackgroundColor="Transparent"
+                                        BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
                                         TextColor="{StaticResource SubtleTextColor}"
                                         HeightRequest="18"
                                         WidthRequest="18"
@@ -116,7 +116,7 @@
                                         FontFamily="FASolid"
                                         FontSize="12"
                                         Padding="0"
-                                        BackgroundColor="Transparent"
+                                        BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
                                         TextColor="{StaticResource SubtleTextColor}"
                                         HeightRequest="18"
                                         WidthRequest="18"

@@ -36,12 +36,9 @@ public partial class App : Application
         _startupInitializationService = startupInitializationService;
         _cacheMaintenanceService = cacheMaintenanceService;
         _services = services;
+        Theming.ThemePalette.LoadPreference();
         InitializeComponent();
-    #if MACCATALYST
-        Resources.MergedDictionaries.Add(new labyItems.Resources.Styles.MacCatalystStyles());
-    #endif
-        UserAppTheme = AppTheme.Light;
-        ThemeService.Apply(this);
+        ApplyThemeResources();
 
         if (Preferences.Default.Get(FirstStartupCompletedKey, false))
         {
@@ -83,6 +80,25 @@ public partial class App : Application
         {
             TryLogFirstChance(e);
         };
+    }
+
+    internal void ApplyThemeResources()
+    {
+        var dictionaries = Resources.MergedDictionaries;
+        var previousStyles = dictionaries.OfType<Resources.Styles.AppStyles>().FirstOrDefault();
+        var colors = new Resources.Styles.AppColors();
+        Theming.ThemePalette.ApplyToColorDictionary(colors);
+        var styles = new Resources.Styles.AppStyles(colors);
+        if (previousStyles is not null)
+            dictionaries.Remove(previousStyles);
+        dictionaries.Add(styles);
+#if MACCATALYST
+        var platformStyles = dictionaries.OfType<Resources.Styles.MacCatalystStyles>().FirstOrDefault();
+        if (platformStyles is not null)
+            dictionaries.Remove(platformStyles);
+        dictionaries.Add(new Resources.Styles.MacCatalystStyles());
+#endif
+        UserAppTheme = Theming.ThemePalette.IsDark ? AppTheme.Dark : AppTheme.Light;
     }
 
     private static NavigationPage CreateNavigation(Page page) => new(page) { BarTextColor = Colors.White };

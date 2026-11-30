@@ -987,8 +987,8 @@ public sealed class AdvanceAbilitySearchItemVm : INotifyPropertyChanged
     public string SelectionGlyph => IsSelected ? FontAwesomeGlyphs.CheckCircle : FontAwesomeGlyphs.Circle;
 
     public Color SelectionColor => IsSelected
-        ? Color.FromArgb("#7F1D1D")
-        : Color.FromArgb("#6B7280");
+        ? global::labyItems.Theming.ThemePalette.Hex("#7F1D1D")
+        : global::labyItems.Theming.ThemePalette.Hex("#6B7280");
 
     public string MetaText => $"Table {Math.Max(0, Table)} · Cost {Math.Max(0, Cost)}";
 

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<ContentView
+<ContentView xmlns:th="clr-namespace:labyItems.Theming"
     x:Class="labyItems.Pages.Characters.CharacterSpecialisation"
     x:Name="Root"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
@@ -10,20 +10,20 @@
     xmlns:pages="clr-namespace:labyItems.Pages.Characters">
 
     <ContentView.Resources>
-        <Color x:Key="CardBorderNeutralLight">#E0E0E0</Color>
-        <Color x:Key="CardBorderSuccessLight">#2E7D32</Color>
-        <Color x:Key="CardBorderIssueLight">#F9A825</Color>
-        <Color x:Key="CardBorderErrorLight">#C62828</Color>
-        <Color x:Key="CardBgSuccessLight">#E8F5E9</Color>
-        <Color x:Key="CardBgIssueLight">#FFF8E1</Color>
-        <Color x:Key="CardBgErrorLight">#FFEBEE</Color>
+        <th:Hex x:Key="CardBorderNeutralLight" Value="#E0E0E0" />
+        <th:Hex x:Key="CardBorderSuccessLight" Value="#2E7D32" />
+        <th:Hex x:Key="CardBorderIssueLight" Value="#F9A825" />
+        <th:Hex x:Key="CardBorderErrorLight" Value="#C62828" />
+        <th:Hex x:Key="CardBgSuccessLight" Value="#E8F5E9" />
+        <th:Hex x:Key="CardBgIssueLight" Value="#FFF8E1" />
+        <th:Hex x:Key="CardBgErrorLight" Value="#FFEBEE" />
 
         <DataTemplate x:Key="MappedSectionTemplate">
             <Border IsVisible="{Binding IsVisible}"
-                    Stroke="{StaticResource SurfaceBorderColor}"
+                    Stroke="{StaticResource ParchmentCardStrokeColor}"
                     StrokeThickness="1"
                     StrokeShape="RoundRectangle 12"
-                    BackgroundColor="{StaticResource White}">
+                    BackgroundColor="{StaticResource ParchmentCardColor}">
                 <VerticalStackLayout Spacing="0">
                     <Border Padding="12,9" StrokeThickness="0" BackgroundColor="Transparent">
                         <Border.Triggers>
@@ -37,7 +37,7 @@
                         <Grid ColumnDefinitions="38,*,Auto" ColumnSpacing="10">
                             <Border HeightRequest="30" WidthRequest="30" StrokeThickness="0"
                                     StrokeShape="RoundRectangle 15" BackgroundColor="{StaticResource Gray500}">
-                                <Label Text="{Binding DisplayIndex}" TextColor="White" FontAttributes="Bold"
+                                <Label Text="{Binding DisplayIndex}" TextColor="{th:Hex Value='#FFFFFF'}" FontAttributes="Bold"
                                        HorizontalTextAlignment="Center" VerticalTextAlignment="Center">
                                     <Label.Triggers>
                                         <DataTrigger TargetType="Label" Binding="{Binding IsSubtreeComplete}" Value="True">
@@ -48,7 +48,7 @@
                                 </Label>
                             </Border>
                             <VerticalStackLayout Grid.Column="1" Spacing="1" VerticalOptions="Center">
-                                <Label Text="{Binding Title}" FontAttributes="Bold" FontSize="16" LineBreakMode="WordWrap"/>
+                                <Label Text="{Binding Title}" FontFamily="WolfsBane" FontSize="16" LineBreakMode="WordWrap"/>
                                 <Label Text="{Binding StatusText}" FontSize="12" Opacity="0.72"/>
                             </VerticalStackLayout>
                             <controls:ChevronIconView Grid.Column="2" IsExpanded="{Binding IsExpanded}"
@@ -102,7 +102,7 @@
                                                     FontFamily="FASolid"
                                                     FontSize="12"
                                                     Padding="0"
-                                                    BackgroundColor="Transparent"
+                                                    BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
                                                     TextColor="{StaticResource SubtleTextColor}"
                                                     HeightRequest="18"
                                                     WidthRequest="18"
@@ -127,7 +127,7 @@
                                         FontFamily="FASolid"
                                         FontSize="12"
                                         Padding="0"
-                                        BackgroundColor="Transparent"
+                                        BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
                                         TextColor="{StaticResource SubtleTextColor}"
                                         HeightRequest="18"
                                         WidthRequest="18"
@@ -146,10 +146,10 @@
 
         <DataTemplate x:Key="ChoiceSectionTemplate">
             <Border IsVisible="{Binding IsVisible}"
-                    Stroke="{StaticResource SurfaceBorderColor}"
+                    Stroke="{StaticResource ParchmentCardStrokeColor}"
                     StrokeThickness="1"
                     StrokeShape="RoundRectangle 12"
-                    BackgroundColor="{StaticResource White}">
+                    BackgroundColor="{StaticResource ParchmentCardColor}">
                 <VerticalStackLayout Spacing="0">
                     <Border Padding="12,9" StrokeThickness="0" BackgroundColor="Transparent">
                         <Border.Triggers>
@@ -163,7 +163,7 @@
                         <Grid ColumnDefinitions="38,*,Auto" ColumnSpacing="10">
                             <Border HeightRequest="30" WidthRequest="30" StrokeThickness="0"
                                     StrokeShape="RoundRectangle 15" BackgroundColor="{StaticResource Gray500}">
-                                <Label Text="{Binding DisplayIndex}" TextColor="White" FontAttributes="Bold"
+                                <Label Text="{Binding DisplayIndex}" TextColor="{th:Hex Value='#FFFFFF'}" FontAttributes="Bold"
                                        HorizontalTextAlignment="Center" VerticalTextAlignment="Center">
                                     <Label.Triggers>
                                         <DataTrigger TargetType="Label" Binding="{Binding IsSubtreeComplete}" Value="True">
@@ -174,7 +174,7 @@
                                 </Label>
                             </Border>
                             <VerticalStackLayout Grid.Column="1" Spacing="1" VerticalOptions="Center">
-                                <Label Text="{Binding Title}" FontAttributes="Bold" FontSize="16" LineBreakMode="WordWrap"/>
+                                <Label Text="{Binding Title}" FontFamily="WolfsBane" FontSize="16" LineBreakMode="WordWrap"/>
                                 <Label Text="{Binding StatusText}" FontSize="12" Opacity="0.72"/>
                             </VerticalStackLayout>
                             <controls:ChevronIconView Grid.Column="2" IsExpanded="{Binding IsExpanded}"
@@ -366,7 +366,7 @@
                                                 FontFamily="FASolid"
                                                 FontSize="12"
                                                 Padding="0"
-                                                BackgroundColor="Transparent"
+                                                BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
                                                 TextColor="{StaticResource SubtleTextColor}"
                                                 HeightRequest="18"
                                                 WidthRequest="18"
@@ -408,7 +408,7 @@
                                                     FontFamily="FASolid"
                                                     FontSize="12"
                                                     Padding="0"
-                                                    BackgroundColor="Transparent"
+                                                    BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
                                                     TextColor="{StaticResource SubtleTextColor}"
                                                     HeightRequest="18"
                                                     WidthRequest="18"
@@ -439,6 +439,9 @@
 
         <ScrollView Grid.Row="1">
             <VerticalStackLayout Spacing="12">
+                <controls:SectionBannerView Source="{x:Static helpers:IconAssets.SpecialisationsBanner}"
+                                            Title="Specialisations"
+                                            Subtitle="Choose your path" />
                 <controls:LoadingIndicator IsVisible="{Binding IsLoading}"
                                            IsRunning="{Binding IsLoading}"
                                            Message="Loading specialisations..."

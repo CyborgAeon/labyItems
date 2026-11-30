@@ -102,7 +102,7 @@ public static class InlineSuggestionsOverlay
         {
             Background = GetThemeBrush(),
             StrokeThickness = 1,
-            Stroke = new SolidColorBrush(Color.FromArgb("#ECECEC")),
+            Stroke = new SolidColorBrush(global::labyItems.Theming.ThemePalette.Hex("#ECECEC")),
             Padding = new Thickness(0),
             StrokeShape = new RoundRectangle { CornerRadius = 6 },
             IsVisible = true
@@ -287,7 +287,7 @@ public static class InlineSuggestionsOverlay
             }
         }
 
-        return new SolidColorBrush(Colors.White);
+        return new SolidColorBrush(global::labyItems.Theming.ThemePalette.Adapt(Colors.White));
     }
 
     private static async Task EnsureAnchorVisibleAsync(VisualElement anchor, double desiredDropdownHeight)

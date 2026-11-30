@@ -85,9 +85,9 @@ public partial class DictionarySearchBar<TValue>
 
         _overlayContainer = new Border
         {
-            Background = new SolidColorBrush(Colors.White),
+            Background = new SolidColorBrush(global::labyItems.Theming.ThemePalette.Adapt(Colors.White)),
             StrokeThickness = 1,
-            Stroke = new SolidColorBrush(Color.FromArgb("#ECECEC")),
+            Stroke = new SolidColorBrush(global::labyItems.Theming.ThemePalette.Hex("#ECECEC")),
             Padding = new Thickness(0),
             StrokeShape = new RoundRectangle { CornerRadius = 6 },
             IsVisible = true

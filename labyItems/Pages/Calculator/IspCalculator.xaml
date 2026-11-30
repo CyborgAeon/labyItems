@@ -13,24 +13,17 @@
         <ScrollView>
             <VerticalStackLayout Padding="20,20,20,32"
                                  Spacing="18">
-                <Grid ColumnDefinitions="Auto,*"
-                      ColumnSpacing="12">
-                    <controls:BurgerMenuButton Command="{Binding Source={x:Reference ToolsetMenu}, Path=OpenMenuCommand}" />
-                    <VerticalStackLayout Grid.Column="1"
-                                         Spacing="2"
-                                         VerticalOptions="Center">
-                        <Label FontAttributes="Bold"
-                               FontSize="28"
-                               Text="Item breakdown" />
-                        <Label Text="Build an item from modular components, then save or email it."
-                               TextColor="{StaticResource Gray500}" />
-                    </VerticalStackLayout>
-                </Grid>
+                <controls:SectionBannerView IsHero="True"
+                                            Margin="-20,-20,-20,0"
+                                            MenuCommand="{Binding Source={x:Reference ToolsetMenu}, Path=OpenMenuCommand}"
+                                            Source="{x:Static helpers:IconAssets.IspCalculatorBanner}"
+                                            Title="Item breakdown"
+                                            Subtitle="Build an item, then save or email it" />
 
                 <VerticalStackLayout Spacing="12">
                    <Grid ColumnDefinitions="*,Auto"
                       ColumnSpacing="8">
-                        <Label FontAttributes="Bold"
+                        <Label FontFamily="WolfsBane"
                                FontSize="18"
                                Text="Item details"
                                VerticalTextAlignment="Center" />
@@ -57,8 +50,8 @@
                                 HeightRequest="220"
                                 ItemSizingStrategy="MeasureFirstItem">
                     <CollectionView.EmptyView>
-                        <Border Padding="18"
-                                Stroke="{StaticResource SurfaceBorderColor}"
+                        <Border BackgroundColor="{StaticResource ParchmentCardColor}" Padding="18"
+                                Stroke="{StaticResource ParchmentCardStrokeColor}"
                                 StrokeShape="RoundRectangle 18">
                             <Label Text="No components yet. Add the first component to start building the item."
                                    TextColor="{StaticResource Gray500}" />
@@ -95,7 +88,7 @@
                                             FontFamily="FASolid"
                                             FontSize="12"
                                             Padding="0"
-                                            BackgroundColor="Transparent"
+                                            BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
                                             TextColor="{StaticResource SubtleTextColor}"
                                             HeightRequest="18"
                                             Text="{x:Static helpers:FontAwesomeGlyphs.Edit}"
@@ -109,7 +102,7 @@
                                             FontFamily="FASolid"
                                             FontSize="12"
                                             Padding="0"
-                                            BackgroundColor="Transparent"
+                                            BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
                                             TextColor="{StaticResource SubtleTextColor}"
                                             HeightRequest="18"
                                             Text="{x:Static helpers:FontAwesomeGlyphs.Delete}"

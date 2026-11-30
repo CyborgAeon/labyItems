@@ -18,7 +18,7 @@ public class SearchPagesAndMenuTests : ServiceTestBase
         Assert.NotEmpty(menus);
         Assert.All(menus, menu => Assert.Null(menu.Attribute("IsVisible")));
 
-        var menuPath = Path.Combine(ServiceTestEnvironment.RepoRoot, "labyItems", "Controls", "ToolsetNavigationMenu.xaml");
+        var menuPath = Path.Combine(ServiceTestEnvironment.RepoRoot, "labyItems", "Controls", "Navigation", "ToolsetNavigationMenu.xaml");
         var root = XDocument.Load(menuPath).Root;
         Assert.Equal(maui + "ContentView", root?.Name);
         Assert.Equal("False", (string?)root?.Attribute("IsVisible"));
@@ -27,7 +27,7 @@ public class SearchPagesAndMenuTests : ServiceTestBase
     [Fact]
     public void SearchFilterModal_HidesTheOuterOverlayWhenClosed()
     {
-        var path = Path.Combine(ServiceTestEnvironment.RepoRoot, "labyItems", "Controls", "SearchFilterModal.xaml");
+        var path = Path.Combine(ServiceTestEnvironment.RepoRoot, "labyItems", "Controls", "Search", "SearchFilterModal.xaml");
         var root = XDocument.Load(path).Root;
 
         Assert.Equal("{Binding IsOpen, Source={x:Reference Root}}", (string?)root?.Attribute("IsVisible"));

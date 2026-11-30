@@ -97,6 +97,7 @@ public static class MauiProgram
 					fonts.AddFont("Mana_Glyphs_handwritten_style.ttf", "ManaGlyphsBasic");
 					fonts.AddFont("Spirit_Runes.ttf", "SpiritRunes");
 					fonts.AddFont("Ogham.ttf", "OghamFont");
+					fonts.AddFont("WolfsBane-Regular.ttf", "WolfsBane");
 				})
 				.ConfigureLifecycleEvents(events =>
 				{

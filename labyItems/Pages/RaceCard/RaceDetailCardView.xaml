@@ -4,16 +4,16 @@
  xmlns:controls="clr-namespace:labyItems.Controls">
  <VerticalStackLayout Spacing="14">
   <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-   <VerticalStackLayout Spacing="2" VerticalOptions="Center"><Label Text="{Binding RaceName, Source={x:Reference Root}}" FontSize="28" FontAttributes="Bold" LineBreakMode="WordWrap"/><Label Text="{Binding PeopleTypeText, Source={x:Reference Root}}" FontSize="15" TextColor="{StaticResource MutedTextColor}"/></VerticalStackLayout>
-   <Border Style="{StaticResource CardBorderStyle}" Grid.Column="1" WidthRequest="48" HeightRequest="48" StrokeShape="RoundRectangle 24" Padding="0" Stroke="{StaticResource SurfaceBorderColor}" BackgroundColor="{StaticResource SurfaceMutedBackgroundColor}"><Label Text="{Binding Icon, Source={x:Reference Root}}" FontSize="22" HorizontalOptions="Center" VerticalOptions="Center"/></Border>
+   <VerticalStackLayout Spacing="2" VerticalOptions="Center"><Label Text="{Binding RaceName, Source={x:Reference Root}}" FontSize="28" FontFamily="WolfsBane" LineBreakMode="WordWrap"/><Label Text="{Binding PeopleTypeText, Source={x:Reference Root}}" FontSize="15" TextColor="{StaticResource MutedTextColor}"/></VerticalStackLayout>
+   <Image Grid.Column="1" WidthRequest="56" HeightRequest="56" Source="{Binding RaceSeal, Source={x:Reference Root}}" IsVisible="{Binding HasRaceSeal, Source={x:Reference Root}}" SemanticProperties.Description="{Binding RaceName, Source={x:Reference Root}}"/><Border Style="{StaticResource CardBorderStyle}" Grid.Column="1" IsVisible="{Binding HasNoRaceSeal, Source={x:Reference Root}}" WidthRequest="48" HeightRequest="48" StrokeShape="RoundRectangle 24" Padding="0" Stroke="{StaticResource ParchmentCardStrokeColor}" BackgroundColor="{StaticResource SurfaceMutedBackgroundColor}"><Label Text="{Binding Icon, Source={x:Reference Root}}" FontSize="22" HorizontalOptions="Center" VerticalOptions="Center"/></Border>
   </Grid>
   <Label Text="Non-standard" TextColor="{StaticResource AccentMaroonColor}" FontSize="12" FontAttributes="Bold" IsVisible="{Binding IsNonStandard, Source={x:Reference Root}}"/>
-  <VerticalStackLayout Margin="-16,0" Padding="12,10" Spacing="10">
+  <VerticalStackLayout Margin="-14,0" Padding="12,10" Spacing="10">
    <Grid ColumnDefinitions="*,1,*,1,*" ColumnSpacing="12" IsVisible="{Binding HasSubtypeOptions, Source={x:Reference Root}}">
     <VerticalStackLayout Spacing="2"><Label Text="BUY AS" Style="{StaticResource KeyInfoLabelStyle}"/><Label Text="{Binding BuyAsText, Source={x:Reference Root}}" Style="{StaticResource KeyInfoValueStyle}" LineBreakMode="WordWrap"/></VerticalStackLayout>
-    <BoxView Grid.Column="1" Color="{StaticResource SurfaceBorderColor}"/>
+    <BoxView Grid.Column="1" Color="{StaticResource ParchmentCardInnerLineColor}"/>
     <VerticalStackLayout Grid.Column="2" Spacing="2"><Label Text="ALIGNMENT" Style="{StaticResource KeyInfoLabelStyle}"/><Label Text="{Binding AlignmentText, Source={x:Reference Root}}" Style="{StaticResource KeyInfoValueStyle}" LineBreakMode="WordWrap"/></VerticalStackLayout>
-    <BoxView Grid.Column="3" Color="{StaticResource SurfaceBorderColor}"/>
+    <BoxView Grid.Column="3" Color="{StaticResource ParchmentCardInnerLineColor}"/>
     <Grid Grid.Column="4" ColumnDefinitions="*,Auto">
      <Grid.GestureRecognizers><TapGestureRecognizer Tapped="OnSubtypeTapped"/></Grid.GestureRecognizers>
      <VerticalStackLayout Spacing="2"><Label Text="SUBTYPE" Style="{StaticResource KeyInfoLabelStyle}"/><Label Text="{Binding SelectedSubtype.DisplayName, Source={x:Reference Root}}" Style="{StaticResource KeyInfoValueStyle}" MaxLines="1" LineBreakMode="TailTruncation"/></VerticalStackLayout>
@@ -22,7 +22,7 @@
    </Grid>
    <Grid ColumnDefinitions="*,1,*" ColumnSpacing="12" IsVisible="{Binding HasNoSubtypeOptions, Source={x:Reference Root}}">
     <VerticalStackLayout Spacing="2"><Label Text="BUY AS" Style="{StaticResource KeyInfoLabelStyle}"/><Label Text="{Binding BuyAsText, Source={x:Reference Root}}" Style="{StaticResource KeyInfoValueStyle}" LineBreakMode="WordWrap"/></VerticalStackLayout>
-    <BoxView Grid.Column="1" Color="{StaticResource SurfaceBorderColor}"/>
+    <BoxView Grid.Column="1" Color="{StaticResource ParchmentCardInnerLineColor}"/>
     <VerticalStackLayout Grid.Column="2" Spacing="2"><Label Text="ALIGNMENT" Style="{StaticResource KeyInfoLabelStyle}"/><Label Text="{Binding AlignmentText, Source={x:Reference Root}}" Style="{StaticResource KeyInfoValueStyle}" LineBreakMode="WordWrap"/></VerticalStackLayout>
    </Grid>
   </VerticalStackLayout>

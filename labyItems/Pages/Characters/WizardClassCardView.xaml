@@ -58,7 +58,7 @@
                                              VerticalOptions="Center">
                             <Label Text="{Binding Name}"
                                    FontSize="18"
-                                   FontAttributes="Bold"/>
+                                   FontFamily="WolfsBane"/>
                             <Label Text="{Binding BracketSubheading}"
                                    FontSize="12"
                                    Opacity="0.7"/>

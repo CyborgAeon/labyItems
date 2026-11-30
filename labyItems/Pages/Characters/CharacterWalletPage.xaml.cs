@@ -644,7 +644,7 @@ public partial class CharacterWalletPage : ContentPage
         public string IconFontFamily { get; }
         public string Title { get; }
         public bool IsDestructive { get; }
-        public Color TextColor => IsDestructive ? Color.FromArgb("#B91C1C") : Color.FromArgb("#141414");
+        public Color TextColor => IsDestructive ? global::labyItems.Theming.ThemePalette.Hex("#B91C1C") : global::labyItems.Theming.ThemePalette.Hex("#141414");
         public string ChevronGlyph => FontAwesomeGlyphs.Chevron;
     }
 }

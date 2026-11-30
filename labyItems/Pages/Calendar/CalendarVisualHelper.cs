@@ -17,7 +17,7 @@ internal static class CalendarVisualHelper
                 Text = "Key",
                 FontAttributes = FontAttributes.Bold,
                 FontSize = 14,
-                TextColor = ResolveColor("Gray950", Colors.Black)
+                TextColor = ResolveColor("Gray950", global::labyItems.Theming.ThemePalette.Adapt(Colors.Black))
             });
         }
 
@@ -34,12 +34,12 @@ internal static class CalendarVisualHelper
 
         var items = new[]
         {
-            BuildLegendItem("Player", ResolveColor("CalendarBookedPlayerColor", Colors.Maroon)),
-            BuildLegendItem("Referee", ResolveColor("CalendarBookedRefereeColor", Colors.Teal)),
-            BuildLegendItem("A-ref", ResolveColor("CalendarBookedARefColor", Colors.Goldenrod)),
-            BuildLegendItem("Crew", ResolveColor("CalendarBookedCrewColor", Colors.MediumPurple)),
-            BuildLegendItem("Available", ResolveColor("Gray100", Color.FromArgb("#EDEDED"))),
-            BuildLegendItem("Disabled", ResolveColor("CalendarDisabledColor", Color.FromArgb("#D4D4D8")))
+            BuildLegendItem("Player", ResolveColor("CalendarBookedPlayerColor", global::labyItems.Theming.ThemePalette.Adapt(Colors.Maroon))),
+            BuildLegendItem("Referee", ResolveColor("CalendarBookedRefereeColor", global::labyItems.Theming.ThemePalette.Adapt(Colors.Teal))),
+            BuildLegendItem("A-ref", ResolveColor("CalendarBookedARefColor", global::labyItems.Theming.ThemePalette.Adapt(Colors.Goldenrod))),
+            BuildLegendItem("Crew", ResolveColor("CalendarBookedCrewColor", global::labyItems.Theming.ThemePalette.Adapt(Colors.MediumPurple))),
+            BuildLegendItem("Available", ResolveColor("Gray100", global::labyItems.Theming.ThemePalette.Hex("#EDEDED"))),
+            BuildLegendItem("Disabled", ResolveColor("CalendarDisabledColor", global::labyItems.Theming.ThemePalette.Hex("#D4D4D8")))
         };
 
         for (var index = 0; index < items.Length; index++)
@@ -65,8 +65,8 @@ internal static class CalendarVisualHelper
                     new Label { Text = evt.MonthDayLabel, FontSize = 14 },
                     new Label { Text = evt.Location, FontSize = 14 },
                     BuildRoleSummary(evt),
-                    new Label { Text = evt.UpdatedAtUtc.HasValue ? evt.SummaryLine : "Roster not saved for offline viewing.", FontSize = 13, TextColor = ResolveColor("Gray500", Colors.Gray) },
-                    new Label { Text = evt.AreaSummary, FontSize = 13, FontAttributes = FontAttributes.Italic, TextColor = ResolveColor("Gray500", Colors.Gray) }
+                    new Label { Text = evt.UpdatedAtUtc.HasValue ? evt.SummaryLine : "Roster not saved for offline viewing.", FontSize = 13, TextColor = ResolveColor("Gray500", global::labyItems.Theming.ThemePalette.Adapt(Colors.Gray)) },
+                    new Label { Text = evt.AreaSummary, FontSize = 13, FontAttributes = FontAttributes.Italic, TextColor = ResolveColor("Gray500", global::labyItems.Theming.ThemePalette.Adapt(Colors.Gray)) }
                 }
             }
         };
@@ -80,25 +80,25 @@ internal static class CalendarVisualHelper
     public static Color ResolveDayBackgroundColor(bool isSelected, bool hasEvents, CalendarEventRole? bookedRole, bool isDisabled)
     {
         if (bookedRole.HasValue)
-            return ResolveColor(bookedRole.Value.GetCalendarColorKey(), Colors.Maroon);
+            return ResolveColor(bookedRole.Value.GetCalendarColorKey(), global::labyItems.Theming.ThemePalette.Adapt(Colors.Maroon));
         if (isSelected)
-            return ResolveColor("Primary", Colors.Maroon);
+            return ResolveColor("Primary", global::labyItems.Theming.ThemePalette.Adapt(Colors.Maroon));
         if (isDisabled)
-            return ResolveColor("CalendarDisabledColor", Color.FromArgb("#D4D4D8"));
+            return ResolveColor("CalendarDisabledColor", global::labyItems.Theming.ThemePalette.Hex("#D4D4D8"));
         if (hasEvents)
-            return ResolveColor("Gray100", Color.FromArgb("#EDEDED"));
+            return ResolveColor("Gray100", global::labyItems.Theming.ThemePalette.Hex("#EDEDED"));
 
-        return ResolveColor("White", Colors.White);
+        return ResolveColor("White", global::labyItems.Theming.ThemePalette.Adapt(Colors.White));
     }
 
     public static Color ResolveDayTextColor(bool isSelected, CalendarEventRole? bookedRole, bool isDisabled)
     {
         if (isSelected || bookedRole.HasValue)
-            return ResolveColor("White", Colors.White);
+            return ResolveColor("White", global::labyItems.Theming.ThemePalette.Adapt(Colors.White));
         if (isDisabled)
-            return ResolveColor("CalendarDisabledTextColor", Colors.Gray);
+            return ResolveColor("CalendarDisabledTextColor", global::labyItems.Theming.ThemePalette.Adapt(Colors.Gray));
 
-        return ResolveColor("Gray950", Colors.Black);
+        return ResolveColor("Gray950", global::labyItems.Theming.ThemePalette.Adapt(Colors.Black));
     }
 
     public static Color ResolveColor(string key, Color fallback)
@@ -123,7 +123,7 @@ internal static class CalendarVisualHelper
             {
                 Text = "Available to book",
                 FontSize = 13,
-                TextColor = ResolveColor("Gray500", Colors.Gray)
+                TextColor = ResolveColor("Gray500", global::labyItems.Theming.ThemePalette.Adapt(Colors.Gray))
             };
         }
 
@@ -132,7 +132,7 @@ internal static class CalendarVisualHelper
             Text = $"Booked as {evt.MyBookedRole.Value.GetDisplayName()}",
             FontAttributes = FontAttributes.Bold,
             FontSize = 13,
-            TextColor = ResolveColor(evt.MyBookedRole.Value.GetCalendarColorKey(), Colors.Maroon)
+            TextColor = ResolveColor(evt.MyBookedRole.Value.GetCalendarColorKey(), global::labyItems.Theming.ThemePalette.Adapt(Colors.Maroon))
         };
     }
 
@@ -164,13 +164,13 @@ internal static class CalendarVisualHelper
 
     private static Color ResolveEventStrokeColor(CalendarEventRecord evt)
         => evt.MyBookedRole.HasValue
-            ? ResolveColor(evt.MyBookedRole.Value.GetCalendarColorKey(), Colors.Maroon)
-            : ResolveColor("SurfaceBorderColor", Colors.LightGray);
+            ? ResolveColor(evt.MyBookedRole.Value.GetCalendarColorKey(), global::labyItems.Theming.ThemePalette.Adapt(Colors.Maroon))
+            : ResolveColor("SurfaceBorderColor", global::labyItems.Theming.ThemePalette.Adapt(Colors.LightGray));
 
     private static Color ResolveEventBackgroundColor(CalendarEventRecord evt)
         => evt.MyBookedRole.HasValue
-            ? ResolveColor(evt.MyBookedRole.Value.GetCalendarColorKey(), Colors.Maroon).WithAlpha(0.08f)
-            : ResolveColor("White", Colors.White);
+            ? ResolveColor(evt.MyBookedRole.Value.GetCalendarColorKey(), global::labyItems.Theming.ThemePalette.Adapt(Colors.Maroon)).WithAlpha(0.08f)
+            : ResolveColor("White", global::labyItems.Theming.ThemePalette.Adapt(Colors.White));
 
     private static View BuildHeader(CalendarEventRecord evt)
     {
@@ -187,7 +187,7 @@ internal static class CalendarVisualHelper
         grid.Add(new Label
         {
             Text = evt.Name,
-            FontAttributes = FontAttributes.Bold,
+            FontFamily = "WolfsBane",
             FontSize = 20,
             LineBreakMode = LineBreakMode.WordWrap,
             MaxLines = 2,
@@ -196,7 +196,7 @@ internal static class CalendarVisualHelper
 
         var badge = new Border
         {
-            BackgroundColor = ResolveColor("Primary", Colors.Maroon),
+            BackgroundColor = ResolveColor("Primary", global::labyItems.Theming.ThemePalette.Adapt(Colors.Maroon)),
             Padding = new Thickness(10, 4),
             StrokeThickness = 0,
             StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(999) },
@@ -207,7 +207,7 @@ internal static class CalendarVisualHelper
                 Text = evt.ThresholdBadge,
                 FontAttributes = FontAttributes.Bold,
                 FontSize = 12,
-                TextColor = ResolveColor("White", Colors.White)
+                TextColor = ResolveColor("White", global::labyItems.Theming.ThemePalette.Adapt(Colors.White))
             }
         };
         grid.Add(badge);

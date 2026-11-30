@@ -3,13 +3,21 @@
 	x:Class="labyItems.Pages.Calculator.CalcNav.CharmNav"
 	xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
 	xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:helpers="clr-namespace:labyItems.Helpers"
 	xmlns:cfg="clr-namespace:labyItems.Pages.Calculator"
 	xmlns:controls="clr-namespace:labyItems.Controls"
 	x:Name="RootPage"
-	Title="Charm">
+	Title="Charm"
+    NavigationPage.HasNavigationBar="False">
 	<Grid RowDefinitions="*,Auto">
 		<ScrollView Grid.Row="0">
 			<VerticalStackLayout Padding="16" Spacing="12">
+			    <controls:SectionBannerView IsHero="True"
+			                                ShowBack="True"
+			                                Margin="-16,-16,-16,0"
+			                                Source="{x:Static helpers:IconAssets.CharmsBanner}"
+			                                Title="Charms"
+			                                Subtitle="Choose a charm type" />
 				<Button Clicked="OnCharmEarthPower" Text="Earthpower" />
 				<Button Clicked="OnCharmGeneral" Text="General" />
 				<Button Clicked="OnCharmMagic" Text="Magic" />

@@ -1,5 +1,6 @@
 using System.Windows.Input;
 using labyItems.Services;
+using labyItems.Theming;
 
 namespace labyItems.Pages.Settings;
 
@@ -14,6 +15,7 @@ public partial class SettingsPage : ContentPage
         DeleteAccountCommand = new Command<StoredAccountRowVm>(async row => await ConfirmDeleteAsync(row));
         InitializeComponent();
         BindingContext = _vm;
+        ThemeSwitch.IsToggled = ThemePalette.IsDark;
     }
 
     public ICommand DeleteAccountCommand { get; }
@@ -24,6 +26,25 @@ public partial class SettingsPage : ContentPage
         DeleteStaleExports();
         try { await _vm.LoadAccountsAsync(); }
         catch (Exception ex) { ServiceHelper.LogDbError("Settings account list failed", ex); }
+    }
+
+    private async void OnThemeToggled(object? sender, ToggledEventArgs e)
+    {
+        if (e.Value == ThemePalette.IsDark || Window is not { } window ||
+            Application.Current is not App app)
+            return;
+
+        if (_isDeleting || _isTransferring || !LabyrintheSession.Shared.IsAuthenticated)
+        {
+            ThemeSwitch.IsToggled = ThemePalette.IsDark;
+            return;
+        }
+
+        ThemePalette.SavePreference(e.Value);
+        app.ApplyThemeResources();
+        var navigation = new NavigationPage(new ItemRoutePage());
+        window.Page = navigation;
+        await navigation.PushAsync(new SettingsPage(), false);
     }
 
     private static readonly FilePickerFileType JsonFileType = new(new Dictionary<DevicePlatform, IEnumerable<string>>
