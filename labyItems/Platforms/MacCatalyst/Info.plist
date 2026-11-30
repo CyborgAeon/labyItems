@@ -51,6 +51,8 @@
 	</array>
 	<key>XSAppIconAssets</key>
 	<string>Assets.xcassets/appicon_light.appiconset</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Take a photo for a character portrait.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Use Face ID to unlock your saved Labyrinthe login.</string>
 </dict>

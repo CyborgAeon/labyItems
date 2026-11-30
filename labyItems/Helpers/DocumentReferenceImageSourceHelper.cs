@@ -9,6 +9,19 @@ public static partial class DocumentReferenceImageSourceHelper
         if (reference == null || !reference.HasReference || !LooksLikeImage(reference))
             return null;
 
+        if (reference.StorageKind == DocumentReferenceKinds.EmbeddedPortrait)
+        {
+            try
+            {
+                var bytes = Convert.FromBase64String(reference.PersistentReference);
+                return ImageSource.FromStream(() => new MemoryStream(bytes, writable: false));
+            }
+            catch (FormatException)
+            {
+                return null;
+            }
+        }
+
 #if ANDROID || IOS
         return CreatePlatformImageSource(reference);
 #else

@@ -76,9 +76,6 @@
                             WidthRequest="30"
                             HeightRequest="30"
                             Margin="0,0,2,2">
-                        <Border.GestureRecognizers>
-                            <TapGestureRecognizer Tapped="OnEditPortraitTapped" />
-                        </Border.GestureRecognizers>
                         <Label Text="{x:Static helpers:FontAwesomeGlyphs.Edit}"
                                FontFamily="FASolid"
                                FontSize="12"
@@ -86,6 +83,11 @@
                                HorizontalTextAlignment="Center"
                                VerticalTextAlignment="Center" />
                     </Border>
+                    <Button Clicked="OnEditPortraitClicked"
+                            Background="Transparent"
+                            BorderWidth="0"
+                            Shadow="{x:Null}"
+                            SemanticProperties.Description="Edit character portrait" />
                 </Grid>
 
                 <Label x:Name="ProfileNameLabel"

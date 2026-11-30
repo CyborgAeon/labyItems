@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using labyItems.Models;
 using labyItems.Models.Characters;
 using Microsoft.Data.Sqlite;
@@ -14,6 +15,23 @@ public static class LiteDbService
     private const string ItemsTableName = "wallet_items";
     private static readonly object SchemaSync = new();
     private static readonly HashSet<string> _schemaEnsured = new();
+    private static readonly JsonSerializerOptions DraftSnapshotOptions = new()
+    {
+        TypeInfoResolver = new DefaultJsonTypeInfoResolver
+        {
+            Modifiers =
+            {
+                type =>
+                {
+                    if (type.Type != typeof(CharacterDraft))
+                        return;
+
+                    foreach (var property in type.Properties.Where(property => property.Name.StartsWith("Avatar", StringComparison.Ordinal)))
+                        property.ShouldSerialize = (draft, _) => ((CharacterDraft)draft).AvatarStorageKind != DocumentReferenceKinds.EmbeddedPortrait;
+                }
+            }
+        }
+    };
     public static Func<string>? PersonalDatabasePathProvider { get; set; }
 
     public static void InsertItem(Item item)
@@ -351,6 +369,11 @@ ORDER BY name COLLATE NOCASE ASC, rowid ASC;";
             return null;
 
         using var conn = OpenConnection();
+        return GetCharacterById(conn, normalizedId);
+    }
+
+    private static Character? GetCharacterById(SqliteConnection conn, string id)
+    {
         using var cmd = conn.CreateCommand();
         cmd.CommandText = $@"
 SELECT
@@ -378,7 +401,7 @@ SELECT
 FROM {CharactersTableName}
 WHERE id = @id
 LIMIT 1;";
-        cmd.Parameters.AddWithValue("@id", normalizedId);
+        cmd.Parameters.AddWithValue("@id", id);
 
         using var reader = cmd.ExecuteReader();
         return reader.Read() ? ReadCharacter(reader) : null;
@@ -404,11 +427,11 @@ LIMIT 1;";
         using var conn = OpenConnection();
 
         var requestedId = (draft.CharacterRecordId ?? string.Empty).Trim();
-        string? idOverride = null;
-        if (requestedId.Length > 0 && CharacterExists(conn, requestedId))
-            idOverride = requestedId;
+        var existing = requestedId.Length == 0 ? null : GetCharacterById(conn, requestedId);
+        if (existing != null)
+            ApplyAvatarToDraft(existing, draft);
 
-        var entity = MapFromDraft(draft, idOverride);
+        var entity = MapFromDraft(draft, existing?.Id);
 
         try
         {
@@ -449,7 +472,7 @@ LIMIT 1;";
             Guilds = new List<string>(draft.Guilds ?? new List<string>()),
             Specialisations = new Dictionary<string, string>(draft.SpecialisationSelections, StringComparer.OrdinalIgnoreCase),
             Points = draft.Points,
-            DraftSnapshot = JsonSerializer.Serialize(draft),
+            DraftSnapshot = JsonSerializer.Serialize(draft, DraftSnapshotOptions),
             UpdatedUtc = DateTime.UtcNow
         };
     }
@@ -506,7 +529,7 @@ LIMIT 1;";
         return reconstructed;
     }
 
-    private static void ApplyAvatarToDraft(Character character, CharacterDraft draft)
+    internal static void ApplyAvatarToDraft(Character character, CharacterDraft draft)
     {
         draft.AvatarStorageKind = character.AvatarStorageKind ?? string.Empty;
         draft.AvatarPersistentReference = character.AvatarPersistentReference ?? string.Empty;
@@ -613,14 +636,6 @@ LIMIT 1;";
     private static ItemTypeEnum ReadItemType(int raw)
         => Enum.IsDefined(typeof(ItemTypeEnum), raw) ? (ItemTypeEnum)raw : ItemTypeEnum.None;
 
-    private static bool CharacterExists(SqliteConnection conn, string id)
-    {
-        using var cmd = conn.CreateCommand();
-        cmd.CommandText = $"SELECT 1 FROM {CharactersTableName} WHERE id = @id LIMIT 1;";
-        cmd.Parameters.AddWithValue("@id", id);
-        return cmd.ExecuteScalar() != null;
-    }
-
     private static void UpsertCharacter(SqliteConnection conn, Character c)
     {
         using var cmd = conn.CreateCommand();
@@ -723,7 +738,7 @@ ON CONFLICT(id) DO UPDATE SET
     public static List<Dictionary<string, object?>> ExportCharacterRows()
     {
         var rows = ReadAllRows(CharactersTableName);
-        // Avatar references point at files on this device only.
+        // Keep local portraits out of character transfers.
         foreach (var row in rows)
             foreach (var key in row.Keys.Where(key => key.StartsWith("avatar_", StringComparison.OrdinalIgnoreCase)).ToList())
                 row.Remove(key);

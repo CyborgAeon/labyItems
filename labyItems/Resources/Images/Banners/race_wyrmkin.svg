@@ -1,1 +1,49 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="31" fill="#530000"/><circle cx="32" cy="32" r="27.5" fill="none" stroke="#d9b45e" stroke-width="1.6"/><circle cx="32" cy="32" r="30.2" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="1"/><path d="M14 44c4-12 14-20 26-20l8-6-2 8c4 2 6 6 6 10l-10-2c-4 6-14 10-28 10z" fill="none" stroke="#f6e7bf" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M40 24l-6-10M36 25l-10-6" fill="none" stroke="#d9b45e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="42" cy="32" r="1.8" fill="#d9b45e"/><path d="M18 50c6 2 14 2 22-2" fill="none" stroke="#f6e7bf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+    <circle cx="32" cy="32" r="31" fill="#530000" />
+    <circle cx="32" cy="32" r="27.5" fill="none" stroke="#d9b45e" stroke-width="1.6" />
+    <circle cx="32" cy="32" r="30.2" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="1" />
+
+    <!-- Far horn and rear crest -->
+    <path id="far-horn" fill="#d9b45e"
+        d="M32 22C25 20 21 16 22 10.5C25 15 31 14.4 34.6 17.4Q37 19.3 37 23Z" />
+    <path id="crest" fill="#d9b45e"
+        d="M24 25L16 24L19 30L15 32L20.5 36L18.5 40L26 37Z" />
+
+    <!-- Head, jaw and upright neck -->
+    <path id="head" fill="#f6e7bf"
+        d="M17 50C21 45.5 23 41 22.8 36
+           C19.2 32.5 20 26 24 22.5
+           C27.4 19.5 32.5 19.3 36.5 21.3
+           L40 24.2L42 24.5L41.5 27L49.5 28.5
+           L52 31.5L50 35.8L44 39L38.2 39.5
+           C36.4 43.3 37.8 47.2 42 50
+           Q30 54.8 17 50Z" />
+
+    <!-- Near horn curls back from the temple -->
+    <path id="near-horn" fill="#d9b45e"
+        d="M30 25C22.5 24 15.1 21.2 14 16
+           C19.2 19.8 25.3 17.7 30 20.3
+           Q32.2 21.5 32 23.2Z" />
+
+    <!-- Brow and reptilian eye -->
+    <path id="eye" fill="#530000"
+        d="M31.8 26.4L39.5 27.5L34.6 30.4Z" />
+
+    <!-- Nostril and cheek plate -->
+    <path id="face" fill="none" stroke="#530000" stroke-width="1.6"
+        stroke-linecap="round" stroke-linejoin="round"
+        d="M47.8 30.7L48.6 31
+           M28 31.7L31.5 34.2L28.5 37.3" />
+
+    <!-- Defined jaw with a single fang -->
+    <path id="mouth" fill="#530000"
+        d="M38.8 33.2H48.8L47.5 35.4H41.8Z" />
+    <path id="fang" fill="#f6e7bf"
+        d="M44.7 33.1H46.6L45.7 35.2Z" />
+
+    <!-- Curved neck scales -->
+    <path id="neck-scales" fill="none" stroke="#d9b45e" stroke-width="1.6"
+        stroke-linecap="round"
+        d="M30.6 41.5Q33.4 43.6 37.5 43.3
+           M28.8 46Q33.4 48.5 39.5 47.5" />
+</svg>

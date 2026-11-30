@@ -2,6 +2,7 @@ namespace labyItems.Services;
 
 public static class DocumentReferenceKinds
 {
+    public const string EmbeddedPortrait = "embedded-portrait";
     public const string LegacyPath = "legacy-path";
     public const string LocalPath = "local-path";
     public const string AndroidDocumentUri = "android-document-uri";

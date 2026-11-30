@@ -1,4 +1,3 @@
-using labyItems.Models.Documents;
 using System.Collections.ObjectModel;
 using System.Threading;
 using Microsoft.Extensions.DependencyInjection;
@@ -26,7 +25,6 @@ public partial class CharacterReviewPage : ContentPage
     private readonly AdvanceCharacterVm _advanceVm;
     private readonly CharacterDraft _draft;
     private readonly Character _character;
-    private readonly IDocumentReferenceService _documentReferenceService;
     private readonly SemaphoreSlim _refreshGate = new(1, 1);
     private CancellationTokenSource? _refreshCts;
     private bool _isNavigatingBack;
@@ -88,7 +86,6 @@ public partial class CharacterReviewPage : ContentPage
 
         _character = character;
         _draft = LiteDbService.ToDraft(character) ?? new CharacterDraft();
-        _documentReferenceService = ServiceHelper.ResolveService<IDocumentReferenceService>() ?? new DocumentReferenceService();
         _vm = new WizardVm(
             _draft,
             runBuilderStartupPipeline: false,
@@ -1219,46 +1216,30 @@ public partial class CharacterReviewPage : ContentPage
         await CreateItemEditor().OpenIspItemCalculatorAsync();
     }
 
-    private async void OnEditPortraitTapped(object sender, TappedEventArgs e)
+    private bool _editingPortrait;
+
+    private async void OnEditPortraitClicked(object sender, EventArgs e)
     {
+        if (_editingPortrait)
+            return;
+
+        _editingPortrait = true;
         try
         {
-            var action = await DisplayActionSheet(
-                "Portrait",
-                "Cancel",
-                null,
-                "Take photo",
-                "Choose image",
-                "Use default icon");
-
-            if (string.IsNullOrWhiteSpace(action) || string.Equals(action, "Cancel", StringComparison.OrdinalIgnoreCase))
-                return;
-
-            if (string.Equals(action, "Use default icon", StringComparison.Ordinal))
+            if (await CharacterPortraitEditor.OpenAsync(this, _character, _accountVersion))
             {
-                ClearCharacterAvatar(_character);
-                await Task.Run(() => LiteDbService.UpsertCharacter(_character));
+                LiteDbService.ApplyAvatarToDraft(_character, _draft);
                 await ApplyProfileHeaderStateAsync(CancellationToken.None);
-                return;
             }
-
-            DocumentReferenceCapture? image = action switch
-            {
-                "Take photo" => await _documentReferenceService.CapturePhotoAsync(),
-                "Choose image" => await _documentReferenceService.PickImageAsync(),
-                _ => null
-            };
-
-            if (image == null)
-                return;
-
-            ApplyCharacterAvatar(_character, image);
-            await Task.Run(() => LiteDbService.UpsertCharacter(_character));
-            await ApplyProfileHeaderStateAsync(CancellationToken.None);
         }
         catch (Exception ex)
         {
-            await DisplayAlert("Portrait update failed", ex.Message, "OK");
+            if (LabyrintheSession.Shared.Version == _accountVersion)
+                await DisplayAlert("Portrait update failed", ex.Message, "OK");
+        }
+        finally
+        {
+            _editingPortrait = false;
         }
     }
 
@@ -1555,47 +1536,6 @@ public partial class CharacterReviewPage : ContentPage
             string.IsNullOrWhiteSpace(character.AvatarContentType) ? null : character.AvatarContentType);
 
         return reference.HasReference ? reference : null;
-    }
-
-    private static void ApplyCharacterAvatar(Character character, DocumentReferenceCapture capture)
-    {
-        var reference = DocumentReferenceInfo.FromCapture(capture);
-        character.AvatarStorageKind = reference.StorageKind ?? string.Empty;
-        character.AvatarPersistentReference = reference.PersistentReference ?? string.Empty;
-        character.AvatarSourceUri = reference.SourceUri ?? string.Empty;
-        character.AvatarAccessReference = reference.AccessReference ?? string.Empty;
-        character.AvatarDisplayPath = reference.DisplayPath ?? string.Empty;
-        character.AvatarFileName = reference.FileName ?? string.Empty;
-        character.AvatarContentType = reference.ContentType ?? string.Empty;
-        character.DraftSnapshot = UpdateDraftAvatarSnapshot(character);
-    }
-
-    private static string UpdateDraftAvatarSnapshot(Character character)
-    {
-        var draft = LiteDbService.ToDraft(character);
-        if (draft == null)
-            return character.DraftSnapshot ?? string.Empty;
-
-        draft.AvatarStorageKind = character.AvatarStorageKind ?? string.Empty;
-        draft.AvatarPersistentReference = character.AvatarPersistentReference ?? string.Empty;
-        draft.AvatarSourceUri = character.AvatarSourceUri ?? string.Empty;
-        draft.AvatarAccessReference = character.AvatarAccessReference ?? string.Empty;
-        draft.AvatarDisplayPath = character.AvatarDisplayPath ?? string.Empty;
-        draft.AvatarFileName = character.AvatarFileName ?? string.Empty;
-        draft.AvatarContentType = character.AvatarContentType ?? string.Empty;
-        return System.Text.Json.JsonSerializer.Serialize(draft);
-    }
-
-    private static void ClearCharacterAvatar(Character character)
-    {
-        character.AvatarStorageKind = string.Empty;
-        character.AvatarPersistentReference = string.Empty;
-        character.AvatarSourceUri = string.Empty;
-        character.AvatarAccessReference = string.Empty;
-        character.AvatarDisplayPath = string.Empty;
-        character.AvatarFileName = string.Empty;
-        character.AvatarContentType = string.Empty;
-        character.DraftSnapshot = UpdateDraftAvatarSnapshot(character);
     }
 
     private static void ApplyActionButtonOrdering(Layout layout)

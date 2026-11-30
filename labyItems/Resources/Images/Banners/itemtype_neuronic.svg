@@ -1,1 +1,37 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="31" fill="#5b2a86"/><circle cx="32" cy="32" r="27.5" fill="none" stroke="#d9b45e" stroke-width="1.6"/><circle cx="32" cy="32" r="30.2" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="1"/><circle cx="32" cy="32" r="4" fill="#d9b45e"/><path d="M24 24a11 11 0 0 1 16 0M20 20a17 17 0 0 1 24 0M24 40a11 11 0 0 0 16 0M20 44a17 17 0 0 0 24 0" fill="none" stroke="#f6e7bf" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+    <circle cx="32" cy="32" r="31" fill="#5b2a86" />
+    <circle cx="32" cy="32" r="27.5" fill="none" stroke="#d9b45e" stroke-width="1.6" />
+    <circle cx="32" cy="32" r="30.2" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="1" />
+
+    <path fill="currentColor"
+        transform="translate(12.8 12.2) scale(0.06)"
+        d="M20 55
+           C105 55 140 105 145 200
+           L153 270
+           C160 365 215 400 270 405
+           L270 160
+           C270 105 255 85 190 85
+           L190 55
+           H450
+           V85
+           C385 85 370 105 370 160
+           L370 405
+           C425 400 480 365 487 270
+           L495 200
+           C500 105 535 55 620 55
+           V85
+           C570 90 560 125 557 200
+           L550 285
+           C540 430 455 465 370 470
+           V525
+           C370 560 385 575 450 575
+           V605
+           H190
+           V575
+           C255 575 270 560 270 525
+           V470
+           C185 465 100 430 90 285
+           L83 200
+           C80 125 70 90 20 85
+           Z" />
+</svg>

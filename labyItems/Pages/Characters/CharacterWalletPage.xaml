@@ -66,23 +66,26 @@
                                   ColumnDefinitions="Auto,*,40"
                                   ColumnSpacing="12"
                                   MinimumHeightRequest="76">
-                                <controls:ClassBracketIconView Grid.Column="0"
-                                                               IconSize="52"
-                                                               AvatarImageSource="{Binding AvatarImageSource}"
-                                                               HasSplitIcon="{Binding HasSplitIcon}"
-                                                               SingleGlyph="{Binding SingleGlyph}"
-                                                               SingleIconFontFamily="{Binding SingleIconFontFamily}"
-                                                               SingleBackground="{Binding SingleBackground}"
-                                                               SplitLeftGlyph="{Binding SplitLeftGlyph}"
-                                                               SplitRightGlyph="{Binding SplitRightGlyph}"
-                                                               SplitLeftBackground="{Binding SplitLeftBackground}"
-                                                               SplitRightBackground="{Binding SplitRightBackground}"
-                                                               BorderColor="{StaticResource SurfaceBorderColor}"
-                                                               VerticalOptions="Center">
-                                    <controls:ClassBracketIconView.GestureRecognizers>
-                                        <TapGestureRecognizer Tapped="OnAvatarTapped" />
-                                    </controls:ClassBracketIconView.GestureRecognizers>
-                                </controls:ClassBracketIconView>
+                                <Grid Grid.Column="0" WidthRequest="52" HeightRequest="52"
+                                      VerticalOptions="Center">
+                                    <controls:ClassBracketIconView
+                                                                  IconSize="52"
+                                                                  AvatarImageSource="{Binding AvatarImageSource}"
+                                                                  HasSplitIcon="{Binding HasSplitIcon}"
+                                                                  SingleGlyph="{Binding SingleGlyph}"
+                                                                  SingleIconFontFamily="{Binding SingleIconFontFamily}"
+                                                                  SingleBackground="{Binding SingleBackground}"
+                                                                  SplitLeftGlyph="{Binding SplitLeftGlyph}"
+                                                                  SplitRightGlyph="{Binding SplitRightGlyph}"
+                                                                  SplitLeftBackground="{Binding SplitLeftBackground}"
+                                                                  SplitRightBackground="{Binding SplitRightBackground}"
+                                                                  BorderColor="{StaticResource SurfaceBorderColor}" />
+                                    <Button Clicked="OnAvatarClicked"
+                                            Background="Transparent"
+                                            BorderWidth="0"
+                                            Shadow="{x:Null}"
+                                            SemanticProperties.Description="Edit character portrait" />
+                                </Grid>
 
                                 <VerticalStackLayout Grid.Column="1"
                                                      Spacing="3"

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage x:Class="labyItems.Pages.Characters.PortraitCropPage"
+             xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             NavigationPage.HasNavigationBar="False"
+             Title="Crop portrait">
+    <Grid Padding="16" RowDefinitions="Auto,Auto,*,Auto,Auto" RowSpacing="12">
+        <VerticalStackLayout Spacing="4">
+            <Label Text="Crop portrait" Style="{StaticResource SectionHeaderLabelStyle}" />
+            <Label x:Name="Instructions" IsVisible="False" Text="Drag the photo to position it inside the circle. Use the slider or pinch to zoom."
+                   TextColor="{StaticResource MutedTextColor}" />
+        </VerticalStackLayout>
+
+        <Grid x:Name="Sources" Grid.Row="1" ColumnDefinitions="*,*,*" ColumnSpacing="8">
+            <Button Text="Choose image" Clicked="OnChooseImageClicked" />
+            <Button x:Name="Camera" Grid.Column="1" Text="Take photo" Clicked="OnTakePhotoClicked" />
+            <Button x:Name="DefaultIcon" Grid.Column="2" Text="Use default icon" Clicked="OnDefaultIconClicked" />
+        </Grid>
+
+        <Grid x:Name="Viewport" Grid.Row="2" IsClippedToBounds="True" IsVisible="False"
+              BackgroundColor="#171513" SizeChanged="OnViewportSizeChanged"
+              SemanticProperties.Description="Portrait crop preview">
+            <Grid.GestureRecognizers>
+                <PanGestureRecognizer PanUpdated="OnPanUpdated" />
+                <PinchGestureRecognizer PinchUpdated="OnPinchUpdated" />
+            </Grid.GestureRecognizers>
+            <AbsoluteLayout InputTransparent="True">
+                <Image x:Name="Photo" Aspect="Fill" />
+            </AbsoluteLayout>
+            <GraphicsView x:Name="Guide" InputTransparent="True" />
+        </Grid>
+
+        <Grid x:Name="ZoomControls" Grid.Row="3" IsVisible="False" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+            <Label Text="Zoom" VerticalOptions="Center" />
+            <Slider x:Name="Zoom" Grid.Column="1" Minimum="1" Maximum="5" Value="1"
+                    MinimumHeightRequest="44" ValueChanged="OnZoomChanged"
+                    SemanticProperties.Description="Portrait zoom" />
+            <Button Grid.Column="2" Text="Reset" Clicked="OnResetClicked" />
+        </Grid>
+
+        <Grid Grid.Row="4" ColumnDefinitions="*,*" ColumnSpacing="12">
+            <Button Text="Cancel" Clicked="OnCancelClicked" />
+            <Button x:Name="Confirm" Grid.Column="1" Text="Use portrait"
+                    IsVisible="False" IsEnabled="False" Clicked="OnConfirmClicked" />
+        </Grid>
+    </Grid>
+</ContentPage>

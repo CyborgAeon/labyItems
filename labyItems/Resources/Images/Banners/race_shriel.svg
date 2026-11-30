@@ -1,1 +1,45 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="31" fill="#530000"/><circle cx="32" cy="32" r="27.5" fill="none" stroke="#d9b45e" stroke-width="1.6"/><circle cx="32" cy="32" r="30.2" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="1"/><path d="M20 50c0-12 2-22 10-28 6-4 14-2 18 4l2 6-8 0c-2 6-8 10-12 18" fill="none" stroke="#f6e7bf" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M50 32l-8 0 2 6z" fill="#d9b45e"/><circle cx="40" cy="28" r="2" fill="#d9b45e"/><path d="M28 22l-8-8M26 26l-10-4M30 20l-4-10" fill="none" stroke="#d9b45e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+    <circle cx="32" cy="32" r="31" fill="#530000" />
+    <circle cx="32" cy="32" r="27.5" fill="none" stroke="#d9b45e" stroke-width="1.6" />
+    <circle cx="32" cy="32" r="30.2" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="1" />
+
+    <!-- Feathered head and upright neck -->
+    <path id="head" fill="#f6e7bf"
+        d="M17.5 50
+           C22 45.3 24.5 40.3 22.5 35.6
+           L17 37.2Q19.3 33.6 20.7 30.1
+           L15.6 31.7Q18.2 27.1 22 24.3
+           L17.5 23.8C21 20.6 22.6 18.5 27 17
+           C34.2 13.9 41.5 18.1 42.6 24.5
+           L43.6 29C42.4 33.5 38 35 36 38.3
+           C34.2 42.2 37.5 47.1 42.5 50
+           L35.7 49.3L33.2 52L29.5 50
+           L25.5 52L23.2 50.2Z" />
+
+    <!-- Hooked raptor beak -->
+    <path id="beak" fill="#d9b45e"
+        d="M40.5 24.5
+           C47.5 23.9 52.3 27.5 51.6 31.8
+           C51.2 34.4 49.3 36.2 47.2 37
+           L47.7 32.4L40.3 30.9Z
+           M40.5 32.4L45.8 34L42.6 36L38.4 35.9Z" />
+
+    <!-- Brow and watchful eye -->
+    <path id="eye" fill="#530000"
+        d="M29.8 23.5Q34.2 22.8 38.9 25.1
+           L35.5 28Q31.8 28.2 29.8 23.5Z" />
+    <circle id="iris" cx="34.8" cy="25.4" r="1" fill="#d9b45e" />
+
+    <!-- Beak detail -->
+    <path id="nostril" d="M44.7 27.5L46.1 28"
+        fill="none" stroke="#530000" stroke-width="1.4"
+        stroke-linecap="round" />
+
+    <!-- Layered cheek and neck feathers -->
+    <path id="feathers" fill="#530000"
+        d="M25 29C27 31.7 29.5 32.7 32.4 32.3
+           C31.4 33.6 30 34.1 28.7 34
+           C26.9 33.2 25.8 31.5 25 29Z
+           M26 37C28.2 39.9 30.6 41 33.5 40.3
+           L31.7 43C29.2 42.4 27.1 40.4 26 37Z" />
+</svg>

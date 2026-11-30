@@ -79,6 +79,7 @@ public partial class ClassBracketIconView : ContentView
     public ClassBracketIconView()
     {
         InitializeComponent();
+        UpdateLayers();
     }
 
     public ImageSource? AvatarImageSource
@@ -147,14 +148,10 @@ public partial class ClassBracketIconView : ContentView
         set => SetValue(BorderColorProperty, value);
     }
 
-    public bool ShowImage => AvatarImageSource != null;
-    public bool ShowSeal => !ShowImage && SealSource != null;
-    public bool ShowSplitIcon => !ShowImage && !ShowSeal && HasSplitIcon;
-    public bool ShowSingleIcon => !ShowImage && !ShowSeal && !HasSplitIcon;
     public double GlyphFontSize => Math.Max(12d, IconSize * 0.45d);
 
     /// <summary>Themed seal artwork for known class brackets; null falls back to the glyph rendering.</summary>
-    public string? SealSource => HasSplitIcon
+    private string? SealSource => HasSplitIcon
         ? FantasyThemeHelper.GetBracketSplitSeal(SplitLeftGlyph, SplitRightGlyph)
         : FantasyThemeHelper.GetBracketSeal(SingleGlyph);
 
@@ -163,11 +160,22 @@ public partial class ClassBracketIconView : ContentView
         if (bindable is not ClassBracketIconView view)
             return;
 
-        view.OnPropertyChanged(nameof(ShowImage));
-        view.OnPropertyChanged(nameof(SealSource));
-        view.OnPropertyChanged(nameof(ShowSeal));
-        view.OnPropertyChanged(nameof(ShowSplitIcon));
-        view.OnPropertyChanged(nameof(ShowSingleIcon));
+        view.UpdateLayers();
+    }
+
+    private void UpdateLayers()
+    {
+        if (SplitLayer is null)
+            return;
+
+        var portrait = AvatarImageSource;
+        var seal = portrait is null ? SealSource : null;
+        PortraitImage.Source = portrait;
+        PortraitLayer.IsVisible = portrait is not null;
+        SealLayer.Source = seal;
+        SealLayer.IsVisible = seal is not null;
+        SingleLayer.IsVisible = portrait is null && seal is null && !HasSplitIcon;
+        SplitLayer.IsVisible = portrait is null && seal is null && HasSplitIcon;
     }
 
     private static void OnSizePropertyChanged(BindableObject bindable, object oldValue, object newValue)

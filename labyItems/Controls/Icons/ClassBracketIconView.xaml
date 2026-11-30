@@ -8,19 +8,19 @@
 
     <Grid WidthRequest="{Binding IconSize, Source={x:Reference Root}}"
           HeightRequest="{Binding IconSize, Source={x:Reference Root}}">
-        <Border IsVisible="{Binding ShowImage, Source={x:Reference Root}}"
+        <Border x:Name="PortraitLayer" IsVisible="False"
                 Stroke="{Binding BorderColor, Source={x:Reference Root}}"
                 StrokeThickness="1"
                 StrokeShape="RoundRectangle 999"
                 BackgroundColor="{StaticResource SurfaceMutedBackgroundColor}"
                 Padding="0">
-            <Image Source="{Binding AvatarImageSource, Source={x:Reference Root}}"
+            <Image x:Name="PortraitImage"
                    Aspect="AspectFill"
                    WidthRequest="{Binding IconSize, Source={x:Reference Root}}"
                    HeightRequest="{Binding IconSize, Source={x:Reference Root}}" />
         </Border>
 
-        <Border IsVisible="{Binding ShowSingleIcon, Source={x:Reference Root}}"
+        <Border x:Name="SingleLayer"
                 Stroke="{Binding BorderColor, Source={x:Reference Root}}"
                 StrokeThickness="1"
                 StrokeShape="RoundRectangle 999"
@@ -35,13 +35,12 @@
                    VerticalTextAlignment="Center" />
         </Border>
 
-        <Image IsVisible="{Binding ShowSeal, Source={x:Reference Root}}"
-               Source="{Binding SealSource, Source={x:Reference Root}}"
+        <Image x:Name="SealLayer" IsVisible="False"
                Aspect="AspectFit"
                WidthRequest="{Binding IconSize, Source={x:Reference Root}}"
                HeightRequest="{Binding IconSize, Source={x:Reference Root}}" />
 
-        <controls:SplitEmojiIcon IsVisible="{Binding ShowSplitIcon, Source={x:Reference Root}}"
+        <controls:SplitEmojiIcon x:Name="SplitLayer" IsVisible="False"
                                  WidthRequest="{Binding IconSize, Source={x:Reference Root}}"
                                  HeightRequest="{Binding IconSize, Source={x:Reference Root}}"
                                  LeftEmoji="{Binding SplitLeftGlyph, Source={x:Reference Root}}"

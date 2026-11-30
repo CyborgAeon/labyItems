@@ -124,7 +124,19 @@ public sealed class AccountWorkspaceTests
             LiteDbService.PersonalDatabasePathProvider = workspace.RequireDatabase;
             await session.LoginAsync("alice@example.com", "password");
             await workspace.OpenAsync();
-            LiteDbService.UpsertCharacter(new Character { Id = "alice-character", Name = "Alice Private Character" });
+            const string portrait = "dGVzdC1wb3J0cmFpdA==";
+            var character = new Character { Id = "alice-character", Name = "Alice Private Character" };
+            LiteDbService.UpsertCharacter(character);
+            var draft = LiteDbService.ToDraft(character)!;
+            character.AvatarStorageKind = DocumentReferenceKinds.EmbeddedPortrait;
+            character.AvatarPersistentReference = portrait;
+            character.AvatarContentType = "image/jpeg";
+            LiteDbService.UpsertCharacter(character);
+            draft.Notes = "Edited after cropping";
+            LiteDbService.UpsertDraft(draft);
+            var exported = Assert.Single(LiteDbService.ExportCharacterRows());
+            Assert.DoesNotContain(exported.Keys, key => key.StartsWith("avatar_", StringComparison.Ordinal));
+            Assert.DoesNotContain(portrait, Assert.IsType<string>(exported["draft_snapshot"]));
             Assert.Single(LiteDbService.GetCharacters());
             workspace.Close(); session.Logout();
             Assert.Throws<InvalidOperationException>(() => LiteDbService.GetCharacters().ToList());
@@ -134,7 +146,9 @@ public sealed class AccountWorkspaceTests
             workspace.Close(); session.Logout();
             await session.LoginAsync("alice@example.com", "password");
             await workspace.OpenAsync();
-            Assert.Equal("Alice Private Character", Assert.Single(LiteDbService.GetCharacters()).Name);
+            var reopened = Assert.Single(LiteDbService.GetCharacters());
+            Assert.Equal("Alice Private Character", reopened.Name);
+            Assert.Equal(portrait, LiteDbService.ToDraft(reopened)!.AvatarPersistentReference);
             workspace.Close(); session.Logout();
         }
         finally

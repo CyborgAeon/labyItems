@@ -16,7 +16,7 @@ public sealed partial class DocumentReferenceService : IDocumentReferenceService
         [DevicePlatform.Tizen] = ["image/*", "application/pdf"]
     });
 
-    private static readonly FilePickerFileType AllowedImageTypes = new(new Dictionary<DevicePlatform, IEnumerable<string>>
+    internal static readonly FilePickerFileType AllowedImageTypes = new(new Dictionary<DevicePlatform, IEnumerable<string>>
     {
         [DevicePlatform.iOS] = ["public.image"],
         [DevicePlatform.MacCatalyst] = ["public.image"],
