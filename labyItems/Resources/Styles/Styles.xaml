@@ -24,7 +24,7 @@
         <Setter Property="BackgroundColor" Value="{StaticResource Gray950}" />
     </Style>
 
-    <!-- Brass plaque buttons. Buttons that set BackgroundColor="Transparent" also need
+    <!-- Themed buttons. Buttons that set BackgroundColor="Transparent" also need
          Background="{StaticResource TransparentBrush}", because Background wins over BackgroundColor. -->
     <Style TargetType="Button">
         <Setter Property="TextColor" Value="{StaticResource BrassInkColor}" />
@@ -38,7 +38,7 @@
         <Setter Property="MinimumHeightRequest" Value="44"/>
         <Setter Property="MinimumWidthRequest" Value="44"/>
         <Setter Property="Shadow">
-            <Shadow Brush="{th:HexBrush Value='#7A5418'}" Offset="0,2" Radius="0" Opacity="0.9" />
+            <Shadow Brush="{StaticResource PrimaryButtonShadowBrush}" Offset="0,2" Radius="0" Opacity="0.9" />
         </Setter>
         <Setter Property="VisualStateManager.VisualStateGroups">
             <VisualStateGroupList>
@@ -48,7 +48,7 @@
                         <VisualState.Setters>
                             <Setter Property="TextColor" Value="{StaticResource BrassDisabledTextColor}" />
                             <Setter Property="Background" Value="{StaticResource BrassDisabledBrush}" />
-                            <Setter Property="BorderColor" Value="{th:Hex Value='#BFB093'}" />
+                            <Setter Property="BorderColor" Value="{StaticResource DisabledButtonBorderColor}" />
                         </VisualState.Setters>
                     </VisualState>
                     <VisualState x:Name="PointerOver" />
@@ -57,7 +57,7 @@
         </Setter>
     </Style>
 
-    <!-- Secondary brass plaque button: gold-edged parchment. -->
+    <!-- Secondary action button. -->
     <Style TargetType="Button" x:Key="SecondaryButtonStyle">
         <Setter Property="TextColor" Value="{StaticResource BrassDarkInkColor}" />
         <Setter Property="Background" Value="{StaticResource BrassParchmentBrush}" />
@@ -70,12 +70,12 @@
         <Setter Property="MinimumHeightRequest" Value="44"/>
         <Setter Property="MinimumWidthRequest" Value="44"/>
         <Setter Property="Shadow">
-            <Shadow Brush="{th:HexBrush Value='#D6B873'}" Offset="0,2" Radius="0" Opacity="1" />
+            <Shadow Brush="{StaticResource SecondaryButtonShadowBrush}" Offset="0,2" Radius="0" Opacity="1" />
         </Setter>
     </Style>
 
     <Style TargetType="CheckBox">
-        <Setter Property="Color" Value="{th:Hex Value='#B08A3A'}" />
+        <Setter Property="Color" Value="{StaticResource CheckBoxAccentColor}" />
         <Setter Property="MinimumHeightRequest" Value="44"/>
         <Setter Property="MinimumWidthRequest" Value="44"/>
         <Setter Property="VisualStateManager.VisualStateGroups">
@@ -293,14 +293,14 @@
     </Style>
 
     <Style TargetType="Button" x:Key="ChevronButtonStyle">
-        <Setter Property="Background" Value="{StaticResource BrassBrush}"/>
-        <Setter Property="BorderColor" Value="{StaticResource BrassEdgeColor}"/>
+        <Setter Property="Background" Value="{StaticResource ChevronButtonBrush}"/>
+        <Setter Property="BorderColor" Value="{StaticResource ChevronButtonBorderColor}"/>
         <Setter Property="BorderWidth" Value="1"/>
         <Setter Property="CornerRadius" Value="16"/>
         <Setter Property="Shadow" Value="{x:Null}"/>
         <Setter Property="MinimumHeightRequest" Value="0"/>
         <Setter Property="MinimumWidthRequest" Value="0"/>
-        <Setter Property="TextColor" Value="{StaticResource BrassInkColor}"/>
+        <Setter Property="TextColor" Value="{StaticResource ChevronButtonTextColor}"/>
         <Setter Property="FontFamily" Value="FASolid"/>
         <Setter Property="FontSize" Value="14"/>
         <Setter Property="Padding" Value="0"/>
@@ -337,8 +337,8 @@
     <Style TargetType="Border" x:Key="FilterPillBorderStyle">
         <Setter Property="StrokeShape" Value="RoundRectangle 999"/>
         <Setter Property="Padding" Value="12,6"/>
-        <Setter Property="Background" Value="{StaticResource BrassParchmentBrush}"/>
-        <Setter Property="Stroke" Value="{StaticResource BrassGoldColor}"/>
+        <Setter Property="Background" Value="{StaticResource FilterPillBrush}"/>
+        <Setter Property="Stroke" Value="{StaticResource FilterPillStrokeColor}"/>
         <Setter Property="StrokeThickness" Value="1"/>
         <Setter Property="MinimumHeightRequest" Value="34"/>
     </Style>
@@ -351,16 +351,16 @@
                          Binding="{Binding IsSelected}"
                          Value="True">
                 <Setter Property="Background"
-                        Value="{StaticResource BrassBrush}"/>
+                        Value="{StaticResource SelectedFilterPillBrush}"/>
                 <Setter Property="Stroke"
-                        Value="{StaticResource BrassEdgeColor}"/>
+                        Value="{StaticResource SelectedFilterPillStrokeColor}"/>
             </DataTrigger>
         </Style.Triggers>
     </Style>
 
     <Style TargetType="Label" x:Key="FilterPillLabelStyle">
         <Setter Property="FontSize" Value="12"/>
-        <Setter Property="TextColor" Value="{StaticResource BrassDarkInkColor}"/>
+        <Setter Property="TextColor" Value="{StaticResource FilterPillTextColor}"/>
         <Setter Property="VerticalTextAlignment" Value="Center"/>
         <Setter Property="HorizontalTextAlignment" Value="Center"/>
         <Setter Property="LineBreakMode" Value="NoWrap"/>
@@ -385,7 +385,7 @@
         <Setter Property="Background" Value="{StaticResource TransparentBrush}"/>
         <Setter Property="BorderWidth" Value="0"/>
         <Setter Property="Shadow" Value="{x:Null}"/>
-        <Setter Property="TextColor" Value="{StaticResource BrassEdgeColor}"/>
+        <Setter Property="TextColor" Value="{StaticResource ControlGlyphColor}"/>
         <Setter Property="FontFamily" Value="FASolid"/>
         <Setter Property="FontSize" Value="12"/>
         <Setter Property="Padding" Value="0"/>
@@ -419,7 +419,7 @@
         <Setter Property="StrokeShape" Value="RoundRectangle 14"/>
         <Setter Property="Margin" Value="4,2"/>
         <Setter Property="Stroke" Value="{StaticResource BrassGoldColor}"/>
-        <Setter Property="BackgroundColor" Value="{th:Hex Value='#F6EAD0'}"/>
+        <Setter Property="BackgroundColor" Value="{StaticResource MetaChipBackgroundColor}"/>
     </Style>
 
     <Style BasedOn="{StaticResource CardBorderStyle}" TargetType="Border" x:Key="TagPillBorderStyle">
@@ -427,7 +427,7 @@
         <Setter Property="StrokeShape" Value="RoundRectangle 4"/>
         <Setter Property="Margin" Value="0,0,8,8"/>
         <Setter Property="Stroke" Value="{StaticResource BrassGoldColor}"/>
-        <Setter Property="BackgroundColor" Value="{th:Hex Value='#F6EAD0'}"/>
+        <Setter Property="BackgroundColor" Value="{StaticResource TagPillBackgroundColor}"/>
     </Style>
 
     <Style TargetType="BoxView" x:Key="SectionDividerBoxStyle">
@@ -598,8 +598,8 @@
     </Style>
 
     <Style TargetType="Switch">
-        <Setter Property="OnColor" Value="{StaticResource BrassGoldColor}" />
-        <Setter Property="ThumbColor" Value="{StaticResource BrassParchmentColor}" />
+        <Setter Property="OnColor" Value="{StaticResource SwitchTrackColor}" />
+        <Setter Property="ThumbColor" Value="{StaticResource SwitchThumbColor}" />
         <Setter Property="VisualStateManager.VisualStateGroups">
             <VisualStateGroupList>
                 <VisualStateGroup x:Name="CommonStates">
@@ -612,8 +612,8 @@
                     </VisualState>
                     <VisualState x:Name="On">
                         <VisualState.Setters>
-                            <Setter Property="OnColor" Value="{StaticResource BrassGoldColor}" />
-                            <Setter Property="ThumbColor" Value="{StaticResource BrassParchmentColor}" />
+                            <Setter Property="OnColor" Value="{StaticResource OnSwitchTrackColor}" />
+                            <Setter Property="ThumbColor" Value="{StaticResource OnSwitchThumbColor}" />
                         </VisualState.Setters>
                     </VisualState>
                     <VisualState x:Name="Off">

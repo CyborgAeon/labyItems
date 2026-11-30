@@ -8,7 +8,7 @@
     <Border Stroke="{StaticResource BrassGoldColor}"
             StrokeThickness="1"
             StrokeShape="RoundRectangle 22"
-            BackgroundColor="{StaticResource BrassParchmentColor}"
+            BackgroundColor="{StaticResource SearchFilterSurfaceColor}"
             Padding="14,4,6,4"
             VerticalOptions="Center">
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
@@ -21,11 +21,11 @@
                     FontFamily="FASolid"
                     FontSize="12"
                     Padding="0"
-                    Background="{StaticResource BrassBrush}"
-                    BorderColor="{StaticResource BrassEdgeColor}"
+                    Background="{StaticResource SearchFilterButtonBrush}"
+                    BorderColor="{StaticResource SearchFilterButtonBorderColor}"
                     BorderWidth="1"
                     CornerRadius="15"
-                    TextColor="{StaticResource BrassInkColor}"
+                    TextColor="{StaticResource SearchFilterButtonTextColor}"
                     HeightRequest="30"
                     WidthRequest="30"
                     MinimumHeightRequest="0"

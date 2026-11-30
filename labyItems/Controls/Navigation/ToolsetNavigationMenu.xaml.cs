@@ -10,6 +10,7 @@ using labyItems.Pages.NonStandard;
 using labyItems.Pages.Search;
 using labyItems.Pages.Settings;
 using labyItems.Pages.Trade;
+using labyItems.Theming;
 
 namespace labyItems.Controls;
 
@@ -17,7 +18,6 @@ public partial class ToolsetNavigationMenu : ContentView
 {
     private bool _isMenuAnimating;
     private static Color MenuInk => global::labyItems.Theming.ThemePalette.Hex("#3B2A1E");
-    // Plaque colours come from the theme: brass with dark ink in light, maroon with gold lettering in dark.
     private static Color BrassEdge => global::labyItems.Theming.ThemePalette.Resource("BrassEdgeColor", "#8A5E1C");
     private static Color PlaqueInk => global::labyItems.Theming.ThemePalette.Resource("BrassInkColor", "#3B2A1E");
     private static readonly Color SealInk = Color.FromArgb("#3B2A1E");
@@ -334,9 +334,14 @@ public partial class ToolsetNavigationMenu : ContentView
         CalendarLockIcon.IsVisible = !allowed;
         SemanticProperties.SetDescription(CalendarRow, allowed ? "Calendar" : "Calendar locked. Sign in with a member account.");
         if (allowed) return;
-        CalendarRow.Background = new SolidColorBrush(global::labyItems.Theming.ThemePalette.Hex("#E7DFCD"));
+        CalendarRow.Background = new SolidColorBrush(ThemePalette.IsDark
+            ? ThemePalette.Hex("#E7DFCD")
+            : ThemePalette.Resource("SurfaceMutedBackgroundColor", "#F3F4F6"));
+        var disabledText = ThemePalette.IsDark
+            ? ThemePalette.Hex("#9A8D73")
+            : ThemePalette.Resource("MutedTextColor", "#6B7280");
         foreach (var label in GetDescendants<Label>(CalendarRow))
-            label.TextColor = global::labyItems.Theming.ThemePalette.Hex("#9A8D73");
+            label.TextColor = disabledText;
     }
 
     private void ApplyRowState(Border? border, string routeKey)
@@ -352,6 +357,12 @@ public partial class ToolsetNavigationMenu : ContentView
         // open section with gold lettering instead of a brass plaque.
         var isGroup = GetDescendants<AnimatedExpandView>(border).Any();
         var plaque = isSelected && !isGroup;
+
+        if (!ThemePalette.IsDark)
+        {
+            ApplyLightRowColors(border, isSelected, plaque);
+            return;
+        }
 
         border.Background = plaque ? BrassBrush : Brush.Transparent;
         border.Stroke = plaque ? new SolidColorBrush(BrassEdge) : Brush.Transparent;
@@ -372,6 +383,32 @@ public partial class ToolsetNavigationMenu : ContentView
                 label.TextColor = plaque ? PlaqueInk : isSelected ? MenuInk : SubIcon;
             else
                 label.TextColor = plaque ? PlaqueInk : isSelected && isGroup ? BrassEdge : MenuInk;
+        }
+    }
+
+    private static void ApplyLightRowColors(Border border, bool isSelected, bool highlightRow)
+    {
+        var ink = ThemePalette.Resource("PrimaryTextStrongColor", "#1F2937");
+        var accent = ThemePalette.Resource("Primary", "#530000");
+        var outline = ThemePalette.Resource("SurfaceBorderColor", "#E5E7EB");
+        var sealBackground = ThemePalette.Resource("SurfaceMutedBackgroundColor", "#F3F4F6");
+
+        border.Background = highlightRow ? new SolidColorBrush(Color.FromRgba(127, 29, 29, 22)) : Brush.Transparent;
+        border.Stroke = Brush.Transparent;
+        border.StrokeThickness = 0;
+
+        foreach (var button in GetDescendants<Button>(border))
+            button.TextColor = ink;
+
+        foreach (var label in GetDescendants<Label>(border))
+        {
+            if (label.Parent is Border { StyleId: "seal" } seal)
+            {
+                seal.Background = new SolidColorBrush(sealBackground);
+                seal.Stroke = new SolidColorBrush(outline);
+            }
+
+            label.TextColor = isSelected && !highlightRow ? accent : ink;
         }
     }
 

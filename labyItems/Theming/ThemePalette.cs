@@ -135,7 +135,14 @@ public static class ThemePalette
     /// <summary>Rewrites the colour dictionary in place for the current theme.</summary>
     public static void ApplyToColorDictionary(ResourceDictionary colors)
     {
-        if (!IsDark) return;
+        if (IsDark)
+            ApplyDarkColors(colors);
+
+        ApplyControlColors(colors);
+    }
+
+    private static void ApplyDarkColors(ResourceDictionary colors)
+    {
         foreach (var key in colors.Keys.ToList())
         {
             if (PinnedKeys.Contains(key)) continue;
@@ -148,6 +155,55 @@ public static class ThemePalette
         // Brushes that pointed at overridden colours.
         if (colors.ContainsKey("PrimaryBrush")) colors["PrimaryBrush"] = new SolidColorBrush(DarkKeyOverrides["Primary"]);
         if (colors.ContainsKey("SecondaryBrush")) colors["SecondaryBrush"] = new SolidColorBrush(DarkKeyOverrides["Secondary"]);
+    }
+
+    private static void ApplyControlColors(ResourceDictionary colors)
+    {
+        colors["Transparent"] = Colors.Transparent;
+
+        void Use(string key, string light, string dark) =>
+            colors[key] = colors[IsDark ? dark : light];
+
+        Use("ChevronButtonBrush", "TransparentBrush", "BrassBrush");
+        Use("ChevronButtonTextColor", "MutedTextColor", "BrassInkColor");
+        Use("ChevronButtonBorderColor", "Transparent", "BrassEdgeColor");
+        Use("FilterPillBrush", "Gray500Brush", "BrassParchmentBrush");
+        Use("FilterPillStrokeColor", "Gray600", "BrassGoldColor");
+        colors["SelectedFilterPillBrush"] = IsDark
+            ? colors["BrassBrush"]
+            : new SolidColorBrush((Color)colors["AccentMaroonColor"]);
+        Use("SelectedFilterPillStrokeColor", "Primary", "BrassEdgeColor");
+        Use("FilterPillTextColor", "White", "BrassDarkInkColor");
+        Use("ControlGlyphColor", "GlyphIconButtonColor", "BrassEdgeColor");
+        Use("SwitchTrackColor", "Primary", "BrassGoldColor");
+        Use("SwitchThumbColor", "White", "BrassParchmentColor");
+        Use("OnSwitchTrackColor", "Secondary", "BrassGoldColor");
+        Use("OnSwitchThumbColor", "Primary", "BrassParchmentColor");
+        Use("SearchFilterButtonBrush", "TransparentBrush", "BrassBrush");
+        Use("SearchFilterButtonTextColor", "SubtleTextColor", "BrassInkColor");
+        Use("SearchFilterButtonBorderColor", "Transparent", "BrassEdgeColor");
+
+        colors["CheckBoxAccentColor"] = IsDark ? Hex("#B08A3A") : colors["Primary"];
+        colors["DisabledButtonBorderColor"] = IsDark ? Hex("#BFB093") : colors["Transparent"];
+        colors["PrimaryButtonShadowBrush"] = new SolidColorBrush(IsDark ? Hex("#7A5418") : Colors.Transparent);
+        colors["SecondaryButtonShadowBrush"] = new SolidColorBrush(IsDark ? Hex("#D6B873") : Colors.Transparent);
+        colors["MetaChipBackgroundColor"] = IsDark ? Hex("#F6EAD0") : colors["SurfaceMutedBackgroundColor"];
+        colors["TagPillBackgroundColor"] = IsDark ? Hex("#F6EAD0") : colors["Transparent"];
+        colors["LoginFieldIconColor"] = IsDark ? Hex("#A07A2C") : colors["Primary"];
+        colors["SearchFilterSurfaceColor"] = IsDark ? colors["BrassParchmentColor"] : Color.FromArgb("#F9FAFB");
+
+        if (IsDark)
+            return;
+
+        colors["BrassInkColor"] = colors["White"];
+        colors["BrassDarkInkColor"] = colors["Gray950"];
+        colors["BrassEdgeColor"] = colors["Primary"];
+        colors["BrassGoldColor"] = colors["SurfaceBorderColor"];
+        colors["BrassParchmentColor"] = colors["SurfaceMutedBackgroundColor"];
+        colors["BrassDisabledTextColor"] = colors["Gray950"];
+        colors["BrassBrush"] = colors["PrimaryBrush"];
+        colors["BrassParchmentBrush"] = new SolidColorBrush((Color)colors["SurfaceMutedBackgroundColor"]);
+        colors["BrassDisabledBrush"] = colors["Gray200Brush"];
     }
 
     /// <summary>Looks up an application colour by key (already themed), with a designed fallback.</summary>

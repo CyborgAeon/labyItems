@@ -15,7 +15,7 @@
         <Style x:Key="FieldIcon" TargetType="Label">
             <Setter Property="FontFamily" Value="FASolid" />
             <Setter Property="FontSize" Value="21" />
-            <Setter Property="TextColor" Value="{th:Hex Value='#A07A2C'}" />
+            <Setter Property="TextColor" Value="{StaticResource LoginFieldIconColor}" />
             <Setter Property="VerticalOptions" Value="Center" />
         </Style>
     </ContentPage.Resources>
@@ -77,7 +77,7 @@
                            FontFamily="LibreCaslonTextRegular" FontSize="15" PlaceholderColor="{th:Hex Value='#999999'}"
                            Placeholder="Enter your password" IsPassword="True" ReturnType="Go" Completed="OnLoginClicked" />
                     <Button x:Name="PasswordVisibilityButton" Grid.Column="2" Text="{x:Static helpers:FontAwesomeGlyphs.Eye}"
-                            FontFamily="FASolid" FontSize="20" Padding="0" BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}" TextColor="{th:Hex Value='#A07A2C'}"
+                            FontFamily="FASolid" FontSize="20" Padding="0" BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}" TextColor="{StaticResource LoginFieldIconColor}"
                             Clicked="OnTogglePasswordClicked" SemanticProperties.Description="Show password" />
                 </Grid>
             </Border>
