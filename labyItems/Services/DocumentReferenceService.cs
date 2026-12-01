@@ -72,6 +72,8 @@ public sealed partial class DocumentReferenceService : IDocumentReferenceService
     public async Task<bool> IsAvailableAsync(NonStandardDocumentLink document)
     {
         if (!NonStandardContentService.CanAccessDocument(document)) return false;
+        if (document.StorageKind == DocumentReferenceKinds.WebLink)
+            return true;
 #if ANDROID || IOS
         var available = await IsAvailablePlatformAsync(document);
         return available && NonStandardContentService.CanAccessDocument(document);
@@ -84,6 +86,13 @@ public sealed partial class DocumentReferenceService : IDocumentReferenceService
     public async Task OpenAsync(NonStandardDocumentLink document)
     {
         NonStandardContentService.RequireDocumentAccess(document);
+        if (document.StorageKind == DocumentReferenceKinds.WebLink)
+        {
+            var link = NonStandardContentService.CreateWebLink(document.PersistentReference);
+            if (!await Launcher.OpenAsync(new Uri(link.PersistentReference)))
+                throw new InvalidOperationException("The web link could not be opened.");
+            return;
+        }
 #if ANDROID || IOS
         await OpenPlatformAsync(document);
 #else

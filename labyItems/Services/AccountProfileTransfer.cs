@@ -35,7 +35,7 @@ public static class AccountProfileTransfer
             Items = LiteDbService.ExportItemRows()
         };
 
-        foreach (var entry in await NonStandardContentService.GetWalletEntriesAsync())
+        foreach (var entry in (await NonStandardContentService.GetWalletEntriesAsync()).Where(entry => entry.EntityType != NonStandardEntityType.AppReference))
         {
             export.PointsApps.Add(new ProfilePointsApp
             {
@@ -73,7 +73,7 @@ public static class AccountProfileTransfer
         var unchanged = characters.Skipped + items.Skipped;
 
         var local = new Dictionary<(NonStandardEntityType, string), DateTimeOffset>();
-        foreach (var entry in await NonStandardContentService.GetWalletEntriesAsync())
+        foreach (var entry in (await NonStandardContentService.GetWalletEntriesAsync()).Where(entry => entry.EntityType != NonStandardEntityType.AppReference))
             local[(entry.EntityType, entry.Name.ToLowerInvariant())] = entry.UpdatedAtUtc;
         var imported = 0;
         var failures = new List<string>();

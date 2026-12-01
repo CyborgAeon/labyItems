@@ -283,7 +283,7 @@
                                    FontSize="14"
                                    HorizontalOptions="Fill"
                                    HorizontalTextAlignment="Start"
-                                   Text="Creations"
+                                   Text="Apps"
                                    VerticalTextAlignment="Center"/>
                             <Label Grid.Column="2"
                                    Opacity="0"

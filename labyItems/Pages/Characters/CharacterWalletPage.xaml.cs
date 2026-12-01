@@ -9,6 +9,7 @@ using labyItems.Models;
 using labyItems.Models.Characters;
 using labyItems.Pages;
 using labyItems.Pages.Battleboard;
+using labyItems.Pages.NonStandard;
 using labyItems.Services;
 using Microsoft.Maui.Graphics;
 
@@ -241,6 +242,11 @@ public partial class CharacterWalletPage : ContentPage
 
             case CharacterWalletActionVm.ExportBattleboardKey:
                 await ExportBattleboardAsync(character);
+                break;
+
+            case CharacterWalletActionVm.AppsKey:
+                LabyrintheSession.Shared.RequireVersion(_accountVersion);
+                await Navigation.PushAsync(new NonStandardWalletPage(character));
                 break;
 
             case CharacterWalletActionVm.CraftingKey:
@@ -502,6 +508,8 @@ public partial class CharacterWalletPage : ContentPage
             yield return new CharacterWalletActionVm(this, CharacterWalletActionVm.AdvanceKey, FontAwesomeGlyphs.Advance, FontAwesomeGlyphs.SolidFamily, "Advance", false);
             yield return new CharacterWalletActionVm(this, CharacterWalletActionVm.BattleboardKey, FontAwesomeGlyphs.Battleboard, string.Empty, "Battleboard", false);
             yield return new CharacterWalletActionVm(this, CharacterWalletActionVm.ExportBattleboardKey, FontAwesomeGlyphs.ExportBattleboard, FontAwesomeGlyphs.SolidFamily, "Export battleboard", false);
+            if (PointsAppAccess.CurrentOwnerKey != null)
+                yield return new CharacterWalletActionVm(this, CharacterWalletActionVm.AppsKey, FontAwesomeGlyphs.ExternalLink, FontAwesomeGlyphs.SolidFamily, "Apps", false);
             yield return new CharacterWalletActionVm(this, CharacterWalletActionVm.CraftingKey, FontAwesomeGlyphs.Crafting, FontAwesomeGlyphs.SolidFamily, "Crafting", false);
             yield return new CharacterWalletActionVm(this, CharacterWalletActionVm.DeleteKey, FontAwesomeGlyphs.Delete, FontAwesomeGlyphs.SolidFamily, "Delete", true);
         }
@@ -560,6 +568,7 @@ public partial class CharacterWalletPage : ContentPage
         public const string AdvanceKey = "advance";
         public const string BattleboardKey = "battleboard";
         public const string ExportBattleboardKey = "export-battleboard";
+        public const string AppsKey = "apps";
         public const string CraftingKey = "crafting";
         public const string DeleteKey = "delete";
 

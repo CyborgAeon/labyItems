@@ -2,52 +2,23 @@ using labyItems.Models.Documents;
 using labyItems.Models.NonStandard;
 using System.Collections.ObjectModel;
 using labyItems.Services;
-using Microsoft.Maui.ApplicationModel;
 
 namespace labyItems.Pages.NonStandard;
 
-public sealed class NonStandardDocumentLinkVm
-{
-    public NonStandardDocumentLinkVm(NonStandardDocumentLink document)
-    {
-        Document = document;
-    }
-
-    public NonStandardDocumentLink Document { get; }
-    public string DisplayName => Document.DisplayName;
-    public string FilePath => Document.FilePath;
-    public string MetaText => $"{Document.FileKind} • Updated {FormatRelativeTime(Document.UpdatedAtUtc)}";
-
-    private static string FormatRelativeTime(DateTimeOffset timestamp)
-    {
-        var span = DateTimeOffset.UtcNow - timestamp;
-        if (span.TotalDays >= 2)
-            return $"{Math.Floor(span.TotalDays)}d ago";
-        if (span.TotalDays >= 1)
-            return "1d ago";
-        if (span.TotalHours >= 2)
-            return $"{Math.Floor(span.TotalHours)}h ago";
-        if (span.TotalHours >= 1)
-            return "1h ago";
-        if (span.TotalMinutes >= 2)
-            return $"{Math.Floor(span.TotalMinutes)}m ago";
-        return "just now";
-    }
-}
-
 public partial class NonStandardDocumentLinksPage : ContentPage
 {
+    private readonly long _sessionVersion = LabyrintheSession.Shared.Version;
+    private bool _adding;
     private readonly string _pointsAppOwner = PointsAppAccess.CurrentOwnerKey ?? string.Empty;
     private readonly NonStandardWalletEntry _entry;
     private readonly IDocumentReferenceService _documentReferenceService;
 
     public ObservableCollection<NonStandardDocumentLinkVm> Documents { get; } = new();
-    public string CreationTitle => $"{_entry.Name} • {(_entry.Subtitle ?? string.Empty).Replace("â€¢", "•")}";
+    public string AppTitle => $"{_entry.Name} • {(_entry.Subtitle ?? string.Empty).Replace("â€¢", "•")}";
     public string SummaryText
         => Documents.Count == 0
-            ? "No files linked yet."
-            : $"{Documents.Count} linked file{(Documents.Count == 1 ? string.Empty : "s")}";
-    public bool ShowEmptyUploadButton => Documents.Count == 0;
+            ? "No links or files yet."
+            : $"{Documents.Count} attachment{(Documents.Count == 1 ? string.Empty : "s")}";
 
     public NonStandardDocumentLinksPage(NonStandardWalletEntry entry)
     {
@@ -68,88 +39,88 @@ public partial class NonStandardDocumentLinksPage : ContentPage
     {
         try
         {
+            LabyrintheSession.Shared.RequireVersion(_sessionVersion);
             PointsAppAccess.RequireOwner(_pointsAppOwner);
-            var documents = await NonStandardContentService.GetDocumentLinksAsync(_entry.EntityType, _entry.Name);
+            var documents = await NonStandardContentService.GetDocumentLinksAsync(_entry.EntityType, _entry.DocumentKey);
+            LabyrintheSession.Shared.RequireVersion(_sessionVersion);
             Documents.Clear();
             foreach (var document in documents)
                 Documents.Add(new NonStandardDocumentLinkVm(document));
 
             OnPropertyChanged(nameof(SummaryText));
-            OnPropertyChanged(nameof(ShowEmptyUploadButton));
         }
         catch (Exception ex)
         {
-            if (Window == null || PointsAppAccess.CurrentOwnerKey != _pointsAppOwner) return;
+            if (Window == null || LabyrintheSession.Shared.Version != _sessionVersion) return;
             await DisplayAlert("Load failed", ex.Message, "OK");
         }
     }
 
+    private async void OnBackClicked(object sender, EventArgs e)
+        => await Navigation.PopAsync();
+
     private async void OnUploadClicked(object sender, EventArgs e)
     {
+        if (_adding)
+            return;
+
+        _adding = true;
         try
         {
+            LabyrintheSession.Shared.RequireVersion(_sessionVersion);
             PointsAppAccess.RequireOwner(_pointsAppOwner);
-            var file = await PickDocumentAsync();
-            PointsAppAccess.RequireOwner(_pointsAppOwner);
-
-            if (file == null)
+            var attachment = await PickAttachmentAsync(this, _documentReferenceService, _sessionVersion);
+            if (attachment == null)
                 return;
 
-            var suggestedName = Path.GetFileNameWithoutExtension(file.FileName ?? file.DisplayPath ?? "linked-file");
+            LabyrintheSession.Shared.RequireVersion(_sessionVersion);
+            var suggestedName = attachment.StorageKind == DocumentReferenceKinds.WebLink
+                ? new Uri(attachment.PersistentReference).Host
+                : Path.GetFileNameWithoutExtension(attachment.FileName ?? attachment.DisplayPath ?? "Linked file");
             var displayName = await DisplayPromptAsync(
-                "Document name",
-                "Enter a name for this linked file.",
-                accept: "Save",
-                cancel: "Cancel",
-                placeholder: "Document name",
-                initialValue: suggestedName);
+                "Attachment name", "Name this link or file.", accept: "Save", initialValue: suggestedName);
 
             if (string.IsNullOrWhiteSpace(displayName))
                 return;
 
+            LabyrintheSession.Shared.RequireVersion(_sessionVersion);
             await NonStandardContentService.SaveDocumentLinkAsync(
-                _entry.EntityType,
-                _entry.Name,
-                displayName,
-                file,
-                _pointsAppOwner);
-
+                _entry.EntityType, _entry.DocumentKey, displayName, attachment, _pointsAppOwner);
             await ReloadAsync();
         }
         catch (Exception ex)
         {
-            if (Window == null || PointsAppAccess.CurrentOwnerKey != _pointsAppOwner) return;
-            await DisplayAlert("Upload failed", ex.Message, "OK");
+            if (Window == null || LabyrintheSession.Shared.Version != _sessionVersion) return;
+            await DisplayAlert("Save failed", ex.Message, "OK");
+        }
+        finally
+        {
+            _adding = false;
         }
     }
 
-    private async Task<DocumentReferenceCapture?> PickDocumentAsync()
+    internal static async Task<DocumentReferenceCapture?> PickAttachmentAsync(
+        ContentPage page, IDocumentReferenceService documents, long sessionVersion)
     {
-        var action = await DisplayActionSheet(
-            "Add a linked file",
-            "Cancel",
-            null,
-            "Take photo",
-            "Choose file");
+        var action = await page.DisplayActionSheet(
+            "Add a link or file", "Cancel", null, "Paste web link", "Take photo", "Choose photo or PDF");
+        LabyrintheSession.Shared.RequireVersion(sessionVersion);
 
-        return action switch
+        switch (action)
         {
-            "Take photo" => await CapturePhotoAsync(),
-            "Choose file" => await _documentReferenceService.PickDocumentAsync(),
-            _ => null
-        };
-    }
+            case "Paste web link":
+                var link = await page.DisplayPromptAsync(
+                    "Web link", "Paste the address of the app.", accept: "Save", keyboard: Keyboard.Url);
+                return string.IsNullOrWhiteSpace(link) ? null : NonStandardContentService.CreateWebLink(link);
 
-    private async Task<DocumentReferenceCapture?> CapturePhotoAsync()
-    {
-        try
-        {
-            return await _documentReferenceService.CapturePhotoAsync();
-        }
-        catch (InvalidOperationException ex)
-        {
-            await DisplayAlert("Camera unavailable", ex.Message, "OK");
-            return null;
+            case "Take photo":
+                return await documents.CapturePhotoAsync();
+
+            case "Choose photo or PDF":
+                return await documents.PickDocumentAsync();
+
+            default:
+                return null;
         }
     }
 
@@ -161,7 +132,10 @@ public partial class NonStandardDocumentLinksPage : ContentPage
 
         try
         {
-            if (!await _documentReferenceService.IsAvailableAsync(vm.Document))
+            LabyrintheSession.Shared.RequireVersion(_sessionVersion);
+            var available = await _documentReferenceService.IsAvailableAsync(vm.Document);
+            LabyrintheSession.Shared.RequireVersion(_sessionVersion);
+            if (!available)
             {
                 await DisplayAlert("Missing file", "That file is no longer available on this device.", "OK");
                 return;
@@ -171,7 +145,7 @@ public partial class NonStandardDocumentLinksPage : ContentPage
         }
         catch (Exception ex)
         {
-            if (Window == null || PointsAppAccess.CurrentOwnerKey != _pointsAppOwner) return;
+            if (Window == null || LabyrintheSession.Shared.Version != _sessionVersion) return;
             await DisplayAlert("Open failed", ex.Message, "OK");
         }
     }
@@ -182,18 +156,20 @@ public partial class NonStandardDocumentLinksPage : ContentPage
         if (vm == null)
             return;
 
-        var confirm = await DisplayAlert("Remove link", $"Remove \"{vm.DisplayName}\" from this creation?", "Remove", "Cancel");
+        var confirm = await DisplayAlert("Remove link", $"Remove \"{vm.DisplayName}\" from this app?", "Remove", "Cancel");
         if (!confirm)
             return;
 
         try
         {
+            LabyrintheSession.Shared.RequireVersion(_sessionVersion);
+            NonStandardContentService.RequireDocumentAccess(vm.Document);
             await NonStandardContentService.DeleteDocumentLinkAsync(vm.Document.Id);
             await ReloadAsync();
         }
         catch (Exception ex)
         {
-            if (Window == null || PointsAppAccess.CurrentOwnerKey != _pointsAppOwner) return;
+            if (Window == null || LabyrintheSession.Shared.Version != _sessionVersion) return;
             await DisplayAlert("Remove failed", ex.Message, "OK");
         }
     }

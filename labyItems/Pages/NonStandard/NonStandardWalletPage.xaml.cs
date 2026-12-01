@@ -1,62 +1,28 @@
+using labyItems.Models;
 using labyItems.Models.NonStandard;
 using System.Collections.ObjectModel;
 using labyItems.Services;
 
 namespace labyItems.Pages.NonStandard;
 
-public sealed class NonStandardWalletEntryVm
-{
-    public NonStandardWalletEntryVm(NonStandardWalletEntry entry)
-    {
-        Entry = entry;
-    }
-
-    public NonStandardWalletEntry Entry { get; }
-    public string Name => Entry.Name;
-    public string Subtitle => (Entry.Subtitle ?? string.Empty).Replace("â€¢", "•");
-    public string FilterKey => Entry.EntityType switch
-    {
-        NonStandardEntityType.CharacterClass => "Classes",
-        NonStandardEntityType.CharacterRace => "Races",
-        NonStandardEntityType.Ability => "Abilities",
-        NonStandardEntityType.Spell => "Spells",
-        NonStandardEntityType.Miracle => "Miracles",
-        NonStandardEntityType.Evocation => "Evocations",
-        _ => "Other"
-    };
-
-    public string UpdatedText => $"Updated {FormatRelativeTime(Entry.UpdatedAtUtc)}";
-
-    private static string FormatRelativeTime(DateTimeOffset timestamp)
-    {
-        var span = DateTimeOffset.UtcNow - timestamp;
-        if (span.TotalDays >= 2)
-            return $"{Math.Floor(span.TotalDays)}d ago";
-        if (span.TotalDays >= 1)
-            return "1d ago";
-        if (span.TotalHours >= 2)
-            return $"{Math.Floor(span.TotalHours)}h ago";
-        if (span.TotalHours >= 1)
-            return "1h ago";
-        if (span.TotalMinutes >= 2)
-            return $"{Math.Floor(span.TotalMinutes)}m ago";
-        return "just now";
-    }
-}
-
 public partial class NonStandardWalletPage : ContentPage
 {
-    private readonly List<NonStandardWalletEntryVm> _allEntries = new();
+    private readonly string? _owner = PointsAppAccess.CurrentOwnerKey;
+    private readonly long _sessionVersion = LabyrintheSession.Shared.Version;
+    private readonly Character? _character;
+    private bool _saving;
 
-    public ObservableCollection<NonStandardWalletEntryVm> FilteredEntries { get; } = new();
+    public ObservableCollection<NonStandardWalletEntryVm> Entries { get; } = new();
+    public bool IsHub => _character == null;
+    public bool IsCharacterView => _character != null;
+    public string Heading => IsHub ? "Apps Hub" : $"Apps for {_character!.Name}";
+    public string EmptyText => IsHub
+        ? "No apps saved yet."
+        : "Save an app in Apps Hub to assign it here.";
 
-    public string SummaryText
-        => FilteredEntries.Count == 0
-            ? "No creations yet."
-            : $"{FilteredEntries.Count} creation{(FilteredEntries.Count == 1 ? string.Empty : "s")}";
-
-    public NonStandardWalletPage()
+    public NonStandardWalletPage(Character? character = null)
     {
+        _character = character;
         InitializeComponent();
         BindingContext = this;
     }
@@ -71,33 +37,95 @@ public partial class NonStandardWalletPage : ContentPage
     {
         try
         {
+            LabyrintheSession.Shared.RequireVersion(_sessionVersion);
             var entries = await NonStandardContentService.GetWalletEntriesAsync();
-            _allEntries.Clear();
-            _allEntries.AddRange(entries.Select(entry => new NonStandardWalletEntryVm(entry)));
-            ApplyFilter();
+            LabyrintheSession.Shared.RequireVersion(_sessionVersion);
+            var rows = entries.Select(entry => new NonStandardWalletEntryVm(entry)
+                {
+                    IsCharacterView = !IsHub,
+                    IsAssignedHere = _character != null && string.Equals(
+                        entry.AssignedCharacterId, _character.Id, StringComparison.OrdinalIgnoreCase)
+                })
+                .OrderByDescending(entry => entry.IsAssignedHere)
+                .ThenBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)
+                .ThenBy(entry => entry.Subtitle, StringComparer.OrdinalIgnoreCase);
+
+            Entries.Clear();
+            foreach (var row in rows)
+                Entries.Add(row);
         }
         catch (Exception ex)
         {
-            await DisplayAlert("Load failed", ex.Message, "OK");
+            await ShowFailureAsync("Load failed", ex);
         }
-    }
-
-    private void ApplyFilter()
-    {
-        var ordered = _allEntries
-            .OrderBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(entry => entry.FilterKey, StringComparer.OrdinalIgnoreCase)
-            .ToList();
-
-        FilteredEntries.Clear();
-        foreach (var entry in ordered)
-            FilteredEntries.Add(entry);
-
-        OnPropertyChanged(nameof(SummaryText));
     }
 
     private async void OnCreateNewClicked(object sender, EventArgs e)
         => await Navigation.PushAsync(new NonStandardDashboardPage());
+
+    private async void OnSaveReferenceClicked(object sender, EventArgs e)
+    {
+        if (_saving)
+            return;
+
+        _saving = true;
+        try
+        {
+            var owner = PointsAppAccess.RequireOwner(_owner);
+            var category = await DisplayActionSheet("App type", "Cancel", null, "Points app", "Campaign continuity app");
+            if (category is not ("Points app" or "Campaign continuity app"))
+                return;
+
+            var name = await DisplayPromptAsync("Save app reference", "Name the app.", accept: "Continue");
+            if (string.IsNullOrWhiteSpace(name))
+                return;
+
+            LabyrintheSession.Shared.RequireVersion(_sessionVersion);
+            var documents = ServiceHelper.ResolveService<IDocumentReferenceService>() ?? new DocumentReferenceService();
+            var attachment = await NonStandardDocumentLinksPage.PickAttachmentAsync(this, documents, _sessionVersion);
+            if (attachment == null)
+                return;
+
+            LabyrintheSession.Shared.RequireVersion(_sessionVersion);
+            await NonStandardContentService.SaveAppReferenceAsync(name, category == "Campaign continuity app", attachment, owner);
+            await ReloadAsync();
+        }
+        catch (Exception ex)
+        {
+            await ShowFailureAsync("Save failed", ex);
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private async void OnAssignClicked(object sender, EventArgs e)
+    {
+        if (_saving || _character == null || ResolveVm(sender) is not { CanAssign: true } vm)
+            return;
+
+        _saving = true;
+        try
+        {
+            LabyrintheSession.Shared.RequireVersion(_sessionVersion);
+            await NonStandardContentService.AssignAppAsync(vm.Entry, _character.Id);
+            await ReloadAsync();
+        }
+        catch (Exception ex)
+        {
+            await ShowFailureAsync("Assignment failed", ex);
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private Task ShowFailureAsync(string title, Exception error)
+        => LabyrintheSession.Shared.Version == _sessionVersion
+            ? DisplayAlert(title, error.Message, "OK")
+            : Task.CompletedTask;
 
     private async void OnReviewClicked(object sender, EventArgs e)
     {

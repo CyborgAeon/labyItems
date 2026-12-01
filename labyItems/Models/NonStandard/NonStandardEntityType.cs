@@ -10,5 +10,6 @@ public enum NonStandardEntityType
     Miracle,
     Spell,
     Evocation,
-    Neuronic
+    Neuronic,
+    AppReference
 }

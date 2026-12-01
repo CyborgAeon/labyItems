@@ -715,7 +715,7 @@ public sealed class NonStandardCreateVm : INotifyPropertyChanged
         _initialized = true;
 
         _entityTypes.Clear();
-        foreach (var type in Enum.GetValues<NonStandardEntityType>())
+        foreach (var type in Enum.GetValues<NonStandardEntityType>().Where(type => type != NonStandardEntityType.AppReference))
             _entityTypes.Add(new NonStandardTypeOptionVm(type, FormatEntityLabel(type)));
 
         SelectedEntityType = _entityTypes.FirstOrDefault();
@@ -1498,17 +1498,15 @@ public sealed class NonStandardCreateVm : INotifyPropertyChanged
 
         foreach (var extra in properties.Values.OrderBy(prop => prop.Name, StringComparer.OrdinalIgnoreCase))
         {
-            if (string.Equals(NormalizeFieldKey(extra.Name), NormalizeFieldKey("nonStandard"), StringComparison.Ordinal)
-                || string.Equals(NormalizeFieldKey(extra.Name), NormalizeFieldKey("is_default"), StringComparison.Ordinal))
+            var key = NormalizeFieldKey(extra.Name);
+            if (key is "nonstandard" or "isdefault" or "owneraccountkey"
+                or "assignedcharacterid" or "assignedcharactername" or "assignedcharacterplayername")
             {
                 continue;
             }
 
-            if (entityType == NonStandardEntityType.CharacterRace
-                && RaceStructuredFieldKeys.Contains(NormalizeFieldKey(extra.Name)))
-            {
+            if (entityType == NonStandardEntityType.CharacterRace && RaceStructuredFieldKeys.Contains(key))
                 continue;
-            }
 
             var field = new NonStandardFieldVm(
                 key: extra.Name,
@@ -2572,7 +2570,8 @@ public sealed class NonStandardCreateVm : INotifyPropertyChanged
         foreach (var field in _fields)
         {
             var raw = (field.Value ?? string.Empty).Trim();
-            if (raw.Length == 0)
+            if (raw.Length == 0
+                || (field.Kind == NonStandardFieldKind.Boolean && raw.Equals("null", StringComparison.OrdinalIgnoreCase)))
                 continue;
 
             payload[field.Key] = ParseFieldValue(raw, field.Kind, field.Label);
@@ -2864,7 +2863,7 @@ public sealed class NonStandardCreateVm : INotifyPropertyChanged
                     ? (doc.RootElement.GetString() ?? string.Empty)
                     : doc.RootElement.GetRawText(),
                 NonStandardFieldKind.Number => doc.RootElement.GetRawText(),
-                NonStandardFieldKind.Boolean => doc.RootElement.GetRawText(),
+                NonStandardFieldKind.Boolean => ToEditableValue(doc.RootElement, kind),
                 NonStandardFieldKind.Json => JsonNode.Parse(doc.RootElement.GetRawText())?.ToJsonString(PrettyJson) ?? doc.RootElement.GetRawText(),
                 _ => doc.RootElement.ValueKind == JsonValueKind.String
                     ? (doc.RootElement.GetString() ?? string.Empty)
@@ -2902,6 +2901,9 @@ public sealed class NonStandardCreateVm : INotifyPropertyChanged
 
     private static string ToEditableValue(JsonElement value, NonStandardFieldKind kind)
     {
+        if (kind == NonStandardFieldKind.Boolean && value.ValueKind == JsonValueKind.Null)
+            return string.Empty;
+
         if (value.ValueKind == JsonValueKind.String)
             return value.GetString() ?? string.Empty;
 

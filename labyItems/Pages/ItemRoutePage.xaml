@@ -60,7 +60,6 @@
             </Border.GestureRecognizers>
             <Grid RowDefinitions="58,*">
               <Image Source="{x:Static helpers:IconAssets.CreationsBanner}" Aspect="AspectFill" HeightRequest="58" />
-              <BoxView Grid.Row="0" HeightRequest="1" VerticalOptions="End" Color="{StaticResource ParchmentCardStrokeColor}" />
               <Border HorizontalOptions="End" VerticalOptions="Start" Margin="0,44,10,0"
                       WidthRequest="28" HeightRequest="28" StrokeThickness="1"
                       Stroke="{StaticResource BrassEdgeColor}" Background="{StaticResource BrassBrush}"
@@ -68,11 +67,12 @@
                 <Label Text="{x:Static helpers:FontAwesomeGlyphs.Wand}" FontFamily="FASolid" FontSize="12"
                        TextColor="{StaticResource BrassInkColor}" HorizontalOptions="Center" VerticalOptions="Center" />
               </Border>
+              <BoxView Grid.Row="0" HeightRequest="1" VerticalOptions="End" Color="{StaticResource ParchmentCardStrokeColor}" />
               <Border Grid.Row="1" Margin="3,0,3,3" Padding="11,10,11,12" StrokeThickness="1"
                       Stroke="{StaticResource ParchmentCardInnerLineColor}" StrokeShape="RoundRectangle 0,0,11,11"
                       Background="{StaticResource TransparentBrush}">
                 <VerticalStackLayout Spacing="0">
-                  <Label FontFamily="WolfsBane" FontSize="16" Text="Creations Hub" TextColor="{StaticResource ParchmentInkColor}" />
+                  <Label FontFamily="WolfsBane" FontSize="16" Text="Apps Hub" TextColor="{StaticResource ParchmentInkColor}" />
                   <BoxView HeightRequest="1" WidthRequest="46" HorizontalOptions="Start" Margin="0,5,0,7" Color="{StaticResource BrassGoldColor}" />
                   <Label FontSize="13" TextColor="{th:Hex Value='#5A4632'}" Text="Create and manage your registered points apps for abilities, classes, races and more." />
                 </VerticalStackLayout>
@@ -92,7 +92,6 @@
             </Border.GestureRecognizers>
             <Grid RowDefinitions="58,*">
               <Image Source="{x:Static helpers:IconAssets.CalendarBanner}" Aspect="AspectFill" HeightRequest="58" />
-              <BoxView Grid.Row="0" HeightRequest="1" VerticalOptions="End" Color="{StaticResource ParchmentCardStrokeColor}" />
               <Border HorizontalOptions="End" VerticalOptions="Start" Margin="0,44,10,0"
                       WidthRequest="28" HeightRequest="28" StrokeThickness="1"
                       Stroke="{StaticResource BrassEdgeColor}" Background="{StaticResource BrassBrush}"
@@ -100,6 +99,7 @@
                 <Label Text="{x:Static helpers:FontAwesomeGlyphs.Calendar}" FontFamily="FASolid" FontSize="12"
                        TextColor="{StaticResource BrassInkColor}" HorizontalOptions="Center" VerticalOptions="Center" />
               </Border>
+              <BoxView Grid.Row="0" HeightRequest="1" VerticalOptions="End" Color="{StaticResource ParchmentCardStrokeColor}" />
               <Border Grid.Row="1" Margin="3,0,3,3" Padding="11,10,11,12" StrokeThickness="1"
                       Stroke="{StaticResource ParchmentCardInnerLineColor}" StrokeShape="RoundRectangle 0,0,11,11"
                       Background="{StaticResource TransparentBrush}">
@@ -126,6 +126,13 @@
               <Grid>
                 <VerticalStackLayout Spacing="0">
                   <Label FontFamily="WolfsBane" FontSize="16" Text="Session" TextColor="{StaticResource ParchmentInkColor}" />
+                  <Border HorizontalOptions="End" VerticalOptions="Start" Margin="0,-2,-4,0"
+                      WidthRequest="28" HeightRequest="28" StrokeThickness="1"
+                      Stroke="{StaticResource BrassEdgeColor}" Background="{StaticResource BrassBrush}"
+                      StrokeShape="RoundRectangle 14">
+                <Label Text="{x:Static helpers:FontAwesomeGlyphs.User}" FontFamily="FASolid" FontSize="12"
+                       TextColor="{StaticResource BrassInkColor}" HorizontalOptions="Center" VerticalOptions="Center" />
+              </Border>
                   <BoxView HeightRequest="1" WidthRequest="46" HorizontalOptions="Start" Margin="0,5,0,7" Color="{StaticResource BrassGoldColor}" />
                   <Label FontSize="13" TextColor="{th:Hex Value='#5A4632'}" Margin="0,0,0,10">
                     <Label.FormattedText>
@@ -138,13 +145,6 @@
                   </Label>
                   <Button Text="Switch account" Clicked="OnSwitchAccountClicked" MinimumHeightRequest="44" HorizontalOptions="Start" />
                 </VerticalStackLayout>
-                <Border HorizontalOptions="End" VerticalOptions="Start" Margin="0,-2,-4,0"
-                      WidthRequest="28" HeightRequest="28" StrokeThickness="1"
-                      Stroke="{StaticResource BrassEdgeColor}" Background="{StaticResource BrassBrush}"
-                      StrokeShape="RoundRectangle 14">
-                <Label Text="{x:Static helpers:FontAwesomeGlyphs.User}" FontFamily="FASolid" FontSize="12"
-                       TextColor="{StaticResource BrassInkColor}" HorizontalOptions="Center" VerticalOptions="Center" />
-              </Border>
               </Grid>
             </Border>
           </Border>

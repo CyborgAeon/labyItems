@@ -1,105 +1,55 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage
     x:Class="labyItems.Pages.NonStandard.NonStandardDocumentLinksPage"
-    x:Name="Root"
+    x:DataType="local:NonStandardDocumentLinksPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-    xmlns:helpers="clr-namespace:labyItems.Helpers"
     xmlns:controls="clr-namespace:labyItems.Controls"
+    xmlns:helpers="clr-namespace:labyItems.Helpers"
+    xmlns:local="clr-namespace:labyItems.Pages.NonStandard"
+    xmlns:models="clr-namespace:labyItems.Models.NonStandard"
     NavigationPage.HasNavigationBar="False"
     Shell.NavBarIsVisible="False"
-    Title="Creation Files">
+    Title="App links and files">
 
-    <Grid RowDefinitions="Auto,*">
-        <ScrollView>
-            <VerticalStackLayout Padding="16,12,16,24"
-                                 Spacing="16">
-                <Grid ColumnDefinitions="Auto,*,Auto"
-                      ColumnSpacing="10">
-                    <controls:BurgerMenuButton Command="{Binding Source={x:Reference ToolsetMenu}, Path=OpenMenuCommand}" />
-                    <VerticalStackLayout Grid.Column="1"
-                                         Spacing="2">
-                        <Label Text="Creation Files"
-                               FontFamily="WolfsBane"
-                               FontSize="24" />
-                        <Label Text="{Binding CreationTitle}"
-                               FontSize="13"
-                               Opacity="0.68" />
-                    </VerticalStackLayout>
-                    <Button Grid.Column="2"
-                            Text="+"
-                            BackgroundColor="{StaticResource AccentMaroonColor}"
-                            TextColor="{StaticResource White}"
-                            CornerRadius="10"
-                            HeightRequest="36"
-                            WidthRequest="36"
-                            Padding="0"
-                            Clicked="OnUploadClicked" />
-                </Grid>
+    <Grid RowDefinitions="Auto,*" RowSpacing="12">
+        <VerticalStackLayout Padding="16,12,16,0" Spacing="8">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                <controls:BurgerMenuButton Command="{Binding Source={x:Reference ToolsetMenu}, Path=OpenMenuCommand}" />
+                <Label Grid.Column="1" Text="{Binding AppTitle}"
+                       FontFamily="WolfsBane" FontSize="20" VerticalOptions="Center" />
+                <Button Grid.Column="2" Text="Back" Clicked="OnBackClicked" />
+            </Grid>
+            <Button Text="Add link or file" Clicked="OnUploadClicked" />
+            <Label Text="{Binding SummaryText}" TextColor="{StaticResource MutedTextColor}" />
+        </VerticalStackLayout>
 
-                <Border Stroke="{StaticResource ParchmentCardStrokeColor}"
-                        StrokeThickness="1"
-                        StrokeShape="RoundRectangle 16"
-                        BackgroundColor="{StaticResource ParchmentCardColor}"
-                        Padding="14">
-                    <Label Text="This app doesn't store the file, if it is lost on your device there is no backup"
-                           FontSize="13"
-                           LineBreakMode="WordWrap" />
-                </Border>
-
-                <Label Text="{Binding SummaryText}"
-                       FontSize="12"
-                       Opacity="0.7" />
-
-                <CollectionView ItemsSource="{Binding Documents}"
-                                SelectionMode="None">
-                    <CollectionView.EmptyView>
-                        <Border Stroke="{StaticResource ParchmentCardStrokeColor}"
-                                StrokeThickness="1"
-                                StrokeShape="RoundRectangle 16"
-                                BackgroundColor="{StaticResource ParchmentCardColor}"
-                                Padding="16"
-                                IsVisible="{Binding ShowEmptyUploadButton}">
-                            <VerticalStackLayout Spacing="10">
-                                <Label Text="No files linked yet."
-                                       FontAttributes="Bold" />
-                                <Button Text="Upload a pdf / image"
-                                        Clicked="OnUploadClicked" />
+        <CollectionView Grid.Row="1" Margin="16,0,16,8" ItemsSource="{Binding Documents}" SelectionMode="None">
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="models:NonStandardDocumentLinkVm">
+                    <Border Style="{StaticResource SectionCardBorderStyle}" Margin="0,0,0,10">
+                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                            <VerticalStackLayout Spacing="4">
+                                <Label Text="{Binding DisplayName}" FontFamily="WolfsBane" FontSize="16" />
+                                <Label Text="{Binding MetaText}" TextColor="{StaticResource MutedTextColor}" />
                             </VerticalStackLayout>
-                        </Border>
-                    </CollectionView.EmptyView>
-                    <CollectionView.ItemTemplate>
-                        <DataTemplate>
-                            <Border Style="{StaticResource SectionCardBorderStyle}"
-                                   Margin="0,0,0,10">
-                                <Grid ColumnDefinitions="*,Auto,Auto"
-                                      ColumnSpacing="10">
-                                    <VerticalStackLayout Spacing="4">
-                                        <Label Text="{Binding DisplayName}"
-                                               FontFamily="WolfsBane"
-                                               FontSize="16" />
-                                        <Label Text="{Binding MetaText}"
-                                               FontSize="12"
-                                               Opacity="0.7" />
-                                    </VerticalStackLayout>
-
-                                    <Button Grid.Column="1"
-                                            Text="{x:Static helpers:FontAwesomeGlyphs.ExternalLink}"
-                                            Style="{StaticResource ListRowGlyphIconButtonStyle}"
-                                            Clicked="OnOpenDocumentClicked"
-                                            CommandParameter="{Binding .}" />
-                                    <Button Grid.Column="2"
-                                            Text="{x:Static helpers:FontAwesomeGlyphs.Delete}"
-                                            Style="{StaticResource ListRowGlyphIconButtonStyle}"
-                                            Clicked="OnDeleteDocumentClicked"
-                                            CommandParameter="{Binding .}" />
-                                </Grid>
-                            </Border>
-                        </DataTemplate>
-                    </CollectionView.ItemTemplate>
-                </CollectionView>
-            </VerticalStackLayout>
-        </ScrollView>
+                            <Button Grid.Column="1"
+                                    Text="{x:Static helpers:FontAwesomeGlyphs.ExternalLink}"
+                                    Style="{StaticResource ListRowGlyphIconButtonStyle}"
+                                    WidthRequest="44" HeightRequest="44"
+                                    SemanticProperties.Description="Open attachment"
+                                    Clicked="OnOpenDocumentClicked" />
+                            <Button Grid.Column="2"
+                                    Text="{x:Static helpers:FontAwesomeGlyphs.Delete}"
+                                    Style="{StaticResource ListRowGlyphIconButtonStyle}"
+                                    WidthRequest="44" HeightRequest="44"
+                                    SemanticProperties.Description="Remove attachment"
+                                    Clicked="OnDeleteDocumentClicked" />
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
 
         <controls:ToolsetNavigationMenu x:Name="ToolsetMenu"
                                         Grid.RowSpan="2"

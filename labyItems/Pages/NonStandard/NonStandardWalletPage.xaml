@@ -1,80 +1,65 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage
     x:Class="labyItems.Pages.NonStandard.NonStandardWalletPage"
-    x:Name="Root"
+    x:DataType="local:NonStandardWalletPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:helpers="clr-namespace:labyItems.Helpers"
     xmlns:controls="clr-namespace:labyItems.Controls"
+    xmlns:local="clr-namespace:labyItems.Pages.NonStandard"
+    xmlns:models="clr-namespace:labyItems.Models.NonStandard"
     NavigationPage.HasNavigationBar="False"
     Shell.NavBarIsVisible="False"
-    Title="Creations Hub">
+    Title="{Binding Heading}">
 
-    <Grid RowDefinitions="Auto,*">
-        <ScrollView>
-            <VerticalStackLayout Padding="16,12,16,24"
-                                 Spacing="16">
-                <controls:SectionBannerView IsHero="True"
-                                            Margin="-16,-12,-16,0"
-                                            MenuCommand="{Binding Source={x:Reference ToolsetMenu}, Path=OpenMenuCommand}"
-                                            Source="{x:Static helpers:IconAssets.CreationsBanner}"
-                                            Title="Creations"
-                                            Subtitle="Your masterworks">
-                    <controls:SectionBannerView.TrailingContent>
-                    <Button Text="Create New  +"
-                            CornerRadius="20"
-                            Padding="14,8"
-                            Clicked="OnCreateNewClicked" />
-                    </controls:SectionBannerView.TrailingContent>
-                </controls:SectionBannerView>
+    <Grid RowDefinitions="Auto,*" RowSpacing="12">
+        <VerticalStackLayout Spacing="8">
+            <controls:SectionBannerView IsHero="True" ShowBack="{Binding IsCharacterView}"
+                                        MenuCommand="{Binding Source={x:Reference ToolsetMenu}, Path=OpenMenuCommand}"
+                                        Source="{x:Static helpers:IconAssets.CreationsBanner}"
+                                        Title="{Binding Heading}" />
 
-                <Label Text="{Binding SummaryText}"
-                       FontSize="12"
-                       Opacity="0.7" />
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="8" Margin="16,0"
+                  IsVisible="{Binding IsHub}">
+                <Button Text="Save link or photo" Clicked="OnSaveReferenceClicked" />
+                <Button Grid.Column="1" Text="Create new app" Clicked="OnCreateNewClicked" />
+            </Grid>
+        </VerticalStackLayout>
 
-                <CollectionView ItemsSource="{Binding FilteredEntries}"
-                                SelectionMode="None">
-                    <CollectionView.ItemTemplate>
-                        <DataTemplate>
-                            <Border Style="{StaticResource SectionCardBorderStyle}"
-                                   Margin="0,0,0,10">
-                                <Grid ColumnDefinitions="*,Auto"
-                                      ColumnSpacing="10">
-                                    <VerticalStackLayout Spacing="6">
-                                        <Label Text="{Binding Name}"
-                                               FontFamily="WolfsBane"
-                                               FontSize="17" />
-                                        <Label Text="{Binding Subtitle}"
-                                               FontSize="13"
-                                               Opacity="0.78" />
-                                        <Label Text="{Binding UpdatedText}"
-                                               FontSize="12"
-                                               Opacity="0.58" />
-                                    </VerticalStackLayout>
+        <CollectionView Grid.Row="1" Margin="16,0,16,8"
+                        ItemsSource="{Binding Entries}"
+                        SelectionMode="None">
+            <CollectionView.EmptyView>
+                <Label Text="{Binding EmptyText}" TextColor="{StaticResource MutedTextColor}" />
+            </CollectionView.EmptyView>
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="models:NonStandardWalletEntryVm">
+                    <Border Style="{StaticResource SectionCardBorderStyle}" Margin="0,0,0,10">
+                        <VerticalStackLayout Spacing="8">
+                            <VerticalStackLayout Spacing="4">
+                                <Label Text="{Binding Name}" FontFamily="WolfsBane" FontSize="17" />
+                                <Label Text="{Binding Subtitle}" TextColor="{StaticResource MutedTextColor}" />
+                                <Label Text="{Binding UpdatedText}" FontSize="12"
+                                       TextColor="{StaticResource MutedTextColor}" />
+                                <Label Text="{Binding AssignmentText}" IsVisible="{Binding ShowsAssignment}"
+                                       TextColor="{StaticResource MutedTextColor}" />
+                            </VerticalStackLayout>
 
-                                    <HorizontalStackLayout Grid.Column="1"
-                                                           Spacing="12"
-                                                           VerticalOptions="Center">
-                                        <Button Text="{x:Static helpers:FontAwesomeGlyphs.Chevron}"
-                                                Style="{StaticResource ListRowGlyphIconButtonStyle}"
-                                                Clicked="OnReviewClicked"
-                                                CommandParameter="{Binding .}" />
-                                        <Button Text="{x:Static helpers:FontAwesomeGlyphs.Upload}"
-                                                Style="{StaticResource ListRowGlyphIconButtonStyle}"
-                                                Clicked="OnFilesClicked"
-                                                CommandParameter="{Binding .}" />
-                                        <Button Text="{x:Static helpers:FontAwesomeGlyphs.Edit}"
-                                                Style="{StaticResource ListRowGlyphIconButtonStyle}"
-                                                Clicked="OnEditClicked"
-                                                CommandParameter="{Binding .}" />
-                                    </HorizontalStackLayout>
-                                </Grid>
-                            </Border>
-                        </DataTemplate>
-                    </CollectionView.ItemTemplate>
-                </CollectionView>
-            </VerticalStackLayout>
-        </ScrollView>
+                            <FlexLayout Wrap="Wrap" AlignItems="Center">
+                                <Button Text="{Binding AssignText}" IsVisible="{Binding CanAssign}"
+                                        Margin="0,0,8,4" Clicked="OnAssignClicked" />
+                                <Button Text="{Binding AttachmentButtonText}"
+                                        Margin="0,0,8,4" Clicked="OnFilesClicked" />
+                                <Button Text="Review" IsVisible="{Binding CanReview}"
+                                        Margin="0,0,8,4" Clicked="OnReviewClicked" />
+                                <Button Text="Edit" IsVisible="{Binding CanEdit}"
+                                        Margin="0,0,0,4" Clicked="OnEditClicked" />
+                            </FlexLayout>
+                        </VerticalStackLayout>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
 
         <controls:ToolsetNavigationMenu x:Name="ToolsetMenu"
                                         Grid.RowSpan="2"
