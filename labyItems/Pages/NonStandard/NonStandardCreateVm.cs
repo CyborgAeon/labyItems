@@ -13,6 +13,7 @@ namespace labyItems.Pages.NonStandard;
 
 public sealed class NonStandardCreateVm : INotifyPropertyChanged
 {
+    private NonStandardWalletEntry? _existingEntry;
     private readonly string _pointsAppOwner = PointsAppAccess.CurrentOwnerKey ?? string.Empty;
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -1152,7 +1153,7 @@ public sealed class NonStandardCreateVm : INotifyPropertyChanged
         try
         {
             var payloadJson = BuildPayloadJson();
-            var request = new NonStandardSaveRequest { OwnerAccountKey = _pointsAppOwner,
+            var request = new NonStandardSaveRequest { OwnerAccountKey = _pointsAppOwner, ExistingEntry = _existingEntry,
                 EntityType = CurrentType,
                 Name = (Name ?? string.Empty).Trim(),
                 DataJson = payloadJson
@@ -1192,6 +1193,8 @@ public sealed class NonStandardCreateVm : INotifyPropertyChanged
             }
 
             await NonStandardContentService.SaveAsync(request);
+            if (_existingEntry != null)
+                _existingEntry = _existingEntry with { Name = request.Name };
             SaveStatus = $"Saved {FormatEntityLabel(CurrentType)} '{request.Name}' as non-standard.";
 
             await ReloadForSelectedTypeAsync(request.Name);
@@ -1211,6 +1214,8 @@ public sealed class NonStandardCreateVm : INotifyPropertyChanged
     {
         if (entry == null)
             return;
+
+        _existingEntry = entry;
 
         await InitializeAsync(entry.EntityType);
         await SelectEntityTypeAsync(entry.EntityType);

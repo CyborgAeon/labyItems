@@ -2,6 +2,7 @@ namespace labyItems.Services;
 
 public static class DocumentReferenceKinds
 {
+    public const string EmbeddedAppPhoto = "embedded-app-photo";
     public const string EmbeddedPortrait = "embedded-portrait";
     public const string WebLink = "web-link";
     public const string LegacyPath = "legacy-path";

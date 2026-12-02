@@ -15,9 +15,13 @@ public sealed class CharacterSpendService
         if (draft.Spends.ContainsKey(normalizedName))
             throw new InvalidOperationException($"A spend named '{normalizedName}' already exists.");
 
-        var spend = new CharacterSpend { Name = normalizedName };
+        var spend = new CharacterSpend
+        {
+            Name = normalizedName,
+            InactiveGuilds = draft.Spends.GetValueOrDefault(draft.SelectedSpendName ?? string.Empty)?.InactiveGuilds?.ToList() ?? []
+        };
         draft.Spends[normalizedName] = spend;
-        draft.SelectedSpendName = normalizedName;
+        ActivateGuildSelections(draft, spend, normalizedName);
         SynchronizeCharacterCreationChoices(draft, spend);
         return spend;
     }
@@ -46,6 +50,11 @@ public sealed class CharacterSpendService
         var selected = (draft.SelectedSpendName ?? string.Empty).Trim();
         if (selected.Length > 0 && draft.Spends.TryGetValue(selected, out var existing))
         {
+            lock (draft.GuildSelectionGate)
+            {
+                InitializeGuildSelections(draft);
+                TrackActiveGuildSelections(draft, existing);
+            }
             SynchronizeCharacterCreationChoices(draft, existing);
             return existing;
         }
@@ -55,7 +64,7 @@ public sealed class CharacterSpendService
             .FirstOrDefault();
         if (!string.IsNullOrWhiteSpace(first.Key) && first.Value != null)
         {
-            draft.SelectedSpendName = first.Key;
+            ActivateGuildSelections(draft, first.Value, first.Key);
             SynchronizeCharacterCreationChoices(draft, first.Value);
             return first.Value;
         }
@@ -70,9 +79,96 @@ public sealed class CharacterSpendService
         if (draft.Spends == null || !draft.Spends.TryGetValue(normalizedName, out var spend))
             throw new KeyNotFoundException($"Spend '{normalizedName}' was not found.");
 
-        draft.SelectedSpendName = normalizedName;
+        ActivateGuildSelections(draft, spend, normalizedName);
         SynchronizeCharacterCreationChoices(draft, spend);
         return spend;
+    }
+
+    private static void ActivateGuildSelections(CharacterDraft draft, CharacterSpend next, string name)
+    {
+        lock (draft.GuildSelectionGate)
+        {
+            InitializeGuildSelections(draft);
+            if (draft.Spends.TryGetValue(draft.SelectedSpendName ?? string.Empty, out var previous))
+            {
+                previous.GuildBenefitSelections = new(draft.GuildBenefitSelections ?? new(), StringComparer.OrdinalIgnoreCase);
+                previous.GuildGrantSelections = CopyGuildGrants(draft.GuildGrantSelections);
+            }
+
+            draft.GuildBenefitSelections = new(next.GuildBenefitSelections ?? new(), StringComparer.OrdinalIgnoreCase);
+            draft.GuildGrantSelections = CopyGuildGrants(next.GuildGrantSelections);
+            draft.SelectedSpendName = name;
+            TrackActiveGuildSelections(draft, next);
+        }
+    }
+
+    private static void InitializeGuildSelections(CharacterDraft draft)
+    {
+        // Older saves have one character-wide set of choices. Seed each spend from it.
+        foreach (var spend in draft.Spends.Values)
+        {
+            spend.GuildBenefitSelections ??= new(draft.GuildBenefitSelections ?? new(), StringComparer.OrdinalIgnoreCase);
+            spend.GuildGrantSelections ??= CopyGuildGrants(draft.GuildGrantSelections);
+        }
+    }
+
+    private static void TrackActiveGuildSelections(CharacterDraft draft, CharacterSpend spend)
+    {
+        // Keep existing grant readers and the active spend on the same dictionaries.
+        spend.GuildBenefitSelections = draft.GuildBenefitSelections;
+        spend.GuildGrantSelections = draft.GuildGrantSelections;
+    }
+
+    private static Dictionary<string, Dictionary<string, List<string>>> CopyGuildGrants(
+        Dictionary<string, Dictionary<string, List<string>>>? selections)
+        => (selections ?? new()).ToDictionary(guild => guild.Key, guild => guild.Value.ToDictionary(
+            choice => choice.Key, choice => choice.Value.ToList(), StringComparer.OrdinalIgnoreCase), StringComparer.OrdinalIgnoreCase);
+
+    public void ToggleGuildActivity(CharacterDraft draft, string guildName)
+    {
+        if (!draft.Guilds.Contains(guildName, StringComparer.OrdinalIgnoreCase))
+            return;
+
+        var spend = GetOrCreateSelected(draft);
+        spend.InactiveGuilds ??= [];
+        if (spend.InactiveGuilds.RemoveAll(name => string.Equals(name, guildName, StringComparison.OrdinalIgnoreCase)) == 0)
+            spend.InactiveGuilds.Add(guildName);
+    }
+
+    public void RemoveGuildMembership(CharacterDraft draft, string guildName)
+    {
+        bool Matches(string name) => string.Equals(name, guildName, StringComparison.OrdinalIgnoreCase);
+        if (draft.Guilds.RemoveAll(Matches) == 0)
+            return;
+
+        foreach (var spend in draft.Spends.Values)
+            spend.InactiveGuilds?.RemoveAll(Matches);
+
+        lock (draft.GuildSelectionGate)
+            draft.AdventureGuildGrantSelections.Remove(guildName);
+    }
+
+    public bool TryLearnEvocation(CharacterDraft draft, EvocationListEntryDraft evocation)
+    {
+        var name = (evocation.Name ?? string.Empty).Trim();
+        if (name.Length == 0 || evocation.Power < 0)
+            return false;
+
+        var spend = GetOrCreateSelected(draft);
+        var known = (draft.EvocationLists ?? []).SelectMany(list => list.Entries ?? [])
+            .Concat(draft.GetLearnedEvocations());
+        if (known.Any(entry => string.Equals(entry.Name?.Trim(), name, StringComparison.OrdinalIgnoreCase)))
+            return false;
+
+        AddEntry(spend, new CharacterSpendEntry
+        {
+            Type = CharacterSpendEntryType.LearnedEvocation,
+            Key = name,
+            Name = $"learn: {name}",
+            Cost = checked(5 * evocation.Power + 10),
+            Evocation = new EvocationListEntryDraft { Name = name, Power = evocation.Power, IsAdvanced = evocation.IsAdvanced }
+        });
+        return true;
     }
 
     public void AddEntry(CharacterSpend spend, CharacterSpendEntry entry)

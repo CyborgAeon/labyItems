@@ -34,6 +34,28 @@
                     </VerticalStackLayout>
                 </controls:FolioPanel>
 
+                  <controls:FolioPanel>
+                      <VerticalStackLayout Spacing="8">
+                       <Label Text="Calendar export"
+                           FontAttributes="Bold"
+                           FontSize="18" />
+                       <Label Text="Event title"
+                           Style="{StaticResource SectionHeaderLabelStyle}" />
+                       <Entry x:Name="CalendarTemplateEntry"
+                           TextChanged="OnCalendarTemplateChanged"
+                           SemanticProperties.Description="Calendar event title template" />
+                       <Label Text="Use {role} and {threshold}, or enter a fixed title."
+                           Style="{StaticResource SectionHeaderLabelStyle}" />
+                       <Label x:Name="CalendarTemplateError"
+                           Text="Enter a title using only {role} and {threshold} placeholders. Changes are saved when valid."
+                           TextColor="{StaticResource AccentMaroonColor}"
+                           IsVisible="False" />
+                       <Button Text="Reset to default"
+                            HorizontalOptions="Start"
+                            Clicked="OnResetCalendarTemplateClicked" />
+                      </VerticalStackLayout>
+                  </controls:FolioPanel>
+
                 <controls:FolioPanel>
                     <VerticalStackLayout Spacing="8">
                         <Label Text="Search filters"

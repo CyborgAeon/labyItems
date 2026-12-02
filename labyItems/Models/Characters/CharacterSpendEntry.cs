@@ -8,6 +8,7 @@ public sealed class CharacterSpendEntry
     public string Key { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
     public int Cost { get; set; }
+    public EvocationListEntryDraft? Evocation { get; set; }
     public int? PurchaseLevel { get; set; }
     public int? CharacterLevel { get; set; }
     public bool IsCharacterCreationChoice { get; set; }

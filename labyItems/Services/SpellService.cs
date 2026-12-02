@@ -1,3 +1,4 @@
+using labyItems.Models.NonStandard;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Diagnostics;
@@ -58,7 +59,7 @@ public static class SpellService
         public SpellDamageRaw? Damage { get; set; }
         [JsonPropertyName("Heal")] public SpellHealRaw? Heal { get; set; }
         [JsonPropertyName("isAdvanced")]
-        public bool? isAdvanced { get; set; } = false;
+        public bool? isAdvanced { get; set; }
         [JsonPropertyName("IsAdvanced")]
         public bool? IsAdvancedCompat { get; set; }
         public bool nonStandard { get; set; }
@@ -107,6 +108,9 @@ public static class SpellService
     {
         PropertyNameCaseInsensitive = false
     };
+
+    internal static SpellRaw ReadSavedApp(NonStandardWalletEntry entry)
+        => Normalize(NonStandardContentService.ReadSavedDefinition<SpellRaw>(entry, _jsonOptions));
 
     public static async Task<List<SpellRaw>> GetAllAsync()
     {
@@ -160,7 +164,7 @@ public static class SpellService
         try
         {
             using var conn = new SQLite.SQLiteConnection(dbPath, SQLite.SQLiteOpenFlags.ReadOnly);
-            var rows = conn.Query<DbRow>("SELECT data_json FROM spells;");
+            var rows = conn.Query<DbRow>("SELECT data_json, is_advanced FROM spells;");
             var list = new List<SpellRaw>();
             foreach (var row in rows)
             {
@@ -171,7 +175,10 @@ public static class SpellService
                 {
                     var e = JsonSerializer.Deserialize<SpellRaw>(row.data_json, _jsonOptions);
                     if (e != null)
+                    {
+                        e.isAdvanced = row.is_advanced != 0 || e.isAdvanced == true || e.IsAdvancedCompat == true;
                         list.Add(Normalize(e));
+                    }
                 }
                 catch
                 {
@@ -323,6 +330,7 @@ public static class SpellService
     private sealed class DbRow
     {
         public string data_json { get; set; } = string.Empty;
+        public int is_advanced { get; set; }
     }
 
     private static string? ResolveDbPath()

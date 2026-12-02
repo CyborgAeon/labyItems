@@ -12,6 +12,53 @@ namespace labyItems.Tests;
 public sealed class GuildsServiceTests : ServiceTestBase
 {
     [Fact]
+    public async Task GuildMiracleList_RemainsAvailableWhenMembershipIsInactive()
+    {
+        const string church = "Church of the Tryst";
+        var draft = new CharacterDraft { Guilds = [church] };
+        var spendService = new CharacterSpendService();
+        spendService.ToggleGuildActivity(draft, church);
+        Assert.Empty(draft.GetActiveGuilds());
+
+        var lists = await GuildMiracleListCatalogue.GetAllAsync();
+        var result = GuildMiracleAccessResolver.ResolveCharacterMembership(draft, lists);
+        Assert.Equal(church, result.Guild);
+        Assert.NotEmpty(result.List!);
+
+        spendService.RemoveGuildMembership(draft, church);
+        Assert.Null(GuildMiracleAccessResolver.ResolveCharacterMembership(draft, lists).List);
+    }
+
+    [Fact]
+    public async Task GuildActivity_SwitchesGrantsWithoutChangingMembership()
+    {
+        const string guildName = "Shadow Legion";
+        var guild = (await GuildsService.GetAllAsync())[guildName];
+        var draft = new CharacterDraft { Guilds = [guildName], Points = 10000 };
+        var spends = new CharacterSpendService();
+        spends.GetOrCreateSelected(draft);
+        spends.Create(draft, "Alternate");
+        spends.ToggleGuildActivity(draft, guildName.ToLowerInvariant());
+
+        Assert.Equal(new[] { guildName }, draft.Guilds);
+        Assert.Empty(draft.GetActiveGuilds());
+        var inactive = GuildCharacterBenefitResolver.ResolveGrants(guild, draft, guildName);
+        Assert.Empty(inactive.Grants);
+        Assert.Empty(inactive.MiracleAdditions);
+        Assert.NotEmpty(GuildCharacterBenefitResolver.ResolveGrants(guild, draft, guildName, includeInactive: true).Choices);
+
+        var reloaded = JsonSerializer.Deserialize<CharacterDraft>(JsonSerializer.Serialize(draft))!;
+        Assert.False(reloaded.IsGuildActive(guildName));
+        spends.Select(reloaded, CharacterSpendService.DefaultSpendName);
+        Assert.Equal(new[] { guildName }, reloaded.GetActiveGuilds());
+        Assert.NotEmpty(GuildCharacterBenefitResolver.ResolveGrants(guild, reloaded, guildName).Grants);
+        spends.RemoveGuildMembership(reloaded, guildName);
+        spends.Select(reloaded, "Alternate");
+        Assert.Empty(reloaded.Guilds);
+        Assert.Empty(reloaded.Spends["Alternate"].InactiveGuilds);
+    }
+
+    [Fact]
     public async Task GetAllAsync_LoadsGuildDefinitions()
     {
         var all = await GuildsService.GetAllAsync();
@@ -311,6 +358,72 @@ public sealed class GuildsServiceTests : ServiceTestBase
         Assert.Contains("Shadow Legion!", options);
         Assert.Contains("Battle Fury", options);
         Assert.Contains("Medic", options);
+    }
+
+    [Fact]
+    public async Task LoThi_ResolvesBasicTalentsAndAdvancedAlternatives()
+    {
+        const string name = "Lo'Thi";
+        var guild = (await GuildsService.GetAllAsync())[name];
+        var draft = new CharacterDraft();
+
+        var basic = GuildCharacterBenefitResolver.ResolveGrants(guild, draft, name, throughTier: GuildBenefitTier.Basic);
+        var bearsSkill = basic.Choices.Single(choice => choice.Choice.Id == "b.bear-s-skill.choice");
+        Assert.Equal(new[] { "tracking", "perception", "survival" }, bearsSkill.Options.Select(option => option.Option.Id));
+        var boon = basic.Choices.Single(choice => choice.Choice.Id == "b.totemic-boon.choice");
+        var optionNames = boon.Options.Select(option => option.Option.Name).ToArray();
+        foreach (var talentList in new[] { "Predator Minor", "Prey Minor", "Predator Medium", "Prey Medium" })
+            Assert.Contains(optionNames, label => label!.Contains(talentList));
+        Assert.Equal(boon.Options.Count, boon.Options.Select(option => option.Option.Id).Distinct().Count());
+        Assert.DoesNotContain(basic.Diagnostics, diagnostic => diagnostic.Code == "InvalidOptionId");
+
+        var advanced = GuildCharacterBenefitResolver.ResolveGrants(guild, draft, name, throughTier: GuildBenefitTier.Advanced);
+        Assert.DoesNotContain(advanced.Choices, choice => choice.Choice.Id == boon.Choice.Id);
+        var advancedBoon = advanced.Choices.Single(choice => choice.Choice.Id == "a.totemic-boon.choice");
+        var majorOption = advancedBoon.Options.First(option => option.Option.Name!.Contains("Major Talent"));
+        draft.GuildGrantSelections[name] = new()
+        {
+            [bearsSkill.SelectionKey] = ["tracking"],
+            [boon.SelectionKey] = [boon.Options[0].Option.Id],
+            [advancedBoon.SelectionKey] = [majorOption.Option.Id]
+        };
+        var withMajor = GuildCharacterBenefitResolver.ResolveGrants(guild, draft, name, throughTier: GuildBenefitTier.Advanced);
+        Assert.Contains(withMajor.Grants, grant => grant.Ability.AbilityRef == "ability.tracking");
+        Assert.Single(withMajor.Grants, grant => grant.Ability.AbilityRef?.Contains("primal-soul") == true);
+
+        draft.GuildGrantSelections[name][advancedBoon.SelectionKey] = ["minor-and-medium"];
+        var withPair = GuildCharacterBenefitResolver.ResolveGrants(guild, draft, name, throughTier: GuildBenefitTier.Advanced);
+        var minor = withPair.Choices.Single(choice => choice.Choice.Id == "a.totemic-boon.minor");
+        var medium = withPair.Choices.Single(choice => choice.Choice.Id == "a.totemic-boon.medium");
+        draft.GuildGrantSelections[name][minor.SelectionKey] = [minor.Options[0].Option.Id];
+        draft.GuildGrantSelections[name][medium.SelectionKey] = [medium.Options[0].Option.Id];
+        var completed = GuildCharacterBenefitResolver.ResolveGrants(guild, draft, name, throughTier: GuildBenefitTier.Advanced);
+        Assert.Equal(2, completed.Grants.Count(grant => grant.Ability.AbilityRef?.Contains("primal-soul") == true));
+    }
+
+    [Fact]
+    public async Task ShadowLegion_BattleTrainingAddsOneDistinctChoiceAtAdvanced()
+    {
+        const string name = "Shadow Legion";
+        var guild = (await GuildsService.GetAllAsync())[name];
+        var draft = new CharacterDraft();
+        var middle = GuildCharacterBenefitResolver.ResolveGrants(guild, draft, name, throughTier: GuildBenefitTier.Intermediate);
+        var choice = middle.Choices.Single(choice => choice.Choice.Id == "i.battle-training.choice");
+        Assert.Equal(1, choice.Allowance);
+        Assert.Equal(new[] { "life", "armour-pac", "dac" }, choice.Options.Select(option => option.Option.Id));
+        Assert.DoesNotContain(middle.Grants, grant => grant.Id == "i.6-2-life");
+
+        draft.GuildGrantSelections[name] = new() { [choice.SelectionKey] = ["life", "life"] };
+        var duplicate = GuildCharacterBenefitResolver.ResolveGrants(guild, draft, name, throughTier: GuildBenefitTier.Advanced);
+        Assert.Equal(2, duplicate.Choices.Single(state => state.SelectionKey == choice.SelectionKey).Allowance);
+        Assert.Single(duplicate.Grants, grant => grant.Id == "i.6-2-life");
+        Assert.Contains(duplicate.Diagnostics, diagnostic => diagnostic.Code == "DuplicateSelection");
+
+        draft.GuildGrantSelections[name][choice.SelectionKey] = ["life", "dac"];
+        var distinct = GuildCharacterBenefitResolver.ResolveGrants(guild, draft, name, throughTier: GuildBenefitTier.Advanced);
+        Assert.Single(distinct.Grants, grant => grant.Id == "i.6-2-life");
+        var grant = Assert.Single(distinct.Grants, grant => grant.Id == "i.battle-training.dac");
+        Assert.Equal(1, GuildCharacterBenefitResolver.MaterializeGrant(guild, grant).Count);
     }
 
     [Fact]

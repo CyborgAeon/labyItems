@@ -7,6 +7,73 @@ namespace labyItems.Tests;
 
 public sealed class WizardSpellRulesTests
 {
+    [Theory]
+    [InlineData(MagicColours.Black, true)]
+    [InlineData(MagicColours.Brown, true)]
+    [InlineData(MagicColours.White, false)]
+    [InlineData(MagicColours.Blue, false)]
+    [InlineData(MagicColours.Red, false)]
+    [InlineData(MagicColours.Grey, true)]
+    public void SecondColour_RespectsNeutralEvilAlignment(MagicColours colour, bool expected)
+    {
+        var alignment = new Alignment(OrderAxis.Neutral, MoralAxis.Evil);
+        Assert.Equal(expected, WizardSpellRules.CanChooseSecondColour(colour, Array.Empty<MagicColours>(), alignment, false));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ReviewHandbookGreyEntries_OnlyIncludesOwnedHandbookTiers(bool ownsGrey)
+    {
+        var catalogue = new List<SpellService.SpellRaw>
+        {
+            new() { name = "Cantrip", level = 0, colour = "Grey" },
+            new() { name = "Handbook VIII", level = 8, colour = "Grey" },
+            new() { name = "Handbook X", level = 10, colour = "Grey" },
+            new() { name = "Specialist", level = 5, colour = "Grey", isAdvanced = true },
+            new() { name = "Coloured spell", level = 5, colour = "Red" }
+        };
+
+        var entries = WizardSpellRules.BuildReviewHandbookGreyEntries(catalogue, ownsGrey);
+        Assert.Equal(ownsGrey
+            ? new[] { "Cantrip", "Handbook VIII", "Handbook X" }
+            : new[] { "Cantrip", "Handbook VIII" },
+            entries.Select(entry => entry.Name));
+    }
+
+    [Fact]
+    public void SecondColour_RejectsOppositesEvenForFaeries()
+    {
+        Assert.False(WizardSpellRules.CanChooseSecondColour(MagicColours.Brown, [MagicColours.Blue], null, true));
+        Assert.False(WizardSpellRules.CanChooseSecondColour(MagicColours.White, [MagicColours.Black], null, true));
+        Assert.True(WizardSpellRules.CanChooseSecondColour(MagicColours.White, [MagicColours.Blue], null, true));
+        Assert.True(WizardSpellRules.CanChooseSecondColour(MagicColours.Grey, [MagicColours.Blue, MagicColours.Brown], null, false));
+    }
+
+    [Fact]
+    public void GreyWizard_GetsAllHandbookLevelsButNoAdvancedSpells()
+    {
+        var spells = new List<SpellService.SpellRaw>
+        {
+            new() { name = "Grey Nine", level = 9, colour = "Grey", isAdvanced = false },
+            new() { name = "Advanced Grey", level = 2, colour = "Grey", isAdvanced = true }
+        };
+
+        var entries = WizardSpellRules.BuildBaseSpellEntries(spells, ["Grey"], includeGreyBonus: false);
+        Assert.Equal("Grey Nine", Assert.Single(entries).Name);
+    }
+
+    [Fact]
+    public void BuildBaseSpellEntries_WithoutAColour_DoesNotGrantEverySpell()
+    {
+        var spells = new List<SpellService.SpellRaw>
+        {
+            new() { name = "Red Spell", level = 1, colour = "Red", isAdvanced = false }
+        };
+
+        Assert.Empty(WizardSpellRules.BuildBaseSpellEntries(spells, Array.Empty<string>(), includeGreyBonus: false));
+    }
+
     [Fact]
     public void BuildBaseSpellEntries_Includes_All_NonAdvanced_And_Assigns_Selected_Colour()
     {

@@ -120,11 +120,11 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
     }
 
     public string SpecialistSlotsSummary =>
-        SpecialistSlotsTotal > 0
+        ShowSpecialistSlotsBar
             ? $"Specialist slots: {SpecialistSlotsUsed}/{SpecialistSlotsTotal}"
             : string.Empty;
 
-    public bool ShowSpecialistSlotsBar => SpecialistSlotsTotal > 0;
+    public bool ShowSpecialistSlotsBar => SpecialistSlotsTotal > 0 || SpecialistSlotsUsed > 0;
     public bool ShowSpecialistSlotsLegend => SpecialistSlotLegendItems.Count > 0;
 
     public bool CanAddSpecialistList => SpecialistSlotsTotal > 0 && SpecialistSpellLists.Count == 0;
@@ -379,14 +379,52 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
         ApplyDraftClassTabVisibilityFallback();
     }
 
-    public async Task InitializeAsync()
+    public async Task InitializeAsync(bool includeSpells = true, bool includeMiraclesAndEvocations = true)
     {
         ApplyRaceSpecificVitaeRules();
-        var referenceData = await _dataProvider.LoadReferenceDataAsync();
+        var referenceData = await _dataProvider.LoadReferenceDataAsync(includeSpells, includeMiraclesAndEvocations);
         ApplyReferenceData(referenceData);
         await _abilityService.WarmAbilityDetailsAsync(_draft.AdvancementAbilities);
-        await LoadDraftStateAsync();
+        await LoadDraftStateAsync(includeSpells, includeMiraclesAndEvocations);
         FinalizeInitialization();
+    }
+
+    public IReadOnlyList<SpellListDraft> BuildReviewSpellLists(IReadOnlyList<SpellService.SpellRaw> catalogue)
+    {
+        var selections = GetWizardColourSelections();
+        var spells = catalogue.Where(spell => !spell.nonStandard).ToArray();
+        var lists = new List<SpellListDraft>();
+        var grey = MagicColours.Grey.ToString();
+        var ownsGrey = selections.Contains(grey, StringComparer.OrdinalIgnoreCase);
+        var nonGrey = selections.Where(colour => !colour.Equals(grey, StringComparison.OrdinalIgnoreCase)).ToArray();
+        var greyEntries = !IsSorcorialClass() && (ownsGrey || ShouldIncludeNonGreyWizardGreyBonus(nonGrey))
+            ? WizardSpellRules.BuildReviewHandbookGreyEntries(spells, ownsGrey)
+            : [];
+        var greyNames = greyEntries.Select(entry => entry.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        if (IsSorcorialClass())
+            AddList("Sorcerer Spells", WizardSpellRules.BuildSorcererSpellEntries(spells));
+        else
+            foreach (var colour in nonGrey)
+            {
+                var entries = WizardSpellRules.BuildBaseSpellEntries(spells, [colour], includeGreyBonus: false)
+                    .Where(entry => entry.Level <= 8 && !greyNames.Contains(entry.Name)).ToList();
+                AddList(WizardSpellRules.BuildBaseSpellListLabel([colour]), entries);
+            }
+
+        AddList("Handbook Grey Spells", greyEntries);
+
+        if (lists.Count == 0 && selections.Count == 0)
+            lists.AddRange((_draft.SpellLists ?? []).Where(list => list.IsBaseList && list.Entries?.Count > 0));
+
+        RefreshSpecialistSlots();
+        return lists;
+
+        void AddList(string name, List<SpellListEntryDraft> entries)
+        {
+            if (entries.Count > 0)
+                lists.Add(new SpellListDraft { Name = name, IsBaseList = true, Entries = entries });
+        }
     }
 
     private void ApplyRaceSpecificVitaeRules()
@@ -418,20 +456,26 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
         return string.Equals(normalized, NightsoilRaceName, StringComparison.OrdinalIgnoreCase);
     }
 
-    private async Task LoadDraftStateAsync()
+    private async Task LoadDraftStateAsync(bool includeSpells, bool includeMiraclesAndEvocations)
     {
         LoadAbilitiesFromDraft();
         LoadItemsFromDraft();
-        await RefreshMultiClassesAsync();
-        await RefreshMultiRaceAsync();
+        await RefreshMultiClassesAsync(includeSpells);
+        await RefreshMultiRaceAsync(includeSpells);
         UpdateTabVisibility();
-        if (ShowSpellsTab)
-            EnsureWizardSpellListImported();
-        LoadSpellListsFromDraft();
-        await EnsureWizardBaseListHasEntriesAsync();
-        LoadMiracleListsFromDraft();
-        await LoadEvilStairwayAsync();
-        LoadEvocationListsFromDraft();
+        if (includeSpells)
+        {
+            if (ShowSpellsTab)
+                EnsureWizardSpellListImported();
+            LoadSpellListsFromDraft();
+            await EnsureWizardBaseListHasEntriesAsync();
+        }
+        if (includeMiraclesAndEvocations)
+        {
+            LoadMiracleListsFromDraft();
+            await LoadEvilStairwayAsync();
+            LoadEvocationListsFromDraft();
+        }
     }
 
     private void FinalizeInitialization()
@@ -826,6 +870,7 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
             var normalizedTable = Math.Max(0, ability.Table);
 
             var abilityKey = AbilityKey.Build(ability);
+            _abilityService.CacheAbilityDetails(ability);
             Abilities.Add(new AbilityEntryVm(displayName, normalizedCost, abilityKey, OnAdvancementAbilityEntryChanged));
 
             _abilityOptionsByName[displayName] = new AbilityOption(
@@ -836,7 +881,6 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
                 ability.AvailabilityRules ?? Array.Empty<RuleClause>(),
                 ability.Description ?? string.Empty);
 
-            _abilityService.CacheAbilityDetails(ability);
         }
 
         SelectedAbilityOption = null;
@@ -1033,7 +1077,7 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
         Raise(nameof(HasItems));
     }
 
-    public async Task RefreshMultiClassesAsync()
+    public async Task RefreshMultiClassesAsync(bool includeSpells = true)
     {
         if (!_hasLoadedReferenceData)
             return;
@@ -1119,7 +1163,7 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
             MultiClasses.Add(entry);
 
         UpdateTabVisibility();
-        if (ShowSpellsTab)
+        if (includeSpells && ShowSpellsTab)
         {
             EnsureWizardSpellListImported();
             LoadSpellListsFromDraft();
@@ -1130,7 +1174,7 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
         Raise(nameof(AbilityPointsSummary));
     }
 
-    public async Task RefreshMultiRaceAsync()
+    public async Task RefreshMultiRaceAsync(bool includeSpells = true)
     {
         if (!_hasLoadedReferenceData)
             return;
@@ -1208,7 +1252,7 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
             choiceSetRefs: choiceSetRefs);
 
         UpdateTabVisibility();
-        if (ShowSpellsTab)
+        if (includeSpells && ShowSpellsTab)
         {
             EnsureWizardSpellListImported();
             LoadSpellListsFromDraft();
@@ -1636,11 +1680,12 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
                 RemoveSpecialistSpellLists();
         }
 
-        var baseDraft = _draft.SpellLists.FirstOrDefault(l => l.IsBaseList);
+        var baseDraft = _draft.SpellLists.FirstOrDefault(l => l.IsBaseList && l.GrantedColour == null);
         var specialistDraft = _draft.SpellLists.FirstOrDefault(l => !l.IsBaseList);
         var ordered = new List<SpellListDraft>();
         if (baseDraft != null)
             ordered.Add(baseDraft);
+        ordered.AddRange(_draft.SpellLists.Where(l => l.IsBaseList && l.GrantedColour != null));
         if (specialistDraft != null)
             ordered.Add(specialistDraft);
         if (ordered.Count > 0)
@@ -1659,7 +1704,7 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
             SpellLists.Add(vm);
             if (list.IsBaseList && BaseSpellList == null)
                 BaseSpellList = vm;
-            else
+            else if (!list.IsBaseList)
                 SpecialistSpellLists.Add(vm);
         }
 
@@ -1676,7 +1721,7 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
         if (baseList == null)
             return;
 
-        var specialistLists = _draft.SpellLists.Where(l => !ReferenceEquals(l, baseList)).ToList();
+        var specialistLists = _draft.SpellLists.Where(l => !l.IsBaseList).ToList();
         if (specialistLists.Count <= 1)
             return;
 
@@ -1700,7 +1745,7 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
         }
 
         _draft.SpellLists = _draft.SpellLists
-            .Where(l => ReferenceEquals(l, baseList) || ReferenceEquals(l, primary))
+            .Where(l => l.IsBaseList || ReferenceEquals(l, primary))
             .ToList();
     }
 
@@ -1777,6 +1822,23 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
     private MiracleListVm? GetScripturesMiracleList()
         => MiracleLists.FirstOrDefault(m => m.IsScriptures);
 
+    public async Task<IReadOnlyList<MiracleListDraft>> LoadReviewGuildMiracleListsAsync(
+        IReadOnlyList<MiracleService.MiracRaw> catalogue, long accountVersion)
+    {
+        if (_draft.Guilds.Count == 0)
+            return [];
+
+        var listsTask = GuildMiracleListCatalogue.GetAllAsync();
+        var recordsTask = GuildsService.GetMiracleSearchAsync();
+        await Task.WhenAll(listsTask, recordsTask);
+        LabyrintheSession.Shared.RequireVersion(accountVersion);
+        _guildMiracleLists = await listsTask;
+        _miracleGuildRecords = await recordsTask;
+        _allMiracles = catalogue;
+        return _draft.Guilds.Distinct(StringComparer.OrdinalIgnoreCase)
+            .Select(TryBuildChurchMiracleList).OfType<MiracleListDraft>().ToList();
+    }
+
     private void LoadMiracleListsFromDraft()
     {
         MiracleLists.Clear();
@@ -1784,15 +1846,8 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
         if (_draft.MiracleLists == null)
             _draft.MiracleLists = new List<MiracleListDraft>();
 
-        var baseList = _draft.MiracleLists.FirstOrDefault(l => !l.IsScriptures);
-        if (baseList == null)
-        {
-            baseList = TryBuildChurchMiracleList() ?? new MiracleListDraft
-            {
-                Name = "Base List",
-                IsScriptures = false
-            };
-        }
+        var hermitList = _draft.MiracleLists.FirstOrDefault(list => !list.IsScriptures && !list.IsImported);
+        var baseList = TryBuildChurchMiracleList() ?? hermitList ?? new MiracleListDraft { Name = "Base List" };
 
         var scripturesList = _draft.MiracleLists.FirstOrDefault(l => l.IsScriptures);
         if (scripturesList == null)
@@ -1810,8 +1865,10 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
         scripturesList.IsMinimized = true;
 
         _draft.MiracleLists = new List<MiracleListDraft> { baseList, scripturesList };
+        if (hermitList != null && !ReferenceEquals(hermitList, baseList))
+            _draft.MiracleLists.Add(hermitList);
 
-        foreach (var list in _draft.MiracleLists)
+        foreach (var list in new[] { baseList, scripturesList })
         {
             if (list.IsImported)
             {
@@ -1868,9 +1925,11 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
             OnEvilStairwayValidationChanged);
     }
 
-    private (string? Guild, IReadOnlyDictionary<string, IReadOnlyList<string>>? List) ResolveChurchMiracleList()
+    private (string? Guild, IReadOnlyDictionary<string, IReadOnlyList<string>>? List) ResolveChurchMiracleList(string? membership = null)
     {
-        var (guild, list) = GuildMiracleAccessResolver.ResolveMembership(_draft.Guilds, _guildMiracleLists);
+        var (guild, list) = membership == null
+            ? GuildMiracleAccessResolver.ResolveCharacterMembership(_draft, _guildMiracleLists)
+            : GuildMiracleAccessResolver.ResolveMembership([membership], _guildMiracleLists);
         if (guild == null || list == null || !_miracleGuildRecords.TryGetValue(guild, out var record))
             return (guild, list);
 
@@ -1909,9 +1968,9 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
         return (sourceName, allNames.Count == 0 ? null : allNames);
     }
 
-    private MiracleListDraft? TryBuildChurchMiracleList()
+    private MiracleListDraft? TryBuildChurchMiracleList(string? membership = null)
     {
-        var (church, miracleList) = ResolveChurchMiracleList();
+        var (church, miracleList) = ResolveChurchMiracleList(membership);
         if (church == null || miracleList == null)
             return null;
 
@@ -1926,35 +1985,21 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
             IsScriptures = false
         };
 
-        var allNames = miracleList.Values
-            .SelectMany(v => v)
-            .Select(n => (n ?? string.Empty).Trim())
-            .Where(n => n.Length > 0)
-            .ToList();
-
-        foreach (var entryName in allNames)
+        foreach (var (level, names) in miracleList)
         {
-            var match = _allMiracles.FirstOrDefault(m => string.Equals(m.name, entryName, StringComparison.OrdinalIgnoreCase));
-            if (match != null)
+            var power = int.TryParse(level, out var parsed) ? parsed : 0;
+            foreach (var nameInList in names.Where(value => !string.IsNullOrWhiteSpace(value)))
             {
+                var entryName = nameInList.Trim();
+                var match = _allMiracles.FirstOrDefault(m => m.power == power
+                    && string.Equals(m.name, entryName, StringComparison.OrdinalIgnoreCase));
                 list.Entries.Add(new MiracleListEntryDraft
                 {
-                    Name = match.name ?? string.Empty,
-                    Power = match.power,
-                    Alignment = match.alignment ?? string.Empty,
-                    Sphere = match.sphere ?? string.Empty,
-                    IsAdvanced = match.isAdvanced
-                });
-            }
-            else
-            {
-                list.Entries.Add(new MiracleListEntryDraft
-                {
-                    Name = entryName,
-                    Power = 0,
-                    Alignment = string.Empty,
-                    Sphere = string.Empty,
-                    IsAdvanced = false
+                    Name = match?.name ?? entryName,
+                    Power = power,
+                    Alignment = match?.alignment ?? string.Empty,
+                    Sphere = match?.sphere ?? string.Empty,
+                    IsAdvanced = match?.isAdvanced ?? false
                 });
             }
         }
@@ -1975,23 +2020,19 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
             if (_draft.SpecialisationSelections.TryGetValue("Wizard Colour", out var wizardColour))
                 AddNormalizedWizardSelections(selections, seen, wizardColour);
 
+            foreach (var selection in _draft.SpecialisationSelections.Where(entry =>
+                entry.Key.EndsWith("::Wizard Colour", StringComparison.OrdinalIgnoreCase)))
+                AddNormalizedWizardSelections(selections, seen, selection.Value);
+
             if (_draft.SpecialisationSelections.TryGetValue("Witch Doctor Colour", out var witchDoctorColour))
                 AddNormalizedWizardSelections(selections, seen, witchDoctorColour);
 
             if (_draft.SpecialisationSelections.TryGetValue("Vivomancer Colour", out var vivomancerColour))
                 AddNormalizedWizardSelections(selections, seen, vivomancerColour);
 
-            if (_draft.SpecialisationSelections.TryGetValue(SecondColourAbilityName, out var secondColourSelection))
-            {
-                AddSecondWizardColourSelections(selections, seen, secondColourSelection);
-            }
-            else if (_draft.SpecialisationSelections.TryGetValue(SecondColorAbilityName, out secondColourSelection))
-            {
-                AddSecondWizardColourSelections(selections, seen, secondColourSelection);
-            }
         }
 
-        if (selections.Count == 0 && _draft.Abilities != null)
+        if (_draft.Abilities != null)
         {
             foreach (var ability in _draft.Abilities)
             {
@@ -2015,6 +2056,13 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
 
         foreach (var multiClassSelection in GetMultiClassWizardColourSelections())
             AddNormalizedWizardSelections(selections, seen, multiClassSelection);
+
+        if (HasSecondColourAbility() && _draft.SpecialisationSelections != null)
+        {
+            if (_draft.SpecialisationSelections.TryGetValue(SecondColourAbilityName, out var secondColourSelection)
+                || _draft.SpecialisationSelections.TryGetValue(SecondColorAbilityName, out secondColourSelection))
+                AddSecondWizardColourSelections(selections, seen, secondColourSelection);
+        }
 
         AddSecondWizardColourSelectionsFromAdvancementAbilities(selections, seen);
 
@@ -2163,20 +2211,15 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
             .Where(colour => colour.HasValue)
             .Select(colour => colour!.Value)
             .ToHashSet();
-        ownedColours.UnionWith(GetRaceMagicColours());
+        var racialColours = GetRaceMagicColours();
 
         foreach (var parsedSelection in WizardSpellRules.ParseWizardSelections(raw))
         {
             if (!WizardSpellRules.TryParseMagicColour(parsedSelection, out var parsedColour))
                 continue;
 
-            if (ownedColours.Contains(parsedColour))
-                continue;
-
-            if (MagicColourOppositionRules.AreOpposites(primaryColour.Value, parsedColour))
-                continue;
-
-            if (ownedColours.Any(existing => MagicColourOppositionRules.AreOpposites(existing, parsedColour)))
+            if (!WizardSpellRules.CanChooseSecondColour(parsedColour, ownedColours, _draft.Alignment, IsFaerieRace())
+                || racialColours.Any(colour => MagicColourOppositionRules.AreOpposites(colour, parsedColour)))
                 continue;
 
             var normalized = parsedColour.ToString();
@@ -2187,6 +2230,31 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
             ownedColours.Add(parsedColour);
         }
     }
+
+    private bool IsFaerieRace()
+        => (_draft.Race ?? string.Empty).Contains("Faerie", StringComparison.OrdinalIgnoreCase);
+
+    public IReadOnlyList<string> GetSecondColourOptions()
+    {
+        var selections = GetWizardColourSelections();
+        if (!GetPrimaryWizardColour(selections).HasValue)
+            return Array.Empty<string>();
+
+        var owned = selections
+            .Select(ToMagicColourFromSelection)
+            .Where(colour => colour.HasValue)
+            .Select(colour => colour!.Value)
+            .ToHashSet();
+        var racialColours = GetRaceMagicColours();
+        return Enum.GetValues<MagicColours>()
+            .Where(colour => WizardSpellRules.CanChooseSecondColour(colour, owned, _draft.Alignment, IsFaerieRace())
+                && !racialColours.Any(racial => MagicColourOppositionRules.AreOpposites(racial, colour)))
+            .Select(colour => colour.ToString())
+            .ToList();
+    }
+
+    public void SetSecondColour(string colour)
+        => _draft.SpecialisationSelections[SecondColourAbilityName] = colour;
 
     private bool HasAdvancementAbilityByName(string expectedName)
     {
@@ -2432,9 +2500,10 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
 
         var selectedColours = GetWizardColourSelections();
         var isSorcerer = IsSorcorialClass();
+        var primarySelections = selectedColours.Take(1).ToList();
         var listLabel = isSorcerer
             ? "Sorcerer Spells"
-            : WizardSpellRules.BuildBaseSpellListLabel(selectedColours);
+            : WizardSpellRules.BuildBaseSpellListLabel(primarySelections);
 
         if (_draft.SpellLists == null)
             _draft.SpellLists = new List<SpellListDraft>();
@@ -2463,7 +2532,24 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
             }
         }
 
-        RebuildBaseSpellEntries(baseList, selectedColours);
+        RebuildBaseSpellEntries(baseList, primarySelections);
+
+        var additionalColours = isSorcerer ? new List<string>() : selectedColours.Skip(1).ToList();
+        _draft.SpellLists.RemoveAll(list => list.GrantedColour != null
+            && !additionalColours.Contains(list.GrantedColour, StringComparer.OrdinalIgnoreCase));
+        foreach (var colour in additionalColours)
+        {
+            var list = _draft.SpellLists.FirstOrDefault(entry =>
+                string.Equals(entry.GrantedColour, colour, StringComparison.OrdinalIgnoreCase));
+            if (list == null)
+            {
+                list = new SpellListDraft { IsBaseList = true, GrantedColour = colour, IsMinimized = true };
+                _draft.SpellLists.Add(list);
+            }
+            list.Name = WizardSpellRules.BuildBaseSpellListLabel([colour]);
+            if (_allSpells.Count > 0)
+                list.Entries = WizardSpellRules.BuildBaseSpellEntries(_allSpells, [colour], includeGreyBonus: false);
+        }
     }
 
     private SpellListDraft? FindBaseSpellList()
@@ -2471,7 +2557,7 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
         if (_draft.SpellLists == null || _draft.SpellLists.Count == 0)
             return null;
 
-        var baseList = _draft.SpellLists.FirstOrDefault(l => l.IsBaseList);
+        var baseList = _draft.SpellLists.FirstOrDefault(l => l.IsBaseList && l.GrantedColour == null);
         if (baseList != null)
             return baseList;
 
@@ -2495,9 +2581,6 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
                 _allSpells,
                 selectedColours,
                 ShouldIncludeNonGreyWizardGreyBonus(selectedColours));
-        if (rebuilt.Count == 0 && target.Entries.Count > 0)
-            return;
-
         target.Entries = rebuilt;
     }
 
@@ -2507,17 +2590,6 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
             return false;
 
         if (selectedColours == null || selectedColours.Count == 0)
-            return false;
-
-        if (_draft.ColourChoiceOverride.Count > 0
-            && !_draft.ColourChoiceOverride.Any(s =>
-                WizardSpellRules.TryParseMagicColour(s, out var parsedOverride) && parsedOverride == MagicColours.Grey))
-        {
-            return false;
-        }
-
-        var classRecord = ResolveClassRecord();
-        if (IsVivomancerClass() || IsWarlockClass() || !IsWizardTrackClass(classRecord))
             return false;
 
         if (selectedColours.Any(s => WizardSpellRules.TryParseMagicColour(s, out var parsed) && parsed == MagicColours.Grey))
@@ -2568,7 +2640,7 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
         SpecialistSlotLegendItems = legend;
         SpecialistSlotsUsed = selectedTotal;
         SpecialistSlotsTotal = totalAvailable;
-        SpecialistSlotsSummaryColor = totalAvailable > 0 && selectedTotal > totalAvailable
+        SpecialistSlotsSummaryColor = selectedTotal > totalAvailable
             ? global::labyItems.Theming.ThemePalette.Hex("#B91C1C")
             : global::labyItems.Theming.ThemePalette.Adapt(Colors.Black);
         Raise(nameof(SpecialistSlotsSummary));
@@ -2580,6 +2652,7 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
     private Dictionary<MagicColours, int> GetSelectedSpecialistCountsByColour()
     {
         var counts = new Dictionary<MagicColours, int>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var list in _draft.SpellLists ?? new List<SpellListDraft>())
         {
             if (list.IsBaseList)
@@ -2587,7 +2660,7 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
 
             foreach (var entry in list.Entries ?? new List<SpellListEntryDraft>())
             {
-                if (string.IsNullOrWhiteSpace(entry?.Name))
+                if (string.IsNullOrWhiteSpace(entry?.Name) || !seen.Add(entry.Name.Trim()))
                     continue;
 
                 var colourText = (entry.Colour ?? string.Empty).Trim();
@@ -2959,13 +3032,8 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
         var sb = new StringBuilder();
         sb.AppendLine($"{_draft.Name} - Spells");
 
-        var baseList = _draft.SpellLists?.FirstOrDefault(l => l.IsBaseList);
-        if (baseList != null)
-            AppendSpellListText(sb, string.IsNullOrWhiteSpace(baseList.Name) ? "Base List" : baseList.Name, baseList);
-
-        var specialistList = _draft.SpellLists?.FirstOrDefault(l => !l.IsBaseList);
-        if (specialistList != null)
-            AppendSpellListText(sb, "Specialists", specialistList);
+        foreach (var list in _draft.SpellLists ?? new List<SpellListDraft>())
+            AppendSpellListText(sb, list.IsBaseList ? list.Name : "Specialists", list);
 
         return sb.ToString().TrimEnd();
     }

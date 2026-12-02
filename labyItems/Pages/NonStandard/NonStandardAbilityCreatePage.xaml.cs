@@ -15,6 +15,7 @@ public partial class NonStandardAbilityCreatePage : ContentPage, INotifyProperty
 
     private EvolutionService.AbilityResult _draft = NewDraft();
     private CharacterAssignmentOptionVm? _character;
+    private readonly NonStandardWalletEntry? _existingEntry;
     private bool _isBusy;
 
     public new event PropertyChangedEventHandler? PropertyChanged;
@@ -29,13 +30,21 @@ public partial class NonStandardAbilityCreatePage : ContentPage, INotifyProperty
         BindingContext = this;
     }
 
+    public NonStandardAbilityCreatePage(NonStandardWalletEntry entry) : this()
+    {
+        _existingEntry = entry;
+        _character = NonStandardAppPages.GetAssignedCharacter(entry);
+        Draft = EvolutionService.ReadSavedAbility(entry);
+        Raise(nameof(CharacterName));
+    }
+
     public EvolutionService.AbilityResult Draft
     {
         get => _draft;
         private set { _draft = value; Raise(); Raise(nameof(CanSave)); RefreshCommands(); }
     }
     public string CharacterName => string.IsNullOrWhiteSpace(_character?.Name) ? "No character selected" : _character.Name;
-    public bool CanSave => !IsBusy && _character != null && !string.IsNullOrWhiteSpace(Draft.Index);
+    public bool CanSave => !IsBusy && (_character != null || _existingEntry != null) && !string.IsNullOrWhiteSpace(Draft.Index);
     public bool IsBusy { get => _isBusy; private set { if (_isBusy == value) return; _isBusy = value; Raise(); Raise(nameof(CanSave)); RefreshCommands(); } }
     public ICommand BackCommand { get; }
     public ICommand SearchCommand { get; }
@@ -45,7 +54,7 @@ public partial class NonStandardAbilityCreatePage : ContentPage, INotifyProperty
     protected override void OnAppearing()
     {
         base.OnAppearing();
-        if (_character != null) return;
+        if (_character != null || _existingEntry != null) return;
         var selected = LiteDbService.GetCharacters().OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase).FirstOrDefault();
         if (selected != null) _character = new(selected.Id, selected.Name, selected.PlayerName, selected.Class);
         Raise(nameof(CharacterName)); Raise(nameof(CanSave)); RefreshCommands();
@@ -108,22 +117,23 @@ public partial class NonStandardAbilityCreatePage : ContentPage, INotifyProperty
 
     private async Task SaveAsync()
     {
-        if (!CanSave || _character == null) return;
+        if (!CanSave) return;
         IsBusy = true;
         try
         {
+            var assignment = _character?.Id == _existingEntry?.AssignedCharacterId ? null : _character;
             var payload = new
             {
                 index = Draft.Index.Trim(), desc = Draft.Description, cost = Draft.Cost, table = Draft.Table,
                 available = Draft.Available, canBuyMultiple = Draft.CanBuyMultiple, preReqs = Draft.PreReqs,
                 maxAvailable = Draft.MaxAvailable, asPer = Draft.AsPer, nonStandard = true
             };
-            await NonStandardContentService.SaveAsync(new NonStandardSaveRequest { OwnerAccountKey = _pointsAppOwner,
+            await NonStandardContentService.SaveAsync(new NonStandardSaveRequest { OwnerAccountKey = _pointsAppOwner, ExistingEntry = _existingEntry,
                 EntityType = NonStandardEntityType.Ability, Name = Draft.Index.Trim(), DataJson = JsonSerializer.Serialize(payload),
-                AssignedCharacterId = _character.Id, AssignedCharacterName = _character.Name,
-                AssignedCharacterPlayerName = _character.PlayerName
+                AssignedCharacterId = assignment?.Id, AssignedCharacterName = assignment?.Name,
+                AssignedCharacterPlayerName = assignment?.PlayerName
             });
-            await DisplayAlert("Ability saved", $"'{Draft.Index.Trim()}' was saved for {_character.Name}.", "OK");
+            await DisplayAlert("Ability saved", $"'{Draft.Index.Trim()}' was saved.", "OK");
             await Navigation.PopAsync();
         }
         catch (Exception ex) { await DisplayAlert("Save failed", ex.Message, "OK"); }

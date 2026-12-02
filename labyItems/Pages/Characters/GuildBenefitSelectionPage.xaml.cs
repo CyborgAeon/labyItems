@@ -16,6 +16,7 @@ public partial class GuildBenefitSelectionPage : ContentPage
     private readonly TaskCompletionSource<bool> _doneTcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly Func<IReadOnlyList<GuildBenefitChoiceSummaryRow>>? _refreshRows;
     private readonly string _guildName;
+    private bool _closing;
 
     public GuildBenefitSelectionPage(GuildBenefitChoiceSummaryRow row)
         : this(new[] { row }, row?.GuildName)
@@ -43,22 +44,39 @@ public partial class GuildBenefitSelectionPage : ContentPage
     private void RefreshChoices()
     {
         var choices = _refreshRows?.Invoke();
-        if (choices is { Count: > 0 })
-            BindingContext = new GuildBenefitSelectionPageVm(choices, _guildName, RefreshChoices);
+        if (choices != null)
+        {
+            var previous = (GuildBenefitSelectionPageVm)BindingContext;
+            var updated = new GuildBenefitSelectionPageVm(choices, _guildName, RefreshChoices);
+            foreach (var section in updated.Sections)
+            {
+                var previousSection = previous.Sections.FirstOrDefault(item => item.TierTitle == section.TierTitle);
+                if (previousSection != null)
+                    section.IsExpanded = previousSection.IsExpanded;
+            }
+            BindingContext = updated;
+        }
     }
 
     public Task<bool> Result => _doneTcs.Task;
 
     private async void OnDoneClicked(object sender, EventArgs e)
-    {
-        await Navigation.PopModalAsync();
-        _doneTcs.TrySetResult(true);
-    }
+        => await CloseAsync(completed: true);
 
     protected override bool OnBackButtonPressed()
     {
-        _doneTcs.TrySetResult(false);
-        return base.OnBackButtonPressed();
+        _ = CloseAsync(completed: false);
+        return true;
+    }
+
+    private async Task CloseAsync(bool completed)
+    {
+        if (_closing)
+            return;
+
+        _closing = true;
+        await Navigation.PopModalAsync();
+        _doneTcs.TrySetResult(completed);
     }
 
     private sealed class GuildBenefitSelectionPageVm
@@ -193,14 +211,10 @@ public partial class GuildBenefitSelectionPage : ContentPage
             Options = new ObservableCollection<GuildBenefitSelectionOptionVm>(
                 _row.Options.Select((option, index) =>
                 {
-                    var isLastOddCell = _row.Options.Count % 2 == 1 && index == _row.Options.Count - 1;
                     var vm = new GuildBenefitSelectionOptionVm(
                         option.Label,
                         option.Lines,
                         index,
-                        index / 2,
-                        isLastOddCell ? 0 : index % 2,
-                        isLastOddCell ? 2 : 1,
                         SelectOption);
                     vm.IsSelected = _row.SelectedIndex.HasValue && _row.SelectedIndex.Value - 1 == index;
                     return vm;
@@ -254,17 +268,11 @@ public partial class GuildBenefitSelectionPage : ContentPage
             string label,
             IReadOnlyList<string> lines,
             int index,
-            int row,
-            int column,
-            int columnSpan,
             Action<int> select)
         {
             Label = label;
             Lines = lines;
             Index = index;
-            Row = row;
-            Column = column;
-            ColumnSpan = columnSpan;
             SelectCommand = new Command(() => select(index));
         }
 
@@ -273,9 +281,6 @@ public partial class GuildBenefitSelectionPage : ContentPage
         public string Label { get; }
         public IReadOnlyList<string> Lines { get; }
         public int Index { get; }
-        public int Row { get; }
-        public int Column { get; }
-        public int ColumnSpan { get; }
         public ICommand SelectCommand { get; }
 
         public bool IsSelected

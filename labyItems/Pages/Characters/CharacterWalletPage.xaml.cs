@@ -216,13 +216,28 @@ public partial class CharacterWalletPage : ContentPage
         }
     }
 
+    private async Task OpenReviewAsync(Character character)
+    {
+        try
+        {
+            LabyrintheSession.Shared.RequireVersion(_accountVersion);
+            await Navigation.PushAsync(new CharacterReviewPage(character));
+        }
+        catch (Exception ex)
+        {
+            RuntimeLog.Write("CHARACTER_WALLET_REVIEW", "Failed opening character review.", ex);
+            if (LabyrintheSession.Shared.Version == _accountVersion)
+                await DisplayAlert("Cannot open review", "The character review could not be opened. Please try again.", "OK");
+        }
+    }
+
     private async Task ExecuteActionAsync(CharacterWalletActionVm action)
     {
         var character = action.Character;
         switch (action.Key)
         {
             case CharacterWalletActionVm.ReviewKey:
-                await Navigation.PushAsync(new CharacterReviewPage(character));
+                await OpenReviewAsync(character);
                 break;
 
             case CharacterWalletActionVm.EditKey:

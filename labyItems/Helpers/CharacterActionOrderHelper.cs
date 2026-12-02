@@ -5,17 +5,6 @@ using Microsoft.Maui.Controls;
 
 namespace labyItems.Helpers;
 
-public enum CharacterActionKind
-{
-    ReviewFullDetails,
-    EditCharacter,
-    AdvanceCharacter,
-    ViewBattleboard,
-    ExportBattleboard,
-    ViewMakeSheet,
-    DeleteCharacter
-}
-
 public static class CharacterActionOrderHelper
 {
     public const string ReviewStyleId = "character-action-review";
@@ -24,6 +13,7 @@ public static class CharacterActionOrderHelper
     public const string BattleboardStyleId = "character-action-battleboard";
     public const string MakeSheetStyleId = "character-action-makesheet";
     public const string ExportStyleId = "character-action-export";
+    public const string AppsStyleId = "character-action-apps";
     public const string DeleteStyleId = "character-action-delete";
 
     private static readonly IReadOnlyList<CharacterActionKind> CanonicalOrder =
@@ -34,6 +24,7 @@ public static class CharacterActionOrderHelper
         CharacterActionKind.ViewBattleboard,
         CharacterActionKind.ExportBattleboard,
         CharacterActionKind.ViewMakeSheet,
+        CharacterActionKind.ViewApps,
         CharacterActionKind.DeleteCharacter
     ];
 
@@ -51,6 +42,7 @@ public static class CharacterActionOrderHelper
             [BattleboardStyleId] = CharacterActionKind.ViewBattleboard,
             [ExportStyleId] = CharacterActionKind.ExportBattleboard,
             [MakeSheetStyleId] = CharacterActionKind.ViewMakeSheet,
+            [AppsStyleId] = CharacterActionKind.ViewApps,
             [DeleteStyleId] = CharacterActionKind.DeleteCharacter
         };
 

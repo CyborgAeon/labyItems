@@ -1,14 +1,21 @@
+using labyItems.Models.Characters;
+
 namespace labyItems.Services.Guilds;
 
 public static class GuildMiracleAccessResolver
 {
+    public static (string? Guild, IReadOnlyDictionary<string, IReadOnlyList<string>>? List) ResolveCharacterMembership(
+        CharacterDraft draft,
+        IReadOnlyDictionary<string, IReadOnlyDictionary<string, IReadOnlyList<string>>> lists)
+        => ResolveMembership(draft.Guilds, lists);
+
     public static (string? Guild, IReadOnlyDictionary<string, IReadOnlyList<string>>? List) ResolveMembership(
         IEnumerable<string>? memberships,
         IReadOnlyDictionary<string, IReadOnlyDictionary<string, IReadOnlyList<string>>> lists)
     {
         foreach (var guild in memberships ?? Enumerable.Empty<string>())
         {
-            if (!string.IsNullOrWhiteSpace(guild) && lists.TryGetValue(guild, out var list) && list.Count > 0)
+            if (!string.IsNullOrWhiteSpace(guild) && lists.TryGetValue(guild, out var list) && list.Values.Any(entries => entries.Count > 0))
                 return (guild, list);
         }
 

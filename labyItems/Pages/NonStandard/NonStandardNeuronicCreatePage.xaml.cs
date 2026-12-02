@@ -15,6 +15,7 @@ public partial class NonStandardNeuronicCreatePage : ContentPage, INotifyPropert
     private readonly string _pointsAppOwner = PointsAppAccess.CurrentOwnerKey ?? string.Empty;
     private NeuronicService.NeuronicRaw _draft = new();
     private CharacterAssignmentOptionVm? _character;
+    private readonly NonStandardWalletEntry? _existingEntry;
     private bool _isBusy;
     public new event PropertyChangedEventHandler? PropertyChanged;
     public NonStandardNeuronicCreatePage()
@@ -25,12 +26,20 @@ public partial class NonStandardNeuronicCreatePage : ContentPage, INotifyPropert
         SaveCommand = new Command(async () => await SaveAsync(), () => CanSave);
         InitializeComponent(); BindingContext = this;
     }
+    public NonStandardNeuronicCreatePage(NonStandardWalletEntry entry) : this()
+    {
+        _existingEntry = entry;
+        _character = NonStandardAppPages.GetAssignedCharacter(entry);
+        Draft = NeuronicService.ReadSavedApp(entry);
+        Raise(nameof(CharacterName));
+    }
+
     public NeuronicService.NeuronicRaw Draft { get => _draft; private set { _draft = value; Raise(); Raise(nameof(CanSave)); Refresh(); } }
     public string CharacterName => _character?.Name ?? "No character selected";
-    public bool CanSave => !IsBusy && _character != null && !string.IsNullOrWhiteSpace(Draft.name);
+    public bool CanSave => !IsBusy && (_character != null || _existingEntry != null) && !string.IsNullOrWhiteSpace(Draft.name);
     public bool IsBusy { get => _isBusy; private set { _isBusy = value; Raise(); Raise(nameof(CanSave)); Refresh(); } }
     public ICommand BackCommand { get; } public ICommand SearchCommand { get; } public ICommand ChooseCharacterCommand { get; } public ICommand SaveCommand { get; }
-    protected override void OnAppearing() { base.OnAppearing(); if (_character != null) return; var c = LiteDbService.GetCharacters().OrderBy(x => x.Name).FirstOrDefault(); if (c != null) _character = new(c.Id,c.Name,c.PlayerName,c.Class); Raise(nameof(CharacterName)); Raise(nameof(CanSave)); Refresh(); }
+    protected override void OnAppearing() { base.OnAppearing(); if (_character != null || _existingEntry != null) return; var c = LiteDbService.GetCharacters().OrderBy(x => x.Name).FirstOrDefault(); if (c != null) _character = new(c.Id,c.Name,c.PlayerName,c.Class); Raise(nameof(CharacterName)); Raise(nameof(CanSave)); Refresh(); }
     private async Task SearchAsync() { var picked = await MpCatalogSearch.PickNeuronicTemplateAsync(Navigation, await NeuronicService.GetAllAsync()); if (picked != null) Draft = Clone(picked); }
     private async Task ChooseCharacterAsync() { var selected=await CharacterAssignmentPage.PickAsync(Navigation,_character?.Id); if(selected==null)return; _character=selected; Raise(nameof(CharacterName)); Raise(nameof(CanSave)); Refresh(); }
     private async void OnFieldEditRequested(object? sender, NeuronicFieldEditRequestedEventArgs e)
@@ -52,7 +61,41 @@ public partial class NonStandardNeuronicCreatePage : ContentPage, INotifyPropert
         }
         Draft=d;
     }
-    private async Task SaveAsync(){if(!CanSave||_character==null)return;IsBusy=true;try{Draft.tree=NeuronicService.FormatType(Draft.Type==NeuroOptionType.None?NeuronicService.ParseType(Draft.tree):Draft.Type);await NonStandardContentService.SaveAsync(new(){OwnerAccountKey=_pointsAppOwner,EntityType=NonStandardEntityType.Neuronic,Name=Draft.name.Trim(),DataJson=JsonSerializer.Serialize(Draft),AssignedCharacterId=_character.Id,AssignedCharacterName=_character.Name,AssignedCharacterPlayerName=_character.PlayerName});await DisplayAlert("Neuronic saved",$"'{Draft.name.Trim()}' was saved for {_character.Name}.","OK");await Navigation.PopAsync();}catch(Exception ex){await DisplayAlert("Save failed",ex.Message,"OK");}finally{IsBusy=false;}}
+    private async Task SaveAsync()
+    {
+        if (!CanSave)
+            return;
+
+        IsBusy = true;
+        try
+        {
+            var assignment = _character?.Id == _existingEntry?.AssignedCharacterId ? null : _character;
+            var type = Draft.Type == NeuroOptionType.None ? NeuronicService.ParseType(Draft.tree) : Draft.Type;
+            Draft.tree = NeuronicService.FormatType(type);
+            await NonStandardContentService.SaveAsync(new NonStandardSaveRequest
+            {
+                OwnerAccountKey = _pointsAppOwner,
+                ExistingEntry = _existingEntry,
+                EntityType = NonStandardEntityType.Neuronic,
+                Name = Draft.name.Trim(),
+                DataJson = JsonSerializer.Serialize(Draft),
+                AssignedCharacterId = assignment?.Id,
+                AssignedCharacterName = assignment?.Name,
+                AssignedCharacterPlayerName = assignment?.PlayerName
+            });
+            await DisplayAlert("Neuronic saved", $"'{Draft.name.Trim()}' was saved.", "OK");
+            await Navigation.PopAsync();
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlert("Save failed", ex.Message, "OK");
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
     private async Task<string> Prompt(string title,string message,string initial,Keyboard? keyboard=null)=>(await DisplayPromptAsync(title,message,"Apply","Cancel",initialValue:initial??"",keyboard:keyboard??Keyboard.Default))??initial??"";
     private static NeuronicService.NeuronicRaw Clone(NeuronicService.NeuronicRaw value)
     {

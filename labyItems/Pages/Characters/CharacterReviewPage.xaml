@@ -12,6 +12,40 @@
     NavigationPage.HasNavigationBar="False"
     Shell.NavBarIsVisible="False">
 
+    <ContentPage.Resources>
+        <DataTemplate x:Key="ReviewPowerListCard">
+            <controls:ExpandableSectionCard HeaderText="{Binding Title}" IsExpanded="False">
+                <controls:ExpandableSectionCard.BodyContent>
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="{Binding Subtitle}"
+                               IsVisible="{Binding HasSubtitle}"
+                               TextColor="{StaticResource MutedTextColor}" />
+                        <Button Text="{Binding ActionLabel}" IsVisible="{Binding HasAction}"
+                                HorizontalOptions="End" CommandParameter="{Binding ActionKey}"
+                                Clicked="OnPowerListAddClicked" />
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Entries}" Spacing="4">
+                            <BindableLayout.EmptyView>
+                                <Label Text="No entries yet." TextColor="{StaticResource MutedTextColor}" />
+                            </BindableLayout.EmptyView>
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate>
+                                    <controls:ListItemRowView PrimaryText="{Binding PrimaryText}"
+                                                              SecondaryText="{Binding SecondaryText}"
+                                                              ShowSecondaryText="{Binding HasSecondaryText}"
+                                                              ShowInfo="True"
+                                                              ShowDelete="{Binding CanRemoveFromPowerList}"
+                                                              ActionCommandParameter="{Binding .}"
+                                                              InfoClicked="OnReviewEntryInfoClicked"
+                                                              DeleteClicked="OnPowerListRemoveClicked" />
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+                </controls:ExpandableSectionCard.BodyContent>
+            </controls:ExpandableSectionCard>
+        </DataTemplate>
+    </ContentPage.Resources>
+
     <Grid Padding="0"
           RowDefinitions="Auto,*">
         <VerticalStackLayout x:Name="HeaderPanel"
@@ -363,6 +397,15 @@
                                              ChevronColor="{StaticResource OnVelvetTextColor}"
                                              Clicked="OnManufacturingClicked" />
 
+                <controls:GlyphActionRowView Text="Apps"
+                                             StyleId="{x:Static helpers:CharacterActionOrderHelper.AppsStyleId}"
+                                             IsVisible="{Binding CanOpenApps}"
+                                             Glyph="{x:Static helpers:FontAwesomeGlyphs.ExternalLink}"
+                                             BorderColor="{StaticResource OnVelvetTextColor}"
+                                             NormalTextColor="{StaticResource OnVelvetTextColor}"
+                                             ChevronColor="{StaticResource OnVelvetTextColor}"
+                                             Clicked="OnAppsClicked" />
+
                 <controls:GlyphActionRowView AutomationProperties.Name="Delete character"
                                              StyleId="{x:Static helpers:CharacterActionOrderHelper.DeleteStyleId}"
                                              Text="Delete character"
@@ -439,7 +482,7 @@
                     </Grid>
                     <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="8">
                         <Picker ItemsSource="{Binding AvailableSpendNames}"
-                                SelectedItem="{Binding SelectedSpendName, Mode=TwoWay}"
+                                SelectedItem="{Binding SelectedSpendName, Mode=OneWay}"
                                 SelectedIndexChanged="OnSpendSelected" />
                         <Button Grid.Column="1"
                                 Text="New spend"
@@ -471,198 +514,175 @@
                         </CollectionView.ItemTemplate>
                     </CollectionView>
                 </Grid>
-                <ScrollView x:Name="SpellsSectionView"
-                            IsVisible="False">
-                    <VerticalStackLayout Padding="16"
-                                         Spacing="14">
-                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding SpellReviewGroups}"
+                <Grid x:Name="GuildsSectionView"
+                      IsVisible="False"
+                      Padding="12"
+                      RowDefinitions="Auto,Auto,*"
+                      RowSpacing="8">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <Picker Title="Spend"
+                                ItemsSource="{Binding AvailableSpendNames}"
+                                SelectedItem="{Binding SelectedSpendName, Mode=OneWay}"
+                                SelectedIndexChanged="OnSpendSelected" />
+                        <Button Grid.Column="1"
+                                Text="Manage guilds"
+                                Clicked="OnManageGuildsClicked" />
+                    </Grid>
+                    <Grid Grid.Row="1" Padding="4,0" ColumnDefinitions="*,64,60,104" ColumnSpacing="4">
+                        <Label Text="Guild" Style="{StaticResource KeyInfoLabelStyle}" />
+                        <Label Grid.Column="1" Text="Type" Style="{StaticResource KeyInfoLabelStyle}" />
+                        <Label Grid.Column="2" Text="State" HorizontalTextAlignment="Center" Style="{StaticResource KeyInfoLabelStyle}" />
+                    </Grid>
+                    <CollectionView Grid.Row="2"
+                                    ItemsSource="{Binding Source={x:Reference RootPage}, Path=SelectedGuildRows}"
+                                    ItemSizingStrategy="MeasureAllItems"
+                                    SelectionMode="None">
+                        <CollectionView.EmptyView>
+                            <Label Text="No guilds selected."
+                                   TextColor="{StaticResource MutedTextColor}"
+                                   HorizontalTextAlignment="Center"
+                                   Margin="0,24" />
+                        </CollectionView.EmptyView>
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate x:DataType="viewModels:GuildReviewSummaryRowVm">
+                                <controls:ListItemRowView PrimaryText="{Binding GuildName}"
+                                                          PrimaryTextMaxLines="2"
+                                                          SecondaryText="{Binding GuildType}"
+                                                          SecondaryTextSize="12"
+                                                          SecondaryTextAlignment="Start"
+                                                          SecondaryColumnWidth="64"
+                                                          ShowSecondaryText="True"
+                                                          TertiaryText="{Binding ActivityText}"
+                                                          TertiaryColumnWidth="60"
+                                                          ShowTertiaryText="True"
+                                                          ContentPadding="4,0"
+                                                          ColumnSpacing="4"
+                                                          ActionWidth="23"
+                                                          ActionHeight="44"
+                                                          ShowFirstAction="True"
+                                                          FirstActionGlyph="{x:Static helpers:FontAwesomeGlyphs.EditSquare}"
+                                                          FirstActionAccessibilityText="Edit guild choices"
+                                                          FirstActionCommand="{Binding Source={x:Reference RootPage}, Path=EditGuildChoicesCommand}"
+                                                          ShowSecondAction="True"
+                                                          SecondActionGlyph="{Binding ActivityGlyph}"
+                                                          SecondActionAccessibilityText="{Binding ActivityActionText}"
+                                                          SecondActionCommand="{Binding Source={x:Reference RootPage}, Path=ToggleGuildActivityCommand}"
+                                                          ShowInfo="True"
+                                                          ShowDelete="True"
+                                                          ActionCommandParameter="{Binding .}"
+                                                          InfoClicked="OnGuildInfoClicked"
+                                                          DeleteClicked="OnRemoveGuildClicked">
+                                    <controls:ListItemRowView.Triggers>
+                                        <DataTrigger TargetType="controls:ListItemRowView"
+                                                     Binding="{Binding HasMissingChoices}"
+                                                     Value="True">
+                                            <Setter Property="RowBackgroundColor"
+                                                    Value="{StaticResource SelectedSurfaceBackgroundColor}" />
+                                        </DataTrigger>
+                                    </controls:ListItemRowView.Triggers>
+                                </controls:ListItemRowView>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+                </Grid>
+                <ScrollView x:Name="SpellsSectionView" IsVisible="False">
+                    <VerticalStackLayout Padding="16" Spacing="12">
+                        <VerticalStackLayout x:Name="SpellCards"
+                                             BindableLayout.ItemsSource="{Binding SpellReviewGroups}"
                                              Spacing="12">
                             <BindableLayout.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Style="{StaticResource SectionCardBorderStyle}">
-                                        <VerticalStackLayout Spacing="8">
-                                            <Grid ColumnDefinitions="*,Auto"
-                                                  ColumnSpacing="8">
-                                                <Label Text="{Binding Title}"
-                                                       FontAttributes="Bold"
-                                                       VerticalTextAlignment="Center" />
-                                                <Button Grid.Column="1"
-                                                        Text="{x:Static helpers:FontAwesomeGlyphs.Edit}"
-                                                        FontFamily="FASolid"
-                                                        FontSize="14"
-                                                        Padding="0"
-                                                        BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
-                                                        TextColor="{StaticResource SubtleTextColor}"
-                                                        HeightRequest="24"
-                                                        WidthRequest="24"
-                                                        MinimumHeightRequest="0"
-                                                        MinimumWidthRequest="0"
-                                                        AutomationProperties.Name="Edit spells"
-                                                        Clicked="OnEditAdvancementTabClicked"
-                                                        CommandParameter="spells" />
-                                            </Grid>
-                                            <Label Text="{Binding Subtitle}"
-                                                   FontSize="12"
-                                                   TextColor="{StaticResource MutedTextColor}"
-                                                   IsVisible="{Binding HasSubtitle}" />
-                                            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Entries}"
-                                                                 Spacing="6">
+                                    <controls:ExpandableSectionCard x:Name="SpellListCard"
+                                                                    HeaderText="{Binding Title}"
+                                                                    IsExpanded="False">
+                                        <controls:ExpandableSectionCard.BodyContent>
+                                            <VerticalStackLayout Spacing="4">
+                                                <VerticalStackLayout.Triggers>
+                                                    <DataTrigger TargetType="VerticalStackLayout"
+                                                                 Binding="{Binding Source={x:Reference SpellListCard}, Path=IsExpanded}"
+                                                                 Value="True">
+                                                        <Setter Property="BindableLayout.ItemsSource" Value="{Binding Entries}" />
+                                                    </DataTrigger>
+                                                </VerticalStackLayout.Triggers>
                                                 <BindableLayout.ItemTemplate>
                                                     <DataTemplate>
-                                                        <controls:ListItemRowView PrimaryText="{Binding PrimaryText}" SecondaryText="{Binding SecondaryText}" ShowSecondaryText="{Binding HasSecondaryText}" ShowInfo="True" ActionCommandParameter="{Binding .}" InfoClicked="OnReviewEntryInfoClicked"/>
+                                                        <controls:ListItemRowView PrimaryText="{Binding PrimaryText}"
+                                                                                  SecondaryText="{Binding SecondaryText}"
+                                                                                  ShowSecondaryText="True"
+                                                                                  ShowInfo="True"
+                                                                                  ActionCommandParameter="{Binding .}"
+                                                                                  InfoClicked="OnReviewEntryInfoClicked" />
                                                     </DataTemplate>
                                                 </BindableLayout.ItemTemplate>
                                             </VerticalStackLayout>
-                                        </VerticalStackLayout>
-                                    </Border>
+                                        </controls:ExpandableSectionCard.BodyContent>
+                                    </controls:ExpandableSectionCard>
                                 </DataTemplate>
                             </BindableLayout.ItemTemplate>
                         </VerticalStackLayout>
-                        <Label Text="No Spells Selected Yet&#10;&#10;Spells are selected during advancement."
+                        <controls:ExpandableSectionCard x:Name="SpecialistCard"
+                                                        HeaderText="Specialists"
+                                                        IsExpanded="False"
+                                                        IsVisible="{Binding HasSpecialistReview}">
+                            <controls:ExpandableSectionCard.BodyContent>
+                                <VerticalStackLayout Spacing="10">
+                                    <Button Text="Edit specialists"
+                                            HorizontalOptions="End"
+                                            Clicked="OnEditAdvancementTabClicked"
+                                            CommandParameter="spells" />
+                                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding Source={x:Reference RootPage}, Path=SpecialistReviewEntries}"
+                                                         Spacing="4">
+                                        <BindableLayout.EmptyView>
+                                            <Label Text="No specialists selected." TextColor="{StaticResource MutedTextColor}" />
+                                        </BindableLayout.EmptyView>
+                                        <BindableLayout.ItemTemplate>
+                                            <DataTemplate>
+                                                <controls:ListItemRowView PrimaryText="{Binding PrimaryText}"
+                                                                          SecondaryText="{Binding SecondaryText}"
+                                                                          ShowSecondaryText="True"
+                                                                          ShowInfo="True"
+                                                                          ActionCommandParameter="{Binding .}"
+                                                                          InfoClicked="OnReviewEntryInfoClicked" />
+                                            </DataTemplate>
+                                        </BindableLayout.ItemTemplate>
+                                    </VerticalStackLayout>
+                                    <controls:SpecialistSlotChart BindingContext="{Binding Source={x:Reference RootPage}, Path=SpellSlotSummary}" />
+                                </VerticalStackLayout>
+                            </controls:ExpandableSectionCard.BodyContent>
+                        </controls:ExpandableSectionCard>
+                        <Label Text="No base spells available."
                                HorizontalTextAlignment="Center"
                                TextColor="{StaticResource MutedTextColor}"
                                IsVisible="{Binding HasSpellReviewGroups, Converter={StaticResource InverseBoolConverter}}" />
                     </VerticalStackLayout>
                 </ScrollView>
-                <ScrollView x:Name="MiraclesSectionView"
-                            IsVisible="False">
-                    <VerticalStackLayout Padding="16"
-                                         Spacing="14">
-                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding MiracleReviewGroups}"
-                                             Spacing="12">
-                            <BindableLayout.ItemTemplate>
-                                <DataTemplate>
-                                    <Border Style="{StaticResource SectionCardBorderStyle}">
-                                        <VerticalStackLayout Spacing="8">
-                                            <Grid ColumnDefinitions="*,Auto"
-                                                  ColumnSpacing="8">
-                                                <Label Text="{Binding Title}"
-                                                       FontAttributes="Bold"
-                                                       VerticalTextAlignment="Center" />
-                                                <Button Grid.Column="1"
-                                                        Text="{x:Static helpers:FontAwesomeGlyphs.Edit}"
-                                                        FontFamily="FASolid"
-                                                        FontSize="14"
-                                                        Padding="0"
-                                                        BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
-                                                        TextColor="{StaticResource SubtleTextColor}"
-                                                        HeightRequest="24"
-                                                        WidthRequest="24"
-                                                        MinimumHeightRequest="0"
-                                                        MinimumWidthRequest="0"
-                                                        AutomationProperties.Name="Edit miracles"
-                                                        Clicked="OnEditAdvancementTabClicked"
-                                                        CommandParameter="miracles" />
-                                            </Grid>
-                                            <Label Text="{Binding Subtitle}"
-                                                   FontSize="12"
-                                                   TextColor="{StaticResource MutedTextColor}"
-                                                   IsVisible="{Binding HasSubtitle}" />
-                                            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Entries}"
-                                                                 Spacing="6">
-                                                <BindableLayout.ItemTemplate>
-                                                    <DataTemplate>
-                                                        <controls:ListItemRowView PrimaryText="{Binding PrimaryText}" SecondaryText="{Binding SecondaryText}" ShowSecondaryText="{Binding HasSecondaryText}" ShowInfo="True" ActionCommandParameter="{Binding .}" InfoClicked="OnReviewEntryInfoClicked"/>
-                                                    </DataTemplate>
-                                                </BindableLayout.ItemTemplate>
-                                            </VerticalStackLayout>
-                                        </VerticalStackLayout>
-                                    </Border>
-                                </DataTemplate>
-                            </BindableLayout.ItemTemplate>
-                        </VerticalStackLayout>
-                        <Label Text="No Miracles Selected Yet&#10;&#10;Miracles are selected during advancement."
-                               HorizontalTextAlignment="Center"
-                               TextColor="{StaticResource MutedTextColor}"
-                               IsVisible="{Binding HasMiracleReviewGroups, Converter={StaticResource InverseBoolConverter}}" />
+                <ScrollView x:Name="MiraclesSectionView" IsVisible="False">
+                    <VerticalStackLayout x:Name="MiracleCards" Padding="16" Spacing="12"
+                                         BindableLayout.ItemsSource="{Binding MiracleReviewGroups}"
+                                         BindableLayout.ItemTemplate="{StaticResource ReviewPowerListCard}">
+                        <BindableLayout.EmptyView>
+                            <Label Text="No miracles recorded." TextColor="{StaticResource MutedTextColor}" />
+                        </BindableLayout.EmptyView>
                     </VerticalStackLayout>
                 </ScrollView>
-                <ScrollView x:Name="EvocationsSectionView"
-                            IsVisible="False">
-                    <VerticalStackLayout Padding="16"
-                                         Spacing="14">
-                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding EvocationReviewGroups}"
-                                             Spacing="12">
-                            <BindableLayout.ItemTemplate>
-                                <DataTemplate>
-                                    <Border Style="{StaticResource SectionCardBorderStyle}">
-                                        <VerticalStackLayout Spacing="8">
-                                            <Grid ColumnDefinitions="*,Auto"
-                                                  ColumnSpacing="8">
-                                                <Label Text="{Binding Title}"
-                                                       FontAttributes="Bold"
-                                                       VerticalTextAlignment="Center" />
-                                                <Button Grid.Column="1"
-                                                        Text="{x:Static helpers:FontAwesomeGlyphs.Edit}"
-                                                        FontFamily="FASolid"
-                                                        FontSize="14"
-                                                        Padding="0"
-                                                        BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
-                                                        TextColor="{StaticResource SubtleTextColor}"
-                                                        HeightRequest="24"
-                                                        WidthRequest="24"
-                                                        MinimumHeightRequest="0"
-                                                        MinimumWidthRequest="0"
-                                                        AutomationProperties.Name="Edit evocations"
-                                                        Clicked="OnEditAdvancementTabClicked"
-                                                        CommandParameter="evocations" />
-                                            </Grid>
-                                            <Label Text="{Binding Subtitle}"
-                                                   FontSize="12"
-                                                   TextColor="{StaticResource MutedTextColor}"
-                                                   IsVisible="{Binding HasSubtitle}" />
-                                            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Entries}"
-                                                                 Spacing="6">
-                                                <BindableLayout.ItemTemplate>
-                                                    <DataTemplate>
-                                                        <controls:ListItemRowView PrimaryText="{Binding PrimaryText}" SecondaryText="{Binding SecondaryText}" ShowSecondaryText="{Binding HasSecondaryText}" ShowInfo="True" ActionCommandParameter="{Binding .}" InfoClicked="OnReviewEntryInfoClicked"/>
-                                                    </DataTemplate>
-                                                </BindableLayout.ItemTemplate>
-                                            </VerticalStackLayout>
-                                        </VerticalStackLayout>
-                                    </Border>
-                                </DataTemplate>
-                            </BindableLayout.ItemTemplate>
-                        </VerticalStackLayout>
-                        <Label Text="No Evocations Selected Yet&#10;&#10;Evocations are selected during advancement."
-                               HorizontalTextAlignment="Center"
-                               TextColor="{StaticResource MutedTextColor}"
-                               IsVisible="{Binding HasEvocationReviewGroups, Converter={StaticResource InverseBoolConverter}}" />
-                    </VerticalStackLayout>
-                </ScrollView>
-                <ScrollView x:Name="NeuronicsSectionView"
-                            IsVisible="False">
-                    <VerticalStackLayout Padding="16"
-                                         Spacing="14">
-                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding NeuronicReviewGroups}"
-                                             Spacing="12">
-                            <BindableLayout.ItemTemplate>
-                                <DataTemplate>
-                                    <Border Style="{StaticResource SectionCardBorderStyle}">
-                                        <VerticalStackLayout Spacing="8">
-                                            <Label Text="{Binding Title}"
-                                                   FontAttributes="Bold" />
-                                            <Label Text="{Binding Subtitle}"
-                                                   FontSize="12"
-                                                   TextColor="{StaticResource MutedTextColor}"
-                                                   IsVisible="{Binding HasSubtitle}" />
-                                            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Entries}"
-                                                                 Spacing="6">
-                                                <BindableLayout.ItemTemplate>
-                                                    <DataTemplate>
-                                                        <controls:ListItemRowView PrimaryText="{Binding PrimaryText}" SecondaryText="{Binding SecondaryText}" ShowSecondaryText="{Binding HasSecondaryText}" ShowInfo="True" ActionCommandParameter="{Binding .}" InfoClicked="OnReviewEntryInfoClicked"/>
-                                                    </DataTemplate>
-                                                </BindableLayout.ItemTemplate>
-                                            </VerticalStackLayout>
-                                        </VerticalStackLayout>
-                                    </Border>
-                                </DataTemplate>
-                            </BindableLayout.ItemTemplate>
-                        </VerticalStackLayout>
-                        <Label Text="No Neuronics Selected Yet&#10;&#10;Neuronics are selected during advancement."
-                               HorizontalTextAlignment="Center"
-                               TextColor="{StaticResource MutedTextColor}"
-                               IsVisible="{Binding HasNeuronicReviewGroups, Converter={StaticResource InverseBoolConverter}}" />
+                <Grid x:Name="EvocationsSectionView" IsVisible="False"
+                      Padding="16" RowDefinitions="Auto,*" RowSpacing="8">
+                    <Picker Title="Spend" ItemsSource="{Binding AvailableSpendNames}"
+                            SelectedItem="{Binding SelectedSpendName, Mode=OneWay}"
+                            SelectedIndexChanged="OnSpendSelected" />
+                    <ScrollView Grid.Row="1">
+                        <VerticalStackLayout x:Name="EvocationCards" Spacing="12"
+                                             BindableLayout.ItemsSource="{Binding EvocationReviewGroups}"
+                                             BindableLayout.ItemTemplate="{StaticResource ReviewPowerListCard}" />
+                    </ScrollView>
+                </Grid>
+                <ScrollView x:Name="NeuronicsSectionView" IsVisible="False">
+                    <VerticalStackLayout x:Name="NeuronicCards" Padding="16" Spacing="12"
+                                         BindableLayout.ItemsSource="{Binding NeuronicReviewGroups}"
+                                         BindableLayout.ItemTemplate="{StaticResource ReviewPowerListCard}">
+                        <BindableLayout.EmptyView>
+                            <Label Text="No neuronics acquired." TextColor="{StaticResource MutedTextColor}" />
+                        </BindableLayout.EmptyView>
                     </VerticalStackLayout>
                 </ScrollView>
                 <ScrollView x:Name="ItemsSectionView"

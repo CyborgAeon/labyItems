@@ -5,19 +5,22 @@ namespace labyItems.Services;
 
 public sealed class AdvanceCharacterDataProvider : IAdvanceCharacterDataProvider
 {
-    public async Task<AdvanceCharacterReferenceData> LoadReferenceDataAsync()
+    public async Task<AdvanceCharacterReferenceData> LoadReferenceDataAsync(bool includeSpells = true, bool includeMiraclesAndEvocations = true)
     {
         var dbInitializer = ServiceHelper.ResolveService<IDatabaseInitializer>();
         if (dbInitializer != null)
             await dbInitializer.InitializeAsync();
 
-        var guildMiracleListsTask = GuildMiracleListCatalogue.GetAllAsync();
-        var guildsTask = GuildsService.GetMiracleSearchAsync();
+        var guildMiracleListsTask = includeMiraclesAndEvocations ? GuildMiracleListCatalogue.GetAllAsync()
+            : Task.FromResult<IReadOnlyDictionary<string, IReadOnlyDictionary<string, IReadOnlyList<string>>>>(
+                new Dictionary<string, IReadOnlyDictionary<string, IReadOnlyList<string>>>());
+        var guildsTask = includeMiraclesAndEvocations ? GuildsService.GetMiracleSearchAsync()
+            : Task.FromResult(new Dictionary<string, labyItems.Models.Guilds.GuildRecord>());
         var classesTask = ClassService.GetAllAsync();
         var racesTask = PeopleService.GetAllAsync();
-        var miraclesTask = MiracleService.GetAllAsync();
-        var spellsTask = SpellService.GetAllAsync();
-        var evocationsTask = EvocationCatalogService.GetAllAsync();
+        var miraclesTask = includeMiraclesAndEvocations ? MiracleService.GetAllAsync() : Task.FromResult<IReadOnlyList<MiracleService.MiracRaw>>([]);
+        var spellsTask = includeSpells ? SpellService.GetAllAsync() : Task.FromResult(new List<SpellService.SpellRaw>());
+        var evocationsTask = includeMiraclesAndEvocations ? EvocationCatalogService.GetAllAsync() : Task.FromResult<IReadOnlyList<DruidEvocationService.EvocRaw>>([]);
 
         await Task.WhenAll(
             guildMiracleListsTask,

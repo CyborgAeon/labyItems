@@ -27,6 +27,7 @@ public sealed class SpellListDraft
 {
     public string Name { get; set; } = "Spell List";
     public bool IsBaseList { get; set; }
+    public string? GrantedColour { get; set; }
     public bool IsMinimized { get; set; }
     public List<SpellListEntryDraft> Entries { get; set; } = new();
 }

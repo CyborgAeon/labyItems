@@ -8,13 +8,21 @@ public static class GuildCharacterBenefitResolver
 {
     public static GuildGrantResolutionResult ResolveGrants(
         GuildRecord record, CharacterDraft draft, string guildName,
-        Func<string, IEnumerable<string>?>? resolveContextField = null)
+        Func<string, IEnumerable<string>?>? resolveContextField = null, GuildBenefitTier? throughTier = null,
+        bool includeInactive = false)
     {
+        if (!includeInactive && !draft.IsGuildActive(guildName))
+            return GuildGrantResolver.Resolve([], new GuildGrantResolutionContext());
+
         GuildGrantResolutionContext context;
         lock (draft.GuildSelectionGate)
         {
             var membership = draft.GuildGrantSelections?.GetValueOrDefault(guildName);
-            var adventure = draft.AdventureGuildGrantSelections.GetValueOrDefault(guildName);
+            var adventure = new Dictionary<string, List<string>>(
+                draft.AdventureGuildGrantSelections.GetValueOrDefault(guildName) ?? new(),
+                StringComparer.OrdinalIgnoreCase);
+            foreach (var selection in membership ?? new())
+                adventure[selection.Key] = selection.Value;
             var completed = draft.CompletedGuildAdventureMigrations?.GetValueOrDefault(guildName);
             context = new GuildGrantResolutionContext
             {
@@ -28,14 +36,14 @@ public static class GuildCharacterBenefitResolver
             };
         }
 
-        var result = GuildGrantResolver.Resolve(ActiveNodes(record, draft), context with
+        var result = GuildGrantResolver.Resolve(ActiveNodes(record, draft, throughTier), context with
         {
             ResolveRuleField = field => resolveContextField?.Invoke(field) ?? ResolveDraftField(draft, guildName, field),
             ResolveChoiceSet = id => record.ChoiceSetTemplates.TryGetValue(id, out var template)
                 ? template.Options.Select(option => new GuildGrantOption
                 {
                     Id = option.Key,
-                    Name = option.Label,
+                    Name = $"{option.Label} ({template.Title})",
                     Grants = option.Grants.Select(grant => new GuildGrantNode
                     {
                         Id = grant.Ability.Key ?? grant.Ability.AbilityRef ?? option.Key,
@@ -108,17 +116,21 @@ public static class GuildCharacterBenefitResolver
         }
     }
 
-    private static IEnumerable<GuildGrantNode> ActiveNodes(GuildRecord record, CharacterDraft draft)
+    private static IEnumerable<GuildGrantNode> ActiveNodes(GuildRecord record, CharacterDraft draft, GuildBenefitTier? throughTier)
     {
-        if (GuildBenefitTierService.IsTierAvailable(draft, record.Type, GuildBenefitTier.Basic))
+        if (Includes(GuildBenefitTier.Basic))
             foreach (var node in record.RawBenefits.Basic.Select(entry => entry.Node).OfType<GuildGrantNode>())
                 yield return node;
-        if (GuildBenefitTierService.IsTierAvailable(draft, record.Type, GuildBenefitTier.Intermediate))
+        if (Includes(GuildBenefitTier.Intermediate))
             foreach (var node in record.RawBenefits.Intermediate.Select(entry => entry.Node).OfType<GuildGrantNode>())
                 yield return node;
-        if (GuildBenefitTierService.IsTierAvailable(draft, record.Type, GuildBenefitTier.Advanced))
+        if (Includes(GuildBenefitTier.Advanced))
             foreach (var node in record.RawBenefits.Advanced.Select(entry => entry.Node).OfType<GuildGrantNode>())
                 yield return node;
+
+        bool Includes(GuildBenefitTier tier) => throughTier.HasValue
+            ? tier <= throughTier.Value
+            : GuildBenefitTierService.IsTierAvailable(draft, record.Type, tier);
     }
 
     private static IReadOnlyDictionary<string, IReadOnlyList<string>> AsSelections(Dictionary<string, List<string>>? source)

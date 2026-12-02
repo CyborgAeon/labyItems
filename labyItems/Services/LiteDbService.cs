@@ -490,6 +490,8 @@ LIMIT 1;";
                 if (draft != null)
                 {
                     draft.CharacterRecordId = character.Id;
+                    if (draft.Guilds == null || !draft.Guilds.Any(name => !string.IsNullOrWhiteSpace(name)))
+                        draft.Guilds = character.Guilds?.ToList() ?? [];
                     ApplyAvatarToDraft(character, draft);
                     foreach (var kvp in character.Specialisations ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase))
                         draft.SpecialisationSelections[kvp.Key] = kvp.Value;

@@ -9,6 +9,60 @@ public sealed class CharacterSpendServiceTests
     private readonly CharacterSpendService _service = new();
 
     [Fact]
+    public void LearnEvocation_SavesOnePricedEntryInTheSelectedSpend()
+    {
+        var draft = new CharacterDraft();
+        _service.GetOrCreateSelected(draft);
+        var plan = _service.Create(draft, "Druid plan");
+        var evocation = new EvocationListEntryDraft { Name = "River Ward", Power = 4, IsAdvanced = true };
+
+        Assert.True(_service.TryLearnEvocation(draft, evocation));
+        Assert.False(_service.TryLearnEvocation(draft, evocation));
+        var purchase = Assert.Single(plan.Entries);
+        Assert.Equal(CharacterSpendEntryType.LearnedEvocation, purchase.Type);
+        Assert.Equal("learn: River Ward", purchase.Name);
+        Assert.Equal(30, purchase.Cost);
+
+        var reopened = System.Text.Json.JsonSerializer.Deserialize<CharacterDraft>(
+            System.Text.Json.JsonSerializer.Serialize(draft))!;
+        Assert.Equal("River Ward", Assert.Single(reopened.GetLearnedEvocations()).Name);
+        _service.Select(reopened, CharacterSpendService.DefaultSpendName);
+        Assert.Empty(reopened.GetLearnedEvocations());
+        _service.Select(reopened, "Druid plan");
+        _service.RemoveEntries(reopened.Spends["Druid plan"], [purchase.Id]);
+        Assert.Empty(reopened.GetLearnedEvocations());
+    }
+
+    [Fact]
+    public void Select_RestoresIndependentGuildChoicesAfterSavingAndReloading()
+    {
+        var draft = new CharacterDraft
+        {
+            SelectedSpendName = "Current",
+            Spends = new() { ["Current"] = new() { Name = "Current" }, ["Plan"] = new() { Name = "Plan" } },
+            GuildBenefitSelections = new() { ["Guild::Basic::1"] = 1 },
+            GuildGrantSelections = new() { ["Guild"] = new() { ["training"] = ["life"] } }
+        };
+        _service.GetOrCreateSelected(draft);
+        draft.GuildBenefitSelections["Guild::Basic::1"] = 2;
+        draft.GuildGrantSelections["Guild"]["training"][0] = "dac";
+
+        _service.Select(draft, "Plan");
+        Assert.Equal(1, draft.GuildBenefitSelections["Guild::Basic::1"]);
+        Assert.Equal("life", draft.GuildGrantSelections["Guild"]["training"][0]);
+        draft.GuildGrantSelections["Guild"]["training"][0] = "armour-pac";
+
+        var reloaded = System.Text.Json.JsonSerializer.Deserialize<CharacterDraft>(
+            System.Text.Json.JsonSerializer.Serialize(draft))!;
+        _service.Select(reloaded, "Current");
+        Assert.Equal(2, reloaded.GuildBenefitSelections["Guild::Basic::1"]);
+        Assert.Equal("dac", reloaded.GuildGrantSelections["Guild"]["training"][0]);
+
+        _service.Select(reloaded, "Plan");
+        Assert.Equal("armour-pac", reloaded.GuildGrantSelections["Guild"]["training"][0]);
+    }
+
+    [Fact]
     public void GetOrCreateSelected_SeedsOnlyChosenCreationAbilitiesWithLevelLabels()
     {
         var draft = new CharacterDraft

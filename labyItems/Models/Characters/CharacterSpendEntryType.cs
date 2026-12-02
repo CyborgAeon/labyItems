@@ -5,5 +5,6 @@ public enum CharacterSpendEntryType
     Ability,
     MultiClass,
     MultiRace,
-    TalentEnhancement
+    TalentEnhancement,
+    LearnedEvocation
 }

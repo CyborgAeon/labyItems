@@ -8,6 +8,27 @@ namespace labyItems.Tests;
 
 public sealed class BattleboardArmourCalculatorTests : ServiceTestBase
 {
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(3, 5)]
+    public void Calculate_AppliesBattleTrainingPacOnlyWhenArmourIsWorn(int worn, int expected)
+    {
+        var draft = new CharacterDraft
+        {
+            ArmourAvailability = "Heavy",
+            WornArmour = worn,
+            Abilities =
+            [
+                new AbilityDraft
+                {
+                    GrantSystemEffects = [new AbilitySystemEffect { EffectType = "WornArmourPacBonus", Level = 2 }]
+                }
+            ]
+        };
+
+        Assert.Equal(expected, BattleboardArmourCalculator.Calculate(draft, []).WornPac);
+    }
+
     [Fact]
     public void Calculate_UsesAssignedWearableArmourItem_WhenTierAllows()
     {

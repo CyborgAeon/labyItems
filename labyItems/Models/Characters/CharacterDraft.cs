@@ -102,6 +102,19 @@ public sealed class CharacterDraft
     public List<AbilityDraft>? CreationSpecialisationAbilities { get; set; }
     public List<InnateAbilityDraft> Innates { get; set; } = new();
 
+    public IEnumerable<EvocationListEntryDraft> GetLearnedEvocations()
+        => (Spends?.GetValueOrDefault(SelectedSpendName ?? string.Empty)?.Entries ?? [])
+            .Where(entry => entry.Type == CharacterSpendEntryType.LearnedEvocation)
+            .Select(entry => entry.Evocation)
+            .OfType<EvocationListEntryDraft>();
+
+    public bool IsGuildActive(string guildName)
+        => Spends?.GetValueOrDefault(SelectedSpendName ?? string.Empty)?.InactiveGuilds?
+            .Contains(guildName, StringComparer.OrdinalIgnoreCase) != true;
+
+    public IEnumerable<string> GetActiveGuilds()
+        => (Guilds ?? []).Where(IsGuildActive);
+
     public bool IsRaceAndClassSelected =>
         !string.IsNullOrWhiteSpace(Race) && !string.IsNullOrWhiteSpace(Class);
 

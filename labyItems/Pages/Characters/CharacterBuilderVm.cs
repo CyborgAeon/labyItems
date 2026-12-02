@@ -699,10 +699,19 @@ public sealed class CharacterBuilderVm : INotifyPropertyChanged
         _draft.ArmourAvailabilityOverride = string.Empty;
         _draft.ColourChoiceOverride.Clear();
         _draft.Guilds.Clear();
-        _draft.GuildBenefitSelections.Clear();
-        _draft.GuildGrantSelections.Clear();
-        _draft.AdventureGuildGrantSelections.Clear();
-        _draft.CompletedGuildAdventureMigrations.Clear();
+        lock (_draft.GuildSelectionGate)
+        {
+            _draft.GuildBenefitSelections.Clear();
+            _draft.GuildGrantSelections.Clear();
+            _draft.AdventureGuildGrantSelections.Clear();
+            _draft.CompletedGuildAdventureMigrations.Clear();
+            foreach (var spend in _draft.Spends.Values)
+            {
+                spend.InactiveGuilds?.Clear();
+                spend.GuildBenefitSelections?.Clear();
+                spend.GuildGrantSelections?.Clear();
+            }
+        }
         _draft.GuildOverrideRules = new GuildOverrideRules();
         _draft.Alignment = null;
         _draft.Abilities.Clear();
@@ -1758,7 +1767,7 @@ public sealed class CharacterBuilderVm : INotifyPropertyChanged
             _ => null
         };
 
-        foreach (var guild in Draft.Guilds.Distinct(StringComparer.OrdinalIgnoreCase))
+        foreach (var guild in Draft.GetActiveGuilds().Distinct(StringComparer.OrdinalIgnoreCase))
         {
             if (!_creationDataService.TryGetByName(all, guild, out var rec) || rec == null)
                 continue;
@@ -1891,7 +1900,7 @@ public sealed class CharacterBuilderVm : INotifyPropertyChanged
         try
         {
             var guildMap = await _creationDataService.GetGuildsAsync();
-            foreach (var guild in Draft.Guilds.Distinct(StringComparer.OrdinalIgnoreCase))
+            foreach (var guild in Draft.GetActiveGuilds().Distinct(StringComparer.OrdinalIgnoreCase))
             {
                 if (guildMap.TryGetValue(guild, out var rec))
                 {

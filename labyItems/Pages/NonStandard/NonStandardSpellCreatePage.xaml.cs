@@ -17,6 +17,7 @@ public partial class NonStandardSpellCreatePage : ContentPage, INotifyPropertyCh
     private static readonly JsonSerializerOptions JsonOptions = new();
     private SpellService.SpellRaw _draft = NewDraft();
     private CharacterAssignmentOptionVm? _character;
+    private readonly NonStandardWalletEntry? _existingEntry;
     private bool _isBusy;
     public new event PropertyChangedEventHandler? PropertyChanged;
 
@@ -30,10 +31,18 @@ public partial class NonStandardSpellCreatePage : ContentPage, INotifyPropertyCh
         BindingContext = this;
     }
 
+    public NonStandardSpellCreatePage(NonStandardWalletEntry entry) : this()
+    {
+        _existingEntry = entry;
+        _character = NonStandardAppPages.GetAssignedCharacter(entry);
+        Draft = SpellService.ReadSavedApp(entry);
+        Raise(nameof(CharacterName));
+    }
+
     public SpellService.SpellRaw Draft { get => _draft; private set { _draft = value; Raise(); Raise(nameof(CanSave)); Raise(nameof(GestureDisplayText)); RefreshCommands(); } }
     public string CharacterName => string.IsNullOrWhiteSpace(_character?.Name) ? "No character selected" : _character.Name;
     public string GestureDisplayText => string.IsNullOrWhiteSpace(Draft.gesture) ? "Tap to set" : Draft.gesture;
-    public bool CanSave => !IsBusy && _character != null && !string.IsNullOrWhiteSpace(Draft.name);
+    public bool CanSave => !IsBusy && (_character != null || _existingEntry != null) && !string.IsNullOrWhiteSpace(Draft.name);
     public ICommand BackCommand { get; }
     public ICommand SearchCommand { get; }
     public ICommand ChooseCharacterCommand { get; }
@@ -43,7 +52,7 @@ public partial class NonStandardSpellCreatePage : ContentPage, INotifyPropertyCh
     protected override void OnAppearing()
     {
         base.OnAppearing();
-        if (_character != null) return;
+        if (_character != null || _existingEntry != null) return;
         var selected = LiteDbService.GetCharacters().OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase).FirstOrDefault();
         if (selected != null) _character = new CharacterAssignmentOptionVm(selected.Id, selected.Name, selected.PlayerName, selected.Class);
         Raise(nameof(CharacterName)); Raise(nameof(CanSave)); RefreshCommands();
@@ -130,15 +139,16 @@ public partial class NonStandardSpellCreatePage : ContentPage, INotifyPropertyCh
 
     private async Task SaveAsync()
     {
-        if (!CanSave || _character == null) return;
+        if (!CanSave) return;
         if (Draft.Damage?.amount is { Count: > 0 } && (Draft.Damage.type is not { Count: > 0 } || Draft.Damage.DamageType is not { Count: > 0 })) { await DisplayAlert("Incomplete damage", "Damage type and effect type are required when damage amount is supplied.", "OK"); return; }
         if (Draft.Damage?.ArmourApplies is { Count: > 0 } && string.IsNullOrWhiteSpace(Draft.Damage.ArmourType)) { await DisplayAlert("Incomplete armour", "Armour type is required when armour applies is supplied.", "OK"); return; }
         IsBusy = true;
         try
         {
+            var assignment = _character?.Id == _existingEntry?.AssignedCharacterId ? null : _character;
             Draft.nonStandard = true;
-            await NonStandardContentService.SaveAsync(new NonStandardSaveRequest { OwnerAccountKey = _pointsAppOwner, EntityType = NonStandardEntityType.Spell, Name = Draft.name.Trim(), DataJson = JsonSerializer.Serialize(Draft, JsonOptions), AssignedCharacterId = _character.Id, AssignedCharacterName = _character.Name, AssignedCharacterPlayerName = _character.PlayerName });
-            await DisplayAlert("Spell saved", $"'{Draft.name.Trim()}' was saved for {_character.Name}.", "OK"); await Navigation.PopAsync();
+            await NonStandardContentService.SaveAsync(new NonStandardSaveRequest { OwnerAccountKey = _pointsAppOwner, ExistingEntry = _existingEntry, EntityType = NonStandardEntityType.Spell, Name = Draft.name.Trim(), DataJson = JsonSerializer.Serialize(Draft, JsonOptions), AssignedCharacterId = assignment?.Id, AssignedCharacterName = assignment?.Name, AssignedCharacterPlayerName = assignment?.PlayerName });
+            await DisplayAlert("Spell saved", $"'{Draft.name.Trim()}' was saved.", "OK"); await Navigation.PopAsync();
         }
         catch (Exception ex) { await DisplayAlert("Save failed", ex.Message, "OK"); }
         finally { IsBusy = false; }

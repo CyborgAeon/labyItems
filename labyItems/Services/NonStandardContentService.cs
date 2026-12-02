@@ -128,55 +128,74 @@ public static class NonStandardContentService
         conn.Open();
 
         EnsureTables(conn);
-        var saveName = request.EntityType == NonStandardEntityType.CharacterClass
+        var existing = request.ExistingEntry;
+        JsonObject? previous = null;
+        if (existing != null)
+        {
+            if (existing.EntityType != request.EntityType || existing.EntityType == NonStandardEntityType.AppReference)
+                throw new InvalidOperationException("The saved app type does not match this editor.");
+
+            previous = RequireStoredApp(conn, existing);
+            var table = GetWalletTable(existing.EntityType);
+            var nameColumn = existing.EntityType == NonStandardEntityType.Ability ? "idx" : "name";
+            if (!string.Equals(existing.Name, requestedName, StringComparison.OrdinalIgnoreCase)
+                && HasOtherNamedApp(conn, null, table, nameColumn, requestedName, existing.Id))
+                throw new InvalidOperationException("An app or rules entry already uses that name.");
+        }
+
+        var saveName = existing == null && request.EntityType == NonStandardEntityType.CharacterClass
             ? ResolveClassNameForSave(conn, requestedName)
             : requestedName;
 
         request.Name = saveName;
         var payload = BuildPayload(request.EntityType, saveName, request.DataJson);
+        if (previous != null && request.EntityType is not (NonStandardEntityType.CharacterClass or NonStandardEntityType.CharacterRace))
+        {
+            foreach (var field in payload)
+                previous[field.Key] = field.Value?.DeepClone();
+            payload = previous;
+        }
+
         foreach (var key in payload.Select(pair => pair.Key).Where(key => key.Equals("ownerAccountKey", StringComparison.OrdinalIgnoreCase)).ToList())
             payload.Remove(key);
         payload["ownerAccountKey"] = owner;
         AppendAssignmentMetadata(payload, request);
 
+        Execute(conn, "BEGIN IMMEDIATE;");
+        if (existing != null && !string.Equals(existing.Name, saveName, StringComparison.Ordinal))
+            RenameAppAssociations(conn, existing, saveName);
+
         switch (request.EntityType)
         {
             case NonStandardEntityType.CharacterClass:
-                UpsertClass(conn, saveName, payload);
+                UpsertClass(conn, saveName, payload, existing?.Id);
                 SaveLifeScaleForClass(conn, saveName, request);
-                ClassService.InvalidateCache();
-                LifeScalesService.InvalidateCache();
                 break;
             case NonStandardEntityType.CharacterRace:
-                UpsertRace(conn, saveName, payload);
+                UpsertRace(conn, saveName, payload, existing?.Id);
                 SaveLifeScaleForRace(conn, saveName, request);
-                PeopleService.InvalidateCache();
-                LifeScalesService.InvalidateCache();
                 break;
             case NonStandardEntityType.Ability:
-                UpsertAbility(conn, saveName, payload);
-                EvolutionService.InvalidateCache();
+                UpsertAbility(conn, saveName, payload, existing?.Id);
                 break;
             case NonStandardEntityType.Miracle:
-                UpsertMiracle(conn, saveName, payload);
-                MiracleService.InvalidateCache();
+                UpsertMiracle(conn, saveName, payload, existing?.Id);
                 break;
             case NonStandardEntityType.Spell:
-                UpsertSpell(conn, saveName, payload);
-                SpellService.InvalidateCache();
+                UpsertSpell(conn, saveName, payload, existing?.Id);
                 break;
             case NonStandardEntityType.Evocation:
-                UpsertEvocation(conn, saveName, payload);
-                DruidEvocationService.InvalidateCache();
+                UpsertEvocation(conn, saveName, payload, existing?.Id);
                 break;
             case NonStandardEntityType.Neuronic:
-                UpsertNeuronic(conn, saveName, payload);
-                NeuronicService.InvalidateCache();
+                UpsertNeuronic(conn, saveName, payload, existing?.Id);
                 break;
             default:
                 throw new InvalidOperationException($"Unsupported entity type: {request.EntityType}");
         }
 
+        Execute(conn, "COMMIT;");
+        InvalidateAppCache(request.EntityType);
         return Task.CompletedTask;
     }
 
@@ -204,13 +223,35 @@ public static class NonStandardContentService
         AppendAppReferences(conn, entries);
 
         var owner = PointsAppAccess.CurrentOwnerKey!;
+        var photoKeys = ReadAppPhotoKeys(conn);
         var ordered = entries.Where(entry => PointsAppAccess.CanSeeDefinition(entry.DataJson))
-            .Select(entry => entry with { OwnerAccountKey = owner })
+            .Select(entry => entry with
+            {
+                OwnerAccountKey = owner,
+                HasPhoto = photoKeys.Contains((entry.EntityType, entry.DocumentKey.ToUpperInvariant()))
+            })
             .OrderBy(entry => entry.EntityType)
             .ThenBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
         return Task.FromResult<IReadOnlyList<NonStandardWalletEntry>>(ordered);
+    }
+
+    private static HashSet<(NonStandardEntityType, string)> ReadAppPhotoKeys(SqliteConnection conn)
+    {
+        var keys = new HashSet<(NonStandardEntityType, string)>();
+        if (ResolveColumnName(conn, "non_standard_documents", "file_kind") == null)
+            return keys;
+
+        using var command = conn.CreateCommand();
+        command.CommandText = "SELECT DISTINCT entity_type, entity_name FROM non_standard_documents WHERE file_kind='Image';";
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            if (Enum.TryParse<NonStandardEntityType>(reader.GetString(0), out var type))
+                keys.Add((type, reader.GetString(1).ToUpperInvariant()));
+        }
+        return keys;
     }
 
     public static Task SaveAppReferenceAsync(
@@ -251,19 +292,7 @@ public static class NonStandardContentService
 
         using var conn = new SqliteConnection($"Data Source={PointsAppAccess.RequireDatabase()};Pooling=False");
         conn.Open();
-        var nameColumn = entry.EntityType == NonStandardEntityType.Ability ? "idx" : "name";
-        using var read = conn.CreateCommand();
-        read.CommandText = $"SELECT data_json FROM {table} WHERE id=$id AND {nameColumn}=$name;";
-        read.Parameters.AddWithValue("$id", entry.Id);
-        read.Parameters.AddWithValue("$name", entry.Name);
-        var stored = read.ExecuteScalar();
-        var json = stored as string ?? "{}";
-        if (stored == null || !PointsAppAccess.CanSeeDefinition(json)
-            || (entry.EntityType != NonStandardEntityType.AppReference && !TryParseNonStandardFlag(json))
-            || !TryParseObject(json, out var payload))
-        {
-            throw new InvalidOperationException("This saved app is no longer available.");
-        }
+        var payload = RequireStoredApp(conn, entry);
 
         var previousId = ReadString(payload, "assignedCharacterId");
         if (!string.IsNullOrWhiteSpace(previousId)
@@ -282,6 +311,148 @@ public static class NonStandardContentService
         Execute(conn, $"UPDATE {table} SET data_json=$json, updated_at=$now WHERE id=$id;",
             ("$json", payload.ToJsonString()), ("$now", DateTimeOffset.UtcNow.ToString("o")), ("$id", entry.Id));
         return Task.CompletedTask;
+    }
+
+    private static JsonObject RequireStoredApp(SqliteConnection conn, NonStandardWalletEntry entry)
+    {
+        PointsAppAccess.RequireOwner(entry.OwnerAccountKey);
+        var table = GetWalletTable(entry.EntityType);
+        var nameColumn = entry.EntityType == NonStandardEntityType.Ability ? "idx" : "name";
+        using var read = conn.CreateCommand();
+        read.CommandText = $"SELECT data_json FROM {table} WHERE id=$id AND trim({nameColumn})=$name;";
+        read.Parameters.AddWithValue("$id", entry.Id);
+        read.Parameters.AddWithValue("$name", entry.Name);
+        var stored = read.ExecuteScalar();
+        var json = stored as string ?? "{}";
+        if (stored == null || !PointsAppAccess.CanSeeDefinition(json)
+            || (entry.EntityType != NonStandardEntityType.AppReference && !TryParseNonStandardFlag(json))
+            || !TryParseObject(json, out var payload))
+        {
+            throw new InvalidOperationException("This saved app is no longer available.");
+        }
+
+        return payload;
+    }
+
+    internal static T ReadSavedDefinition<T>(NonStandardWalletEntry entry, JsonSerializerOptions? options = null)
+    {
+        using var accountRead = AccountDataAccess.Workspace?.BeginRead();
+        PointsAppAccess.RequireOwner(entry.OwnerAccountKey);
+        using var conn = new SqliteConnection($"Data Source={PointsAppAccess.RequireDatabase()};Pooling=False");
+        conn.Open();
+        var payload = RequireStoredApp(conn, entry);
+        if (entry.EntityType is NonStandardEntityType.Spell or NonStandardEntityType.Miracle or NonStandardEntityType.Evocation)
+        {
+            var isAdvanced = ReadBool(payload, "isAdvanced", "IsAdvanced", "is_advanced");
+            payload["isAdvanced"] = isAdvanced;
+            if (entry.EntityType == NonStandardEntityType.Spell && payload.ContainsKey("IsAdvanced"))
+                payload["IsAdvanced"] = isAdvanced;
+        }
+        if (entry.EntityType is NonStandardEntityType.Spell or NonStandardEntityType.Miracle
+            or NonStandardEntityType.Evocation or NonStandardEntityType.Neuronic)
+        {
+            payload["name"] = entry.Name;
+            payload["nonStandard"] = true;
+            payload["NonStandard"] = true;
+        }
+
+        return payload.Deserialize<T>(options) ?? throw new InvalidOperationException("This app has no saved definition.");
+    }
+
+    public static Task DeleteAppAsync(NonStandardWalletEntry entry)
+    {
+        using var accountWrite = AccountDataAccess.BeginWrite();
+        PointsAppAccess.RequireOwner(entry.OwnerAccountKey);
+        using var conn = new SqliteConnection($"Data Source={PointsAppAccess.RequireDatabase()};Pooling=False");
+        conn.Open();
+        RequireStoredApp(conn, entry);
+        EnsureTables(conn);
+
+        var table = GetWalletTable(entry.EntityType);
+        var nameColumn = entry.EntityType == NonStandardEntityType.Ability ? "idx" : "name";
+        var ngramTable = entry.EntityType switch
+        {
+            NonStandardEntityType.Ability => "evolution_ngrams",
+            NonStandardEntityType.Evocation => "evoc_ngrams",
+            _ => null
+        };
+        var ngramColumn = ngramTable == null ? null : ResolveColumnName(conn, ngramTable,
+            entry.EntityType == NonStandardEntityType.Ability ? "evolution_id" : "evoc_id");
+
+        var hasEvocationFts = entry.EntityType == NonStandardEntityType.Evocation
+            && ResolveColumnName(conn, "evocs_fts_map", "evoc_id") != null
+            && ResolveColumnName(conn, "evocs_fts", "name") != null;
+
+        using var transaction = conn.BeginTransaction();
+        if (entry.EntityType == NonStandardEntityType.AppReference
+            || !HasOtherNamedApp(conn, transaction, table, nameColumn, entry.Name, entry.Id))
+        {
+            ExecuteInTransaction(conn, transaction,
+                "DELETE FROM non_standard_documents WHERE entity_type=$type AND entity_name=$name COLLATE NOCASE;",
+                ("$type", entry.EntityType.ToString()), ("$name", entry.DocumentKey));
+            if (entry.EntityType is NonStandardEntityType.CharacterClass or NonStandardEntityType.CharacterRace)
+            {
+                var column = entry.EntityType == NonStandardEntityType.CharacterClass ? "\"class\"" : "race";
+                ExecuteInTransaction(conn, transaction, $"DELETE FROM lifescales WHERE {column}=$name COLLATE NOCASE;",
+                    ("$name", entry.Name));
+            }
+        }
+
+        if (ngramTable != null && ngramColumn != null)
+            ExecuteInTransaction(conn, transaction, $"DELETE FROM {ngramTable} WHERE {ngramColumn}=$id;", ("$id", entry.Id));
+
+        if (hasEvocationFts)
+        {
+            ExecuteInTransaction(conn, transaction,
+                "DELETE FROM evocs_fts WHERE rowid IN (SELECT fts_rowid FROM evocs_fts_map WHERE evoc_id=$id);", ("$id", entry.Id));
+            ExecuteInTransaction(conn, transaction, "DELETE FROM evocs_fts_map WHERE evoc_id=$id;", ("$id", entry.Id));
+        }
+        ExecuteInTransaction(conn, transaction, $"DELETE FROM {table} WHERE id=$id;", ("$id", entry.Id));
+        transaction.Commit();
+        InvalidateAppCache(entry.EntityType);
+        return Task.CompletedTask;
+    }
+
+    private static bool HasOtherNamedApp(SqliteConnection conn, SqliteTransaction? transaction,
+        string table, string nameColumn, string name, string id)
+    {
+        using var command = conn.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = $"SELECT 1 FROM {table} WHERE {nameColumn}=$name COLLATE NOCASE AND id<>$id LIMIT 1;";
+        command.Parameters.AddWithValue("$name", name);
+        command.Parameters.AddWithValue("$id", id);
+        return command.ExecuteScalar() != null;
+    }
+
+    private static void RenameAppAssociations(SqliteConnection conn, NonStandardWalletEntry entry, string name)
+    {
+        var table = GetWalletTable(entry.EntityType);
+        var column = entry.EntityType == NonStandardEntityType.Ability ? "idx" : "name";
+        if (HasOtherNamedApp(conn, null, table, column, entry.Name, entry.Id))
+            return;
+
+        Execute(conn, "UPDATE non_standard_documents SET entity_name=$name WHERE entity_type=$type AND entity_name=$old COLLATE NOCASE;",
+            ("$name", name), ("$type", entry.EntityType.ToString()), ("$old", entry.Name));
+        if (entry.EntityType is NonStandardEntityType.CharacterClass or NonStandardEntityType.CharacterRace)
+        {
+            var scaleColumn = entry.EntityType == NonStandardEntityType.CharacterClass ? "\"class\"" : "race";
+            Execute(conn, $"UPDATE lifescales SET {scaleColumn}=$name WHERE {scaleColumn}=$old COLLATE NOCASE;",
+                ("$name", name), ("$old", entry.Name));
+        }
+    }
+
+    private static void InvalidateAppCache(NonStandardEntityType type)
+    {
+        switch (type)
+        {
+            case NonStandardEntityType.CharacterClass: ClassService.InvalidateCache(); LifeScalesService.InvalidateCache(); break;
+            case NonStandardEntityType.CharacterRace: PeopleService.InvalidateCache(); LifeScalesService.InvalidateCache(); break;
+            case NonStandardEntityType.Ability: EvolutionService.InvalidateCache(); break;
+            case NonStandardEntityType.Spell: SpellService.InvalidateCache(); break;
+            case NonStandardEntityType.Miracle: MiracleService.InvalidateCache(); break;
+            case NonStandardEntityType.Evocation: DruidEvocationService.InvalidateCache(); break;
+            case NonStandardEntityType.Neuronic: NeuronicService.InvalidateCache(); break;
+        }
     }
 
     private static string GetWalletTable(NonStandardEntityType entityType)
@@ -425,13 +596,21 @@ ORDER BY lower(display_name), updated_at DESC;";
         string entityName,
         string displayName,
         DocumentReferenceCapture documentReference,
-        string expectedOwnerKey)
+        string expectedOwnerKey,
+        NonStandardWalletEntry? entry = null)
     {
         using var accountWrite = AccountDataAccess.BeginWrite();
         PointsAppAccess.RequireOwner(expectedOwnerKey);
         using var conn = new SqliteConnection($"Data Source={PointsAppAccess.RequireDatabase()};Pooling=False");
         conn.Open();
         EnsureTables(conn);
+        if (entry != null)
+        {
+            if (entry.EntityType != entityType || entry.DocumentKey != entityName)
+                throw new InvalidOperationException("The attachment belongs to a different app.");
+            RequireStoredApp(conn, entry);
+        }
+
         InsertDocumentLink(conn, null, entityType, entityName, displayName, documentReference);
         return Task.CompletedTask;
     }
@@ -486,7 +665,9 @@ VALUES ($id, $entityType, $entityName, $displayName, $filePath, $fileKind, $cont
             ("$filePath", normalizedFilePath),
             ("$fileKind", normalizedStorageKind == DocumentReferenceKinds.WebLink
                 ? "Web link"
-                : DetermineDocumentKind(documentReference.ContentType, normalizedFilePath)),
+                : normalizedStorageKind == DocumentReferenceKinds.EmbeddedAppPhoto
+                    ? "Image"
+                    : DetermineDocumentKind(documentReference.ContentType, normalizedFilePath)),
             ("$contentType", string.IsNullOrWhiteSpace(documentReference.ContentType) ? DBNull.Value : documentReference.ContentType),
             ("$storageKind", normalizedStorageKind),
             ("$persistentReference", normalizedPersistentReference),
@@ -1059,9 +1240,9 @@ VALUES ($id, $entityType, $entityName, $displayName, $filePath, $fileKind, $cont
         return payload.ToJsonString();
     }
 
-    private static void UpsertClass(SqliteConnection conn, string name, JsonObject payload)
+    private static void UpsertClass(SqliteConnection conn, string name, JsonObject payload, string? existingId)
     {
-        var id = FindIdByName(conn, "classes", name) ?? Guid.NewGuid().ToString();
+        var id = existingId ?? FindIdByName(conn, "classes", name) ?? Guid.NewGuid().ToString();
         var now = DateTime.UtcNow.ToString("o");
         var json = SerializeWithSavedAssignment(conn, "classes", id, payload);
 
@@ -1087,9 +1268,9 @@ VALUES ($id, $entityType, $entityName, $displayName, $filePath, $fileKind, $cont
             ("$updated", now));
     }
 
-    private static void UpsertRace(SqliteConnection conn, string name, JsonObject payload)
+    private static void UpsertRace(SqliteConnection conn, string name, JsonObject payload, string? existingId)
     {
-        var id = FindIdByName(conn, "races", name) ?? Guid.NewGuid().ToString();
+        var id = existingId ?? FindIdByName(conn, "races", name) ?? Guid.NewGuid().ToString();
         var now = DateTime.UtcNow.ToString("o");
         var json = SerializeWithSavedAssignment(conn, "races", id, payload);
 
@@ -1115,7 +1296,7 @@ VALUES ($id, $entityType, $entityName, $displayName, $filePath, $fileKind, $cont
             ("$updated", now));
     }
 
-    private static void UpsertAbility(SqliteConnection conn, string defaultName, JsonObject payload)
+    private static void UpsertAbility(SqliteConnection conn, string defaultName, JsonObject payload, string? existingId)
     {
         var index = ReadString(payload, "index", "idx", "name");
         if (index.Length == 0)
@@ -1134,7 +1315,7 @@ VALUES ($id, $entityType, $entityName, $displayName, $filePath, $fileKind, $cont
 
         var preReqs = ReadNode(payload, "preReqs", "prereqs", "preReq")?.ToJsonString() ?? "[]";
         var now = DateTime.UtcNow.ToString("o");
-        var id = FindAbilityId(conn, index, table) ?? Guid.NewGuid().ToString();
+        var id = existingId ?? FindAbilityId(conn, index, table) ?? Guid.NewGuid().ToString();
         var dataJson = SerializeWithSavedAssignment(conn, "evolution", id, payload);
 
         if (ExistsById(conn, "evolution", id))
@@ -1188,7 +1369,7 @@ VALUES ($id, $idx, $lower, $description, $cost, $available, $table, $multi, $pre
         ReplaceNgramRows(conn, "evolution_ngrams", "evolution_id", id, index);
     }
 
-    private static void UpsertSpell(SqliteConnection conn, string defaultName, JsonObject payload)
+    private static void UpsertSpell(SqliteConnection conn, string defaultName, JsonObject payload, string? existingId)
     {
         var name = ReadString(payload, "name");
         if (name.Length == 0)
@@ -1202,7 +1383,7 @@ VALUES ($id, $idx, $lower, $description, $cost, $available, $table, $multi, $pre
         var description = ReadString(payload, "description");
         var isAdvanced = ReadBool(payload, "isAdvanced", "is_advanced") ? 1 : 0;
         var now = DateTime.UtcNow.ToString("o");
-        var id = FindIdByName(conn, "spells", name) ?? Guid.NewGuid().ToString();
+        var id = existingId ?? FindIdByName(conn, "spells", name) ?? Guid.NewGuid().ToString();
         var dataJson = SerializeWithSavedAssignment(conn, "spells", id, payload);
         if (ExistsById(conn, "spells", id))
         {
@@ -1254,7 +1435,7 @@ VALUES ($id, $name, $lower, $level, $colour, $range, $duration, $verbal, $descri
             ("$updated", now));
     }
 
-    private static void UpsertMiracle(SqliteConnection conn, string defaultName, JsonObject payload)
+    private static void UpsertMiracle(SqliteConnection conn, string defaultName, JsonObject payload, string? existingId)
     {
         var name = ReadString(payload, "name");
         if (name.Length == 0)
@@ -1266,7 +1447,7 @@ VALUES ($id, $name, $lower, $level, $colour, $range, $duration, $verbal, $descri
         var description = ReadString(payload, "description");
         var isAdvanced = ReadBool(payload, "isAdvanced", "is_advanced") ? 1 : 0;
         var now = DateTime.UtcNow.ToString("o");
-        var id = FindIdByName(conn, "miracles", name) ?? Guid.NewGuid().ToString();
+        var id = existingId ?? FindIdByName(conn, "miracles", name) ?? Guid.NewGuid().ToString();
         var dataJson = SerializeWithSavedAssignment(conn, "miracles", id, payload);
         if (ExistsById(conn, "miracles", id))
         {
@@ -1312,7 +1493,7 @@ VALUES ($id, $name, $lower, $power, $sphere, $alignment, $description, $isAdvanc
             ("$updated", now));
     }
 
-    private static void UpsertEvocation(SqliteConnection conn, string defaultName, JsonObject payload)
+    private static void UpsertEvocation(SqliteConnection conn, string defaultName, JsonObject payload, string? existingId)
     {
         var name = ReadString(payload, "name");
         if (name.Length == 0)
@@ -1326,7 +1507,7 @@ VALUES ($id, $name, $lower, $power, $sphere, $alignment, $description, $isAdvanc
         var fields = ReadNode(payload, "fields")?.ToJsonString() ?? "[]";
         var isAdvanced = ReadBool(payload, "isAdvanced", "is_advanced") ? 1 : 0;
         var now = DateTime.UtcNow.ToString("o");
-        var id = FindIdByName(conn, "evocs", name) ?? Guid.NewGuid().ToString();
+        var id = existingId ?? FindIdByName(conn, "evocs", name) ?? Guid.NewGuid().ToString();
         var dataJson = SerializeWithSavedAssignment(conn, "evocs", id, payload);
         if (ExistsById(conn, "evocs", id))
         {
@@ -1382,11 +1563,11 @@ VALUES ($id, $name, $lower, $power, $range, $duration, $verbal, $fields, $descri
         ReplaceNgramRows(conn, "evoc_ngrams", "evoc_id", id, name);
     }
 
-    private static void UpsertNeuronic(SqliteConnection conn, string defaultName, JsonObject payload)
+    private static void UpsertNeuronic(SqliteConnection conn, string defaultName, JsonObject payload, string? existingId)
     {
         var name = ReadString(payload, "name");
         if (name.Length == 0) name = defaultName;
-        var id = FindIdByName(conn, "neuronics", name) ?? Guid.NewGuid().ToString();
+        var id = existingId ?? FindIdByName(conn, "neuronics", name) ?? Guid.NewGuid().ToString();
         var now = DateTime.UtcNow.ToString("o");
         var values = new (string, object?)[]
         {
@@ -1732,6 +1913,10 @@ updated_at TEXT NOT NULL
 
     private static JsonNode? ReadNode(JsonObject payload, params string[] keys)
     {
+        foreach (var key in keys)
+            if (payload.TryGetPropertyValue(key, out var value))
+                return value;
+
         var wanted = new HashSet<string>(keys.Select(NormalizeFieldKey), StringComparer.OrdinalIgnoreCase);
         foreach (var property in payload)
         {

@@ -12,7 +12,7 @@
             Stroke="{Binding BorderColor, Source={x:Reference Root}}"
             BackgroundColor="{Binding RowBackgroundColor, Source={x:Reference Root}}">
         <Grid>
-            <Grid ColumnSpacing="8"
+            <Grid ColumnSpacing="{Binding ColumnSpacing, Source={x:Reference Root}}"
                   IsVisible="{Binding UsesStandardContent, Source={x:Reference Root}}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="{Binding PrimaryColumnWidth, Source={x:Reference Root}}" />
@@ -49,8 +49,8 @@
                         Padding="0"
                         BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
                         TextColor="{StaticResource SubtleTextColor}"
-                        HeightRequest="18"
-                        WidthRequest="18"
+                        HeightRequest="{Binding ActionHeight, Source={x:Reference Root}}"
+                        WidthRequest="{Binding ActionWidth, Source={x:Reference Root}}"
                         MinimumHeightRequest="0"
                         MinimumWidthRequest="0"
                         IsVisible="{Binding ShowFirstAction, Source={x:Reference Root}}"
@@ -63,8 +63,8 @@
                         Padding="0"
                         BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
                         TextColor="{StaticResource SubtleTextColor}"
-                        HeightRequest="18"
-                        WidthRequest="18"
+                        HeightRequest="{Binding ActionHeight, Source={x:Reference Root}}"
+                        WidthRequest="{Binding ActionWidth, Source={x:Reference Root}}"
                         MinimumHeightRequest="0"
                         MinimumWidthRequest="0"
                         IsVisible="{Binding ShowSecondAction, Source={x:Reference Root}}"
@@ -77,8 +77,8 @@
                         Padding="0"
                         BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
                         TextColor="{StaticResource SubtleTextColor}"
-                        HeightRequest="18"
-                        WidthRequest="18"
+                        HeightRequest="{Binding ActionHeight, Source={x:Reference Root}}"
+                        WidthRequest="{Binding ActionWidth, Source={x:Reference Root}}"
                         MinimumHeightRequest="0"
                         MinimumWidthRequest="0"
                         IsVisible="{Binding ShowInfo, Source={x:Reference Root}}"
@@ -92,8 +92,8 @@
                         Padding="0"
                         BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
                         TextColor="{StaticResource SubtleTextColor}"
-                        HeightRequest="18"
-                        WidthRequest="18"
+                        HeightRequest="{Binding ActionHeight, Source={x:Reference Root}}"
+                        WidthRequest="{Binding ActionWidth, Source={x:Reference Root}}"
                         MinimumHeightRequest="0"
                         MinimumWidthRequest="0"
                         IsVisible="{Binding ShowDelete, Source={x:Reference Root}}"

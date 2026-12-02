@@ -5,6 +5,7 @@ namespace labyItems.Models.NonStandard;
 public sealed class NonStandardSaveRequest
 {
     public string OwnerAccountKey { get; init; } = string.Empty;
+    public NonStandardWalletEntry? ExistingEntry { get; init; }
     public NonStandardEntityType EntityType { get; set; }
     public string Name { get; set; } = string.Empty;
     public string DataJson { get; set; } = "{}";

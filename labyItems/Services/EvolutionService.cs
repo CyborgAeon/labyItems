@@ -1,5 +1,7 @@
 using System.Text.Json;
 using labyItems.Models.Rules;
+using labyItems.Models.NonStandard;
+using Microsoft.Data.Sqlite;
 using SQLite;
 
 namespace labyItems.Services;
@@ -115,6 +117,42 @@ public static class EvolutionService
             ServiceHelper.LogDbError("GetAll abilities", ex);
             throw;
         }
+    }
+
+    internal static AbilityResult ReadSavedAbility(NonStandardWalletEntry entry)
+    {
+        using var accountRead = AccountDataAccess.Workspace?.BeginRead();
+        PointsAppAccess.RequireOwner(entry.OwnerAccountKey);
+        using var connection = new SqliteConnection($"Data Source={PointsAppAccess.RequireDatabase()};Mode=ReadOnly;Pooling=False");
+        connection.Open();
+
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT idx, description, cost, available, table_id, can_buy_multiple, prereqs_json, data_json
+            FROM evolution WHERE id=$id AND trim(idx)=$name;
+            """;
+        command.Parameters.AddWithValue("$id", entry.Id);
+        command.Parameters.AddWithValue("$name", entry.Name);
+        using var reader = command.ExecuteReader();
+        if (!reader.Read())
+            throw new InvalidOperationException("This saved ability is no longer available.");
+
+        string? ReadText(int column) => reader.IsDBNull(column) ? null : reader.GetString(column);
+        var json = ReadText(7);
+        if (!PointsAppAccess.CanSeeDefinition(json) || !ParseNonStandard(json))
+            throw new InvalidOperationException("This saved ability is no longer available.");
+
+        return ToAbilityResult(new AbilityRow
+        {
+            idx = entry.Name,
+            description = ReadText(1),
+            cost = reader.IsDBNull(2) ? 0 : reader.GetInt32(2),
+            available = ReadText(3),
+            table_id = reader.IsDBNull(4) ? 0 : reader.GetInt32(4),
+            can_buy_multiple = reader.IsDBNull(5) ? 0 : reader.GetInt32(5),
+            prereqs_json = ReadText(6),
+            data_json = json
+        });
     }
 
     public static async Task<AbilityResult?> FindAbilityAsync(string? rawKeyOrName)

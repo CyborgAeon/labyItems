@@ -21,39 +21,41 @@
                                             Source="{x:Static helpers:IconAssets.CalendarBanner}"
                                             Title="Calendar"
                                             Subtitle="Events and gatherings">
-                    <controls:SectionBannerView.TopBarContent>
-                        <HorizontalStackLayout x:Name="CalendarTitleHost"
-                                                                                      HorizontalOptions="Start"
-                                           Spacing="6">
-                        <Button x:Name="MonthButton"
-                                Clicked="OnMonthTitleClicked"
-                                FontFamily="WolfsBane"
-                                FontSize="20"
-                                Padding="0"
-                                TextColor="{StaticResource ParchmentInkColor}">
-                            <Button.BackgroundColor>Transparent</Button.BackgroundColor>
-                        </Button>
-
-                        <Button x:Name="YearButton"
-                                Clicked="OnYearTitleClicked"
-                                FontFamily="WolfsBane"
-                                FontSize="20"
-                                Padding="0"
-                                TextColor="{StaticResource ParchmentInkColor}">
-                            <Button.BackgroundColor>Transparent</Button.BackgroundColor>
-                        </Button>
-                    </HorizontalStackLayout>
-                    </controls:SectionBannerView.TopBarContent>
+                                    <controls:SectionBannerView.TopBarContent>
+                                    <Grid x:Name="CalendarTitleHost"
+                                          ColumnDefinitions="*,*"
+                                          ColumnSpacing="6"
+                                          HorizontalOptions="Fill">
+                                        <Button x:Name="MonthButton"
+                                            Clicked="OnMonthTitleClicked"
+                                            FontSize="16"
+                                            Padding="4,0"
+                                            SemanticProperties.Description="Select month" />
+                                        <Button x:Name="YearButton"
+                                            Grid.Column="1"
+                                            Clicked="OnYearTitleClicked"
+                                            FontSize="16"
+                                            Padding="4,0"
+                                            SemanticProperties.Description="Select year" />
+                                    </Grid>
+                                    </controls:SectionBannerView.TopBarContent>
                     <controls:SectionBannerView.TrailingContent>
-                        <Button                             Clicked="OnOpenMyBookingsClicked"
-                            FontAttributes="Italic"
-                            FontSize="14"
-                            HorizontalOptions="End"
-                            Padding="0"
-                            Text="My bookings"
-                            TextColor="{StaticResource BrassEdgeColor}">
-                        <Button.BackgroundColor>Transparent</Button.BackgroundColor>
-                    </Button>
+                        <HorizontalStackLayout HorizontalOptions="End" Spacing="4">
+                            <Button Clicked="OnOpenMyBookingsClicked"
+                                    FontAttributes="Italic"
+                                    FontSize="14"
+                                    Padding="4,0"
+                                    Text="My bookings" />
+                            <Button x:Name="ExportBookingsButton"
+                                    Clicked="OnExportBookingsClicked"
+                                    Style="{StaticResource GlyphIconButtonStyle}"
+                                    FontSize="18"
+                                    HeightRequest="44"
+                                    WidthRequest="44"
+                                    Text="{x:Static helpers:FontAwesomeGlyphs.Upload}"
+                                    TextColor="{StaticResource BrassEdgeColor}"
+                                    SemanticProperties.Description="Export bookings to calendar" />
+                        </HorizontalStackLayout>
                     </controls:SectionBannerView.TrailingContent>
                 </controls:SectionBannerView>
 
@@ -72,9 +74,6 @@
                     Padding="16,14"
                     Stroke="{StaticResource ParchmentCardStrokeColor}"
                     StrokeShape="RoundRectangle 18">
-                <Border.GestureRecognizers>
-                    <PanGestureRecognizer PanUpdated="OnCalendarPanUpdated" />
-                </Border.GestureRecognizers>
                 <VerticalStackLayout Spacing="10">
                     <Grid ColumnDefinitions="*,Auto"
                           ColumnSpacing="10">

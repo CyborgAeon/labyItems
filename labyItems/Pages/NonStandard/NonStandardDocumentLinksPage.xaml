@@ -10,17 +10,23 @@
     xmlns:models="clr-namespace:labyItems.Models.NonStandard"
     NavigationPage.HasNavigationBar="False"
     Shell.NavBarIsVisible="False"
-    Title="App links and files">
+    Title="Attachments">
 
     <Grid RowDefinitions="Auto,*" RowSpacing="12">
         <VerticalStackLayout Padding="16,12,16,0" Spacing="8">
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
                 <controls:BurgerMenuButton Command="{Binding Source={x:Reference ToolsetMenu}, Path=OpenMenuCommand}" />
-                <Label Grid.Column="1" Text="{Binding AppTitle}"
-                       FontFamily="WolfsBane" FontSize="20" VerticalOptions="Center" />
+                <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                    <Label Text="Attachments" FontFamily="WolfsBane" FontSize="20"
+                           SemanticProperties.HeadingLevel="Level1" />
+                    <Label Text="{Binding AppTitle}" TextColor="{StaticResource MutedTextColor}" />
+                </VerticalStackLayout>
                 <Button Grid.Column="2" Text="Back" Clicked="OnBackClicked" />
             </Grid>
-            <Button Text="Add link or file" Clicked="OnUploadClicked" />
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                <Button Text="Add link or file" Clicked="OnUploadClicked" />
+                <Button Grid.Column="1" Text="Choose photo" Clicked="OnPickPhotoClicked" />
+            </Grid>
             <Label Text="{Binding SummaryText}" TextColor="{StaticResource MutedTextColor}" />
         </VerticalStackLayout>
 

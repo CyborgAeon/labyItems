@@ -19,11 +19,15 @@
                                         Source="{x:Static helpers:IconAssets.CreationsBanner}"
                                         Title="{Binding Heading}" />
 
-            <Grid ColumnDefinitions="*,*" ColumnSpacing="8" Margin="16,0"
-                  IsVisible="{Binding IsHub}">
-                <Button Text="Save link or photo" Clicked="OnSaveReferenceClicked" />
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="8" Margin="16,0">
+                <Button Text="Apps" IsEnabled="{Binding ShowPhotos}" Clicked="OnAppsTabClicked" />
+                <Button Grid.Column="1" Text="Photos" IsEnabled="{Binding ShowApps}" Clicked="OnPhotosTabClicked" />
+            </Grid>
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="8" Margin="16,0" IsVisible="{Binding ShowApps}">
+                <Button Text="Save link or file" Clicked="OnSaveReferenceClicked" />
                 <Button Grid.Column="1" Text="Create new app" Clicked="OnCreateNewClicked" />
             </Grid>
+            <Button Text="Choose photo" Margin="16,0" IsVisible="{Binding ShowPhotos}" Clicked="OnPickPhotoClicked" />
         </VerticalStackLayout>
 
         <CollectionView Grid.Row="1" Margin="16,0,16,8"
@@ -36,24 +40,32 @@
                 <DataTemplate x:DataType="models:NonStandardWalletEntryVm">
                     <Border Style="{StaticResource SectionCardBorderStyle}" Margin="0,0,0,10">
                         <VerticalStackLayout Spacing="8">
-                            <VerticalStackLayout Spacing="4">
-                                <Label Text="{Binding Name}" FontFamily="WolfsBane" FontSize="17" />
-                                <Label Text="{Binding Subtitle}" TextColor="{StaticResource MutedTextColor}" />
-                                <Label Text="{Binding UpdatedText}" FontSize="12"
-                                       TextColor="{StaticResource MutedTextColor}" />
-                                <Label Text="{Binding AssignmentText}" IsVisible="{Binding ShowsAssignment}"
-                                       TextColor="{StaticResource MutedTextColor}" />
-                            </VerticalStackLayout>
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                <VerticalStackLayout Spacing="4">
+                                    <Label Text="{Binding Name}" FontFamily="WolfsBane" FontSize="17" />
+                                    <Label Text="{Binding Subtitle}" TextColor="{StaticResource MutedTextColor}" />
+                                    <Label Text="{Binding UpdatedText}" FontSize="12"
+                                           TextColor="{StaticResource MutedTextColor}" />
+                                    <Label Text="{Binding AssignmentText}" IsVisible="{Binding ShowsAssignment}"
+                                           TextColor="{StaticResource MutedTextColor}" />
+                                </VerticalStackLayout>
+                                <Button Grid.Column="1"
+                                        Text="{x:Static helpers:FontAwesomeGlyphs.InfoCircle}"
+                                        Style="{StaticResource ListRowGlyphIconButtonStyle}"
+                                        WidthRequest="44" HeightRequest="44" VerticalOptions="Start"
+                                        SemanticProperties.Description="View app details"
+                                        IsVisible="{Binding CanReview}"
+                                        Clicked="OnReviewClicked" />
+                            </Grid>
 
                             <FlexLayout Wrap="Wrap" AlignItems="Center">
                                 <Button Text="{Binding AssignText}" IsVisible="{Binding CanAssign}"
                                         Margin="0,0,8,4" Clicked="OnAssignClicked" />
-                                <Button Text="{Binding AttachmentButtonText}"
+                                <Button Text="Attachments"
                                         Margin="0,0,8,4" Clicked="OnFilesClicked" />
-                                <Button Text="Review" IsVisible="{Binding CanReview}"
-                                        Margin="0,0,8,4" Clicked="OnReviewClicked" />
                                 <Button Text="Edit" IsVisible="{Binding CanEdit}"
-                                        Margin="0,0,0,4" Clicked="OnEditClicked" />
+                                        Margin="0,0,8,4" Clicked="OnEditClicked" />
+                                <Button Text="Delete" Margin="0,0,0,4" Clicked="OnDeleteClicked" />
                             </FlexLayout>
                         </VerticalStackLayout>
                     </Border>

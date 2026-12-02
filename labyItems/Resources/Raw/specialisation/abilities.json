@@ -11942,7 +11942,7 @@
     "ability.guild.lo-thi.totemic-boon": {
       "Name": "Totemic Boon",
       "Type": "Static",
-      "Effect": "Choose a Primal Soul Predator/Prey minor talent.",
+      "Effect": "Choose one Primal Soul Predator or Prey minor or medium talent.",
       "ChoiceSetRefs": [
         "choice.multi-race.primal-soul.predator.minor",
         "choice.multi-race.primal-soul.prey.minor"
@@ -12423,7 +12423,7 @@
     "ability.guild.shadow-legion.battle-training": {
       "Name": "Battle Training",
       "Type": "Static",
-      "Effect": "either +6/2 life or +2 PAC while wearing armour or +1 DAC."
+      "Effect": "Choose one Battle Training benefit at intermediate tier and a different benefit at advanced tier."
     },
     "ability.guild.shadow-legion.hardened-body": {
       "Name": "Hardened Body",

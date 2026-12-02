@@ -1,3 +1,4 @@
+using labyItems.Models.NonStandard;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -130,6 +131,9 @@ public static class DruidEvocationService
     };
 
     private static List<EvocRaw>? _cache;
+
+    internal static EvocRaw ReadSavedApp(NonStandardWalletEntry entry)
+        => Normalize([NonStandardContentService.ReadSavedDefinition<EvocRaw>(entry, _jsonOptions)])[0];
 
     public static async Task<IReadOnlyList<EvocRaw>> GetAllAsync()
     {

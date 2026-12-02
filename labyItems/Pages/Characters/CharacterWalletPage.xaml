@@ -23,7 +23,8 @@
                                         Title="Characters"
                                         Subtitle="Your adventurers">
                 <controls:SectionBannerView.TrailingContent>
-                <Button Text="+"
+                <Button Text="{x:Static helpers:FontAwesomeGlyphs.Add}"
+                        FontFamily="FASolid"
                         Clicked="OnAddCharacterClicked"
                         FontSize="22"
                         CornerRadius="22"

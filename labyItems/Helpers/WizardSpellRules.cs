@@ -10,6 +10,29 @@ namespace labyItems.Helpers;
 
 public static class WizardSpellRules
 {
+    public static bool CanChooseSecondColour(MagicColours colour, IEnumerable<MagicColours> ownedColours, Alignment? alignment, bool isFaerie)
+    {
+        if (ownedColours.Any(owned => owned == colour || MagicColourOppositionRules.AreOpposites(owned, colour)))
+            return false;
+
+        if (colour == MagicColours.Grey || isFaerie)
+            return true;
+
+        if (!alignment.HasValue)
+            return false;
+
+        var value = alignment.Value;
+        return colour switch
+        {
+            MagicColours.Red => value.Order == OrderAxis.Chaotic || value == new Alignment(OrderAxis.Neutral, MoralAxis.Neutral),
+            MagicColours.Blue => value.Order == OrderAxis.Lawful || value == new Alignment(OrderAxis.Neutral, MoralAxis.Neutral),
+            MagicColours.Brown => value.Order == OrderAxis.Neutral || value.Moral == MoralAxis.Neutral,
+            MagicColours.Green or MagicColours.White => value.Moral == MoralAxis.Good,
+            MagicColours.Black => value.Moral == MoralAxis.Evil,
+            _ => true
+        };
+    }
+
     private static readonly HashSet<string> SorcererExactSpellNames = new(StringComparer.OrdinalIgnoreCase)
     {
         "Detect Magic",
@@ -182,8 +205,7 @@ public static class WizardSpellRules
             if ((spell.isAdvanced ?? false) == true)
                 continue;
 
-            var includeBySelection = selectedColours.Count == 0
-                                     || SpellMatchesAnyWizardSelection(spell.colour, selectedColours);
+            var includeBySelection = SpellMatchesAnyWizardSelection(spell.colour, selectedColours);
             if (!includeBySelection && (!includeGreyBonus || !IsGreyOrAllBonusSpell(spell)))
                 continue;
 
@@ -204,6 +226,12 @@ public static class WizardSpellRules
             })
             .ToList();
     }
+
+    public static List<SpellListEntryDraft> BuildReviewHandbookGreyEntries(
+        IReadOnlyList<SpellService.SpellRaw> catalogue, bool ownsGrey)
+        => BuildBaseSpellEntries(catalogue, [MagicColours.Grey.ToString()], includeGreyBonus: false)
+            .Where(entry => ownsGrey || entry.Level <= 8)
+            .ToList();
 
     public static List<SpellListEntryDraft> BuildSorcererSpellEntries(IReadOnlyList<SpellService.SpellRaw> allSpells)
     {

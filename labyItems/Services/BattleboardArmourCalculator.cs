@@ -41,7 +41,7 @@ public static class BattleboardArmourCalculator
         if (bestItem == null)
         {
             return new BattleboardArmourTotals(
-                WornPac: Math.Max(0, baseWornPac + extraBonuses.Pac),
+                WornPac: Math.Max(0, ResolveWornPac(baseWornPac)),
                 ItemDac: Math.Max(0, extraBonuses.Dac),
                 ItemMac: Math.Max(0, extraBonuses.Mac),
                 ItemSac: Math.Max(0, extraBonuses.Sac),
@@ -56,7 +56,7 @@ public static class BattleboardArmourCalculator
         if (!shouldUseItem)
         {
             return new BattleboardArmourTotals(
-                WornPac: Math.Max(0, baseWornPac + extraBonuses.Pac),
+                WornPac: Math.Max(0, ResolveWornPac(baseWornPac)),
                 ItemDac: Math.Max(0, extraBonuses.Dac),
                 ItemMac: Math.Max(0, extraBonuses.Mac),
                 ItemSac: Math.Max(0, extraBonuses.Sac),
@@ -64,11 +64,21 @@ public static class BattleboardArmourCalculator
         }
 
         return new BattleboardArmourTotals(
-            WornPac: Math.Max(0, chosenItem.TotalPac + extraBonuses.Pac),
+            WornPac: Math.Max(0, ResolveWornPac(chosenItem.TotalPac)),
             ItemDac: Math.Max(0, chosenItem.Dac + extraBonuses.Dac),
             ItemMac: Math.Max(0, chosenItem.Mac + extraBonuses.Mac),
             ItemSac: Math.Max(0, chosenItem.Sac + extraBonuses.Sac),
             ArmourAvailability: tier.ToString());
+
+        int ResolveWornPac(int armourPac)
+        {
+            var wornArmourBonus = armourPac > 0
+                ? character.Abilities.SelectMany(ability => ability.GrantSystemEffects ?? [])
+                    .Where(effect => string.Equals(effect.EffectType, "WornArmourPacBonus", StringComparison.OrdinalIgnoreCase))
+                    .Sum(effect => effect.Level ?? 0)
+                : 0;
+            return armourPac + extraBonuses.Pac + wornArmourBonus;
+        }
     }
 
     private static IEnumerable<Item> ResolveAssignedItems(CharacterDraft character)

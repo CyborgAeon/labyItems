@@ -10,10 +10,9 @@ public sealed class NonStandardWalletEntryVm
     public NonStandardWalletEntry Entry { get; }
     public string Name => Entry.Name;
     public string Subtitle => (Entry.Subtitle ?? string.Empty).Replace("â€¢", "•");
-    public string AttachmentButtonText => IsReference ? "Open links & files" : "Links & files";
     public bool IsReference => Entry.EntityType == NonStandardEntityType.AppReference;
     public bool CanReview => !IsReference;
-    public bool CanEdit => !IsReference && !IsCharacterView;
+    public bool CanEdit => !IsReference;
     public bool IsCharacterView { get; init; }
     public bool IsAssignedHere { get; init; }
     public bool ShowsAssignment => !string.IsNullOrWhiteSpace(AssignmentText);

@@ -1,3 +1,4 @@
+using labyItems.Models.ViewModels;
 using labyItems.Services.Guilds;
 using labyItems.Models.Guilds;
 using System.Collections.ObjectModel;
@@ -71,6 +72,8 @@ public sealed class GuildsVm : INotifyPropertyChanged
     private readonly Func<Task>? _refreshDraftAbilitiesAsync;
     private readonly bool _applyCharacterAvailabilityFilters;
     private readonly bool _allowGuildSelection;
+    private readonly bool _allowUnlimitedGuilds;
+    private readonly bool _preserveMembership;
     private readonly bool _searchByNameOnly;
     private readonly bool _useMultiTypeFilters;
     private readonly bool _enforceAvailabilityForSelection;
@@ -129,7 +132,9 @@ public sealed class GuildsVm : INotifyPropertyChanged
         bool enforceAvailabilityForSelection = true,
         bool hideUnavailableGuilds = false,
         GuildCardDetailMode detailMode = GuildCardDetailMode.Full,
-        bool autoReload = true)
+        bool autoReload = true,
+        bool allowUnlimitedGuilds = false,
+        bool preserveMembership = false)
     {
         _draft = draft;
         _notifyWizardGatingChanged = notifyWizardGatingChanged;
@@ -137,6 +142,8 @@ public sealed class GuildsVm : INotifyPropertyChanged
         _refreshDraftAbilitiesAsync = refreshDraftAbilitiesAsync;
         _applyCharacterAvailabilityFilters = applyCharacterAvailabilityFilters;
         _allowGuildSelection = allowGuildSelection;
+        _allowUnlimitedGuilds = allowUnlimitedGuilds;
+        _preserveMembership = preserveMembership;
         _searchByNameOnly = searchByNameOnly;
         _useMultiTypeFilters = useMultiTypeFilters;
         _enforceAvailabilityForSelection = enforceAvailabilityForSelection;
@@ -590,7 +597,7 @@ public sealed class GuildsVm : INotifyPropertyChanged
         {
             var optionRows = requirement.Options
                 .Select(option => new GuildBenefitChoiceOption(
-                    BuildOptionLabel(option.Abilities),
+                    option.Label ?? BuildOptionLabel(option.Abilities),
                     option.Abilities
                         .Select(FormatBenefit)
                         .Where(line => !string.IsNullOrWhiteSpace(line))
@@ -643,8 +650,8 @@ public sealed class GuildsVm : INotifyPropertyChanged
         var requirements = EnumerateAvailableChoiceRequirements(
                 _guildRecords,
                 onlyIncomplete: false,
-                includeUnavailableTiers: true)
-            .Where(requirement => string.Equals(requirement.GuildName, normalizedGuildName, StringComparison.OrdinalIgnoreCase))
+                includeUnavailableTiers: true,
+                guildFilter: normalizedGuildName)
             .ToList();
 
         var rows = new List<GuildBenefitChoiceSummaryRow>(requirements.Count);
@@ -652,7 +659,7 @@ public sealed class GuildsVm : INotifyPropertyChanged
         {
             var optionRows = requirement.Options
                 .Select(option => new GuildBenefitChoiceOption(
-                    BuildOptionLabel(option.Abilities),
+                    option.Label ?? BuildOptionLabel(option.Abilities),
                     option.Abilities
                         .Select(FormatBenefit)
                         .Where(line => !string.IsNullOrWhiteSpace(line))
@@ -715,14 +722,15 @@ public sealed class GuildsVm : INotifyPropertyChanged
 
             var totalChoices = requirementsForGuild.Count;
             var missingChoices = requirementsForGuild.Count(requirement => !requirement.HasValidSelection);
-            var hasChoices = totalChoices > 0;
+            var hasChoices = totalChoices > 0
+                || (_guildRecords.TryGetValue(guildName, out var choiceRecord) && HasAvailableChoiceOptions(choiceRecord));
             var hasMissingChoices = missingChoices > 0;
 
-            var status = hasChoices
+            var status = totalChoices > 0
                 ? hasMissingChoices
                     ? $"{missingChoices} choice{(missingChoices == 1 ? string.Empty : "s")} required"
                     : "Complete"
-                : "No choices required";
+                : "No choices required at this tier";
 
             var guildType = _guildRecords.TryGetValue(guildName, out var record)
                 ? (record?.Type ?? string.Empty).Trim()
@@ -733,7 +741,8 @@ public sealed class GuildsVm : INotifyPropertyChanged
                 guildType: guildType,
                 hasChoices: hasChoices,
                 hasMissingChoices: hasMissingChoices,
-                statusText: status));
+                statusText: status,
+                isActive: _draft.IsGuildActive(guildName)));
         }
 
         return rows;
@@ -796,7 +805,7 @@ public sealed class GuildsVm : INotifyPropertyChanged
 
         foreach (var guildName in _draft.Guilds.Distinct(StringComparer.OrdinalIgnoreCase))
         {
-            if (!_guildRecords.TryGetValue(guildName, out var record))
+            if (!_draft.IsGuildActive(guildName) || !_guildRecords.TryGetValue(guildName, out var record))
                 continue;
 
             var result = GuildCharacterBenefitResolver.ResolveGrants(record, _draft, guildName, ResolveGrantContextField);
@@ -853,7 +862,7 @@ public sealed class GuildsVm : INotifyPropertyChanged
                     ApplyAvailabilityToCurrentSelection();
 
                     var (hasCityBound, cityName) = GetCityBoundInfo();
-                    if (hasCityBound && !string.IsNullOrWhiteSpace(cityName))
+                    if (!_preserveMembership && hasCityBound && !string.IsNullOrWhiteSpace(cityName))
                     {
                         var matchedGuildName = _guildRecords.Keys
                             .FirstOrDefault(k => string.Equals(k, cityName, StringComparison.OrdinalIgnoreCase));
@@ -1267,11 +1276,18 @@ public sealed class GuildsVm : INotifyPropertyChanged
         _currentRaceSelections = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         _currentPeopleTypes.Clear();
 
-        if (_currentClassName.Length > 0)
+        var classNames = new List<string> { _currentClassName };
+        if (_allowUnlimitedGuilds && _draft.MultiClassLevels != null)
+            classNames.AddRange(_draft.MultiClassLevels.Where(entry => entry.Value > 0).Select(entry => entry.Key));
+
+        if (classNames.Any(name => name.Length > 0))
         {
             var classMap = await _creationDataService.GetClassesAsync();
-            if (_creationDataService.TryGetByName(classMap, _currentClassName, out var rec) && rec != null)
+            foreach (var className in classNames)
             {
+                if (!_creationDataService.TryGetByName(classMap, className, out var rec) || rec == null)
+                    continue;
+
                 AddBrackets(rec.Brackets);
 
                 foreach (var pathClassName in ExtractPathClassNames(rec))
@@ -1353,11 +1369,11 @@ public sealed class GuildsVm : INotifyPropertyChanged
 
     private void ApplyAvailabilityToCurrentSelection()
     {
-        if (!_applyCharacterAvailabilityFilters)
+        if (!_applyCharacterAvailabilityFilters || _preserveMembership)
             return;
 
         RecomputeSlotRules();
-        _slotRules.ApplyToCurrentSelection(_draft, _guildRecords);
+        _slotRules.ApplyToCurrentSelection(_draft, _guildRecords, _allowUnlimitedGuilds);
 
         var kept = new List<string>();
         foreach (var g in _draft.Guilds)
@@ -1443,12 +1459,14 @@ public sealed class GuildsVm : INotifyPropertyChanged
             return new GuildSelectability(true, string.Empty);
 
         var type = guild?.Type ?? string.Empty;
-        return _slotRules.CanSelect(type, guildName, _draft.Guilds, _guildRecords);
+        return _slotRules.CanSelect(type, guildName, _draft.Guilds, _guildRecords, _allowUnlimitedGuilds);
     }
 
     private bool MeetsAvailabilityRules(IEnumerable<RuleClause> rules)
     {
-        var availableAlignments = CharacterDraft.ComputeAvailableAlignments(_getNonGuildRules());
+        var availableAlignments = _allowUnlimitedGuilds && _draft.Alignment is Alignment reviewAlignment
+            ? new HashSet<Alignment> { reviewAlignment }
+            : CharacterDraft.ComputeAvailableAlignments(_getNonGuildRules());
         if (availableAlignments.Count == 0 && _draft.Alignment is Alignment selectedAlignment)
             availableAlignments.Add(selectedAlignment);
 
@@ -1600,35 +1618,17 @@ public sealed class GuildsVm : INotifyPropertyChanged
         return value.Trim();
     }
 
-    private bool HasAvailableChoiceOptions(GuildRecord record)
-    {
-        if (record == null)
-            return false;
+    private static bool HasAvailableChoiceOptions(GuildRecord record)
+        => TierHasChoiceOptions(record.RawBenefits.Basic)
+           || TierHasChoiceOptions(record.RawBenefits.Intermediate)
+           || TierHasChoiceOptions(record.RawBenefits.Advanced);
 
-        var benefits = record.RawBenefits;
-        var guildType = (record.Type ?? string.Empty).Trim();
-        var includeBasic = !_allowGuildSelection
-            || GuildBenefitTierService.IsTierAvailable(_draft, guildType, GuildBenefitTier.Basic);
-        var includeIntermediate = !_allowGuildSelection
-            || GuildBenefitTierService.IsTierAvailable(_draft, guildType, GuildBenefitTier.Intermediate);
-        var includeAdvanced = !_allowGuildSelection
-            || GuildBenefitTierService.IsTierAvailable(_draft, guildType, GuildBenefitTier.Advanced);
+    private static bool TierHasChoiceOptions(IEnumerable<GuildBenefitEntry> benefits)
+        => benefits.Any(entry => entry.Options.Count > 0 || HasChoice(entry.Node));
 
-        if (includeBasic && TierHasChoiceOptions(benefits.Basic))
-            return true;
-        if (includeIntermediate && TierHasChoiceOptions(benefits.Intermediate))
-            return true;
-        if (includeAdvanced && TierHasChoiceOptions(benefits.Advanced))
-            return true;
-
-        return false;
-    }
-
-    private static bool TierHasChoiceOptions(IEnumerable<GuildBenefitEntry>? benefits)
-        => (benefits ?? Enumerable.Empty<GuildBenefitEntry>())
-            .Any(entry => entry?.Options is { Count: > 0 }
-                          || entry?.Node?.Kind == "Choice"
-                          || entry?.Node?.Choice != null);
+    private static bool HasChoice(GuildGrantNode? node)
+        => node != null && (node.Kind == "Choice" || node.Choice != null || node.Grants.Any(HasChoice)
+                            || HasChoice(node.Replacement));
 
     private static List<GuildMiracleRowVm> BuildMiracleRows(IReadOnlyDictionary<string, IReadOnlyList<string>>? miracleList)
     {
@@ -2114,11 +2114,14 @@ public sealed class GuildsVm : INotifyPropertyChanged
             if (entry?.Options == null || entry.Options.Count == 0)
                 continue;
 
-            optionIndex++;
-            var selectionKey = GuildBenefitKeys.BuildSelectionKey(guildName, tier, optionIndex);
-            var selectedIndex = selections.TryGetValue(selectionKey, out var savedSelection)
-                ? savedSelection
-                : (int?)null;
+            int? selectedIndex = null;
+            if (entry.Node == null)
+            {
+                optionIndex++;
+                var selectionKey = GuildBenefitKeys.BuildSelectionKey(guildName, tier, optionIndex);
+                if (selections.TryGetValue(selectionKey, out var savedSelection))
+                    selectedIndex = savedSelection;
+            }
 
             var optionDisplays = new List<GuildBenefitDisplayItemVm>();
             var rowAbilities = new List<AbilityDefinition>();
@@ -2134,7 +2137,7 @@ public sealed class GuildsVm : INotifyPropertyChanged
                 if (optionAbilities.Count == 0)
                     continue;
 
-                var display = BuildOptionNameSummary(optionAbilities);
+                var display = option?.Label ?? BuildOptionNameSummary(optionAbilities);
                 if (string.IsNullOrWhiteSpace(display))
                     display = BuildOptionLabel(optionAbilities);
                 if (string.IsNullOrWhiteSpace(display))
@@ -2169,7 +2172,7 @@ public sealed class GuildsVm : INotifyPropertyChanged
             {
                 DisplayText = selectedIndex.HasValue && selectedIndex.Value > 0 && selectedIndex.Value <= optionDisplays.Count
                     ? optionDisplays[selectedIndex.Value - 1].Text
-                    : "Choose one option",
+                    : entry.Node?.Name ?? "Choose one option",
                 DisplayItems = optionDisplays,
                 ChildRows = optionDisplays
                     .Select((item, childIndex) => new GuildBenefitChildRowVm
@@ -2182,7 +2185,7 @@ public sealed class GuildsVm : INotifyPropertyChanged
                 Abilities = rowAbilities,
                 IsChoiceOption = true,
                 IsSelectedChoice = selectedIndex.HasValue,
-                ChoiceLabel = $"Choice {optionIndex}"
+                ChoiceLabel = entry.Node == null ? $"Choice {optionIndex}" : entry.Node.Name ?? "Choice"
             });
         }
 
@@ -2398,14 +2401,17 @@ public sealed class GuildsVm : INotifyPropertyChanged
 
     private async Task EnsureGuildRecordsLoadedAsync()
     {
+        LabyrintheSession.Shared.RequireVersion(_accountVersion);
         if (_guildRecords.Count > 0)
             return;
 
-        _guildRecords = _detailMode == GuildCardDetailMode.MiracleOnly
+        var records = _detailMode == GuildCardDetailMode.MiracleOnly
             ? await _creationDataService.GetGuildsForMiracleSearchAsync()
             : await _creationDataService.GetGuildsAsync();
-        _guildRecords ??= new Dictionary<string, GuildRecord>(StringComparer.OrdinalIgnoreCase);
+        LabyrintheSession.Shared.RequireVersion(_accountVersion);
         await RefreshContextAsync();
+        LabyrintheSession.Shared.Publish(_accountVersion, () =>
+            _guildRecords = records ?? new Dictionary<string, GuildRecord>(StringComparer.OrdinalIgnoreCase));
     }
 
     private Dictionary<string, int> EnsureGuildBenefitSelections()
@@ -2418,6 +2424,7 @@ public sealed class GuildsVm : INotifyPropertyChanged
 
     private void ApplyBenefitOptionSelection(string selectionKey, int? selectedIndex)
     {
+        LabyrintheSession.Shared.RequireVersion(_accountVersion);
         var key = (selectionKey ?? string.Empty).Trim();
         if (key.Length == 0)
             return;
@@ -2450,7 +2457,7 @@ public sealed class GuildsVm : INotifyPropertyChanged
                      onlyIncomplete: false,
                      includeUnavailableTiers: false))
         {
-            if (!requirement.IsAdventureSelection && !requirement.HasValidSelection)
+            if (_draft.IsGuildActive(requirement.GuildName) && !requirement.IsAdventureSelection && !requirement.HasValidSelection)
                 return false;
         }
 
@@ -2460,7 +2467,8 @@ public sealed class GuildsVm : INotifyPropertyChanged
     private IEnumerable<GuildChoiceRequirement> EnumerateAvailableChoiceRequirements(
         IReadOnlyDictionary<string, GuildRecord> records,
         bool onlyIncomplete,
-        bool includeUnavailableTiers)
+        bool includeUnavailableTiers,
+        string? guildFilter = null)
     {
         var selections = EnsureGuildBenefitSelections();
 
@@ -2469,10 +2477,16 @@ public sealed class GuildsVm : INotifyPropertyChanged
                      .Select(name => name.Trim())
                      .Distinct(StringComparer.OrdinalIgnoreCase))
         {
+            if (onlyIncomplete && !_draft.IsGuildActive(guildName))
+                continue;
+
+            if (guildFilter != null && !string.Equals(guildFilter, guildName, StringComparison.OrdinalIgnoreCase))
+                continue;
+
             if (!records.TryGetValue(guildName, out var record) || record == null)
                 continue;
 
-            foreach (var requirement in BuildStructuredChoiceRequirements(guildName, record))
+            foreach (var requirement in BuildStructuredChoiceRequirements(guildName, record, includeUnavailableTiers))
             {
                 if (!onlyIncomplete || !requirement.HasValidSelection)
                     yield return requirement;
@@ -2517,82 +2531,130 @@ public sealed class GuildsVm : INotifyPropertyChanged
         }
     }
 
-    private IEnumerable<GuildChoiceRequirement> BuildStructuredChoiceRequirements(string guildName, GuildRecord record)
+    private IEnumerable<GuildChoiceRequirement> BuildStructuredChoiceRequirements(
+        string guildName, GuildRecord record, bool includeUnavailableTiers)
     {
-        var result = GuildCharacterBenefitResolver.ResolveGrants(record, _draft, guildName, ResolveGrantContextField);
         var number = 0;
-        foreach (var choice in result.Choices.Where(choice => !choice.GrantsAll))
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var active = GuildCharacterBenefitResolver.ResolveGrants(record, _draft, guildName, ResolveGrantContextField,
+            includeInactive: true);
+        foreach (var requirement in BuildRows(active, available: true))
+            yield return requirement;
+
+        if (!includeUnavailableTiers)
+            yield break;
+
+        foreach (var tier in Enum.GetValues<GuildBenefitTier>())
         {
-            var options = choice.Options.Where(option => option.Eligibility == GuildGrantEligibility.Available).ToArray();
-            if (options.Length == 0)
+            if (GuildBenefitTierService.IsTierAvailable(_draft, record.Type, tier))
                 continue;
 
-            var displayOptions = options.Select(option =>
+            var preview = GuildCharacterBenefitResolver.ResolveGrants(record, _draft, guildName, ResolveGrantContextField, tier,
+                includeInactive: true);
+            foreach (var requirement in BuildRows(preview, available: false))
+                yield return requirement;
+        }
+
+        IEnumerable<GuildChoiceRequirement> BuildRows(GuildGrantResolutionResult result, bool available)
+        {
+            foreach (var choice in result.Choices.Where(choice => !choice.GrantsAll))
             {
-                var abilities = option.Option.Grants.Select(grant => GuildCharacterBenefitResolver.MaterializeGrantOption(record, grant))
-                    .Where(ability => !string.IsNullOrWhiteSpace(ability.Name)).ToList();
-                if (abilities.Count == 0)
-                    abilities.Add(new AbilityDefinition { Name = option.Option.Name ?? option.Option.Id });
-                return new GuildBenefitOption { Abilities = abilities };
-            }).ToArray();
-
-            var label = choice.Choice.Name;
-            if (string.IsNullOrWhiteSpace(label))
-                label = GuildCharacterBenefitResolver.MaterializeGrantOption(record, choice.Choice).Name;
-            if (string.IsNullOrWhiteSpace(label))
-                label = "Guild benefit";
-
-            var rootId = choice.SelectionKey.Split('/', 2)[0];
-            var tier = record.RawBenefits.Advanced.Any(entry => entry.Node?.Id == rootId) ? "Advanced"
-                : record.RawBenefits.Intermediate.Any(entry => entry.Node?.Id == rootId) ? "Intermediate"
-                : "Basic";
-            var timed = GuildGrantResolver.IsAdventureSelection(choice.Timing);
-            if (choice.Timing is "OnSectionStart" or "OnUse")
-                continue;
-
-            var storedSelections = timed ? _draft.AdventureGuildGrantSelections : _draft.GuildGrantSelections;
-            List<string> initial;
-            lock (_draft.GuildSelectionGate)
-                initial = storedSelections.GetValueOrDefault(guildName)?.GetValueOrDefault(choice.SelectionKey)?.ToList()
-                    ?? choice.SelectedOptions.ToList();
-            for (var index = 0; index < choice.Allowance; index++)
-            {
-                var slot = index;
-                var selectedId = choice.SelectedOptions.ElementAtOrDefault(slot);
-                var reserved = choice.SelectedOptions.Where((id, position) => position != slot)
-                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
-                var slotOptions = options.Zip(displayOptions, (option, display) => (Option: option.Option, Display: display))
-                    .Where(entry => entry.Option.Repeatable || !reserved.Contains(entry.Option.Id))
-                    .ToArray();
-                if (slotOptions.Length == 0)
+                var options = choice.Options.Where(option => option.Eligibility == GuildGrantEligibility.Available).ToArray();
+                if (options.Length == 0)
                     continue;
 
-                var selectedIndex = Array.FindIndex(slotOptions, entry =>
-                    string.Equals(entry.Option.Id, selectedId, StringComparison.OrdinalIgnoreCase));
-                var title = choice.Allowance > 1 ? $"{label} ({slot + 1} of {choice.Allowance})" : label;
-                yield return new GuildChoiceRequirement(
-                    guildName, tier, ++number, $"{choice.SelectionKey}::{slot + 1}",
-                    slotOptions.Select(entry => entry.Display).ToArray(), selectedIndex < 0 ? null : selectedIndex + 1, true, title, ApplySelection, timed);
-
-                void ApplySelection(int? pickedIndex)
+                var displayOptions = options.Select(option =>
                 {
-                    lock (_draft.GuildSelectionGate)
+                    var abilities = option.Option.Grants.Select(grant => GuildCharacterBenefitResolver.MaterializeGrantOption(record, grant))
+                        .Where(ability => !string.IsNullOrWhiteSpace(ability.Name)).ToList();
+                    if (abilities.Count == 0)
+                        abilities.Add(new AbilityDefinition { Name = option.Option.Name ?? option.Option.Id });
+                    return new GuildBenefitOption { Label = option.Option.Name, Abilities = abilities };
+                }).ToArray();
+
+                var label = choice.Choice.Name;
+                if (string.IsNullOrWhiteSpace(label))
+                    label = GuildCharacterBenefitResolver.MaterializeGrantOption(record, choice.Choice).Name;
+                if (string.IsNullOrWhiteSpace(label))
+                    label = "Guild benefit";
+
+                var rootId = choice.SelectionKey.Split('/', 2)[0];
+                var tier = record.RawBenefits.Advanced.Any(entry => entry.Node?.Id == rootId) ? GuildBenefitTier.Advanced
+                    : record.RawBenefits.Intermediate.Any(entry => entry.Node?.Id == rootId) ? GuildBenefitTier.Intermediate
+                    : GuildBenefitTier.Basic;
+                var timed = GuildGrantResolver.IsAdventureSelection(choice.Timing);
+                if (choice.Timing is "OnSectionStart" or "OnUse")
+                    continue;
+                label = choice.Timing switch
+                {
+                    "OnDayStart" => $"{label} (day start)",
+                    "OnAdventureStart" => $"{label} (adventure start)",
+                    _ => label
+                };
+
+                var storedSelections = _draft.GuildGrantSelections;
+                List<string> initial;
+                lock (_draft.GuildSelectionGate)
+                    initial = storedSelections.GetValueOrDefault(guildName)?.GetValueOrDefault(choice.SelectionKey)?.ToList()
+                        ?? choice.SelectedOptions.ToList();
+                for (var index = 0; index < choice.Allowance; index++)
+                {
+                    var slot = index;
+                    var key = $"{choice.SelectionKey}::{slot + 1}";
+                    if (!seen.Add(key))
+                        continue;
+
+                    var slotTier = tier;
+                    foreach (var laterTier in Enum.GetValues<GuildBenefitTier>().Where(candidate => candidate > tier))
                     {
-                        if (!storedSelections.TryGetValue(guildName, out var choices))
+                        if (GetTierBenefits(record.RawBenefits, laterTier).Any(entry =>
+                            entry.Node is { Mode: "Patch", Patch.Select: int count } upgrade
+                            && string.Equals(upgrade.TargetGrantId, choice.Choice.Id, StringComparison.OrdinalIgnoreCase)
+                            && count > slot && slot >= (choice.Choice.Select ?? 1)))
                         {
-                            choices = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
-                            storedSelections[guildName] = choices;
+                            slotTier = laterTier;
+                            break;
                         }
-                        if (!choices.TryGetValue(choice.SelectionKey, out var selection))
-                        {
-                            selection = initial.ToList();
-                            choices[choice.SelectionKey] = selection;
-                        }
-                        while (selection.Count <= slot)
-                            selection.Add(string.Empty);
-                        selection[slot] = pickedIndex.HasValue ? slotOptions[pickedIndex.Value - 1].Option.Id : string.Empty;
                     }
-                    NotifyBenefitOptionSelectionChanged();
+
+                    var selectedId = choice.SelectedOptions.ElementAtOrDefault(slot);
+                    var reserved = choice.SelectedOptions.Where((id, position) => position != slot)
+                        .ToHashSet(StringComparer.OrdinalIgnoreCase);
+                    var slotOptions = options.Zip(displayOptions, (option, display) => (Option: option.Option, Display: display))
+                        .Where(entry => entry.Option.Repeatable || !reserved.Contains(entry.Option.Id))
+                        .ToArray();
+                    if (slotOptions.Length == 0)
+                        continue;
+
+                    var selectedIndex = Array.FindIndex(slotOptions, entry =>
+                        string.Equals(entry.Option.Id, selectedId, StringComparison.OrdinalIgnoreCase));
+                    var title = choice.Allowance > 1 ? $"{label} ({slot + 1} of {choice.Allowance})" : label;
+                    yield return new GuildChoiceRequirement(
+                        guildName, ToTierName(slotTier), ++number, key,
+                        slotOptions.Select(entry => entry.Display).ToArray(), selectedIndex < 0 ? null : selectedIndex + 1,
+                        available, title, ApplySelection, timed);
+
+                    void ApplySelection(int? pickedIndex)
+                    {
+                        LabyrintheSession.Shared.RequireVersion(_accountVersion);
+                        lock (_draft.GuildSelectionGate)
+                        {
+                            if (!storedSelections.TryGetValue(guildName, out var choices))
+                            {
+                                choices = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+                                storedSelections[guildName] = choices;
+                            }
+                            if (!choices.TryGetValue(choice.SelectionKey, out var selection))
+                            {
+                                selection = initial.ToList();
+                                choices[choice.SelectionKey] = selection;
+                            }
+                            while (selection.Count <= slot)
+                                selection.Add(string.Empty);
+                            selection[slot] = pickedIndex.HasValue ? slotOptions[pickedIndex.Value - 1].Option.Id : string.Empty;
+                        }
+                        NotifyBenefitOptionSelectionChanged();
+                    }
                 }
             }
         }
@@ -2652,6 +2714,7 @@ public sealed class GuildsVm : INotifyPropertyChanged
 
     public async Task<bool> ToggleSelectedAsync(GuildCardVm? item)
     {
+        LabyrintheSession.Shared.RequireVersion(_accountVersion);
         if (!_allowGuildSelection)
             return false;
 
@@ -2667,10 +2730,12 @@ public sealed class GuildsVm : INotifyPropertyChanged
 
         var idx = _draft.Guilds.FindIndex(g => string.Equals(g, item.Name, StringComparison.OrdinalIgnoreCase));
         var nowSelected = idx < 0;
+        if (!nowSelected && item.IsLocked)
+            return false;
 
         if (nowSelected)
         {
-            if (_draft.Guilds.Count >= 3)
+            if (!_allowUnlimitedGuilds && _draft.Guilds.Count >= 3)
             {
                 item.NotSelectableReason = "A maximum of 3 guilds may be selected.";
                 return false;
@@ -2685,11 +2750,11 @@ public sealed class GuildsVm : INotifyPropertyChanged
         }
         else
         {
-            _draft.Guilds.RemoveAt(idx);
-            _draft.AdventureGuildGrantSelections.Remove(item.Name);
+            new CharacterSpendService().RemoveGuildMembership(_draft, item.Name);
             item.IsSelected = false;
         }
 
+        LabyrintheSession.Shared.RequireVersion(_accountVersion);
         ApplyAvailabilityToCurrentSelection();
 
         Raise(nameof(SelectedCount));
@@ -2907,7 +2972,7 @@ public sealed class GuildCardVm : INotifyPropertyChanged
         BasicBenefitRows = source.BasicBenefitRows ?? new List<GuildBenefitRowVm>();
         IntermediateBenefitRows = source.IntermediateBenefitRows ?? new List<GuildBenefitRowVm>();
         AdvancedBenefitRows = source.AdvancedBenefitRows ?? new List<GuildBenefitRowVm>();
-        HasAnyChoiceOptions = BasicBenefitRows.Any(row => row.IsChoiceOption)
+        HasAnyChoiceOptions = HasAnyChoiceOptions || BasicBenefitRows.Any(row => row.IsChoiceOption)
             || IntermediateBenefitRows.Any(row => row.IsChoiceOption)
             || AdvancedBenefitRows.Any(row => row.IsChoiceOption);
         BasicOptionGroups = source.BasicOptionGroups ?? new List<GuildBenefitOptionGroupVm>();
@@ -3087,32 +3152,6 @@ public sealed class GuildCardVm : INotifyPropertyChanged
             Raise(nameof(ShowIcon));
         }
     }
-}
-
-public sealed class GuildReviewSummaryRowVm
-{
-    public GuildReviewSummaryRowVm(
-        string guildName,
-        string guildType,
-        bool hasChoices,
-        bool hasMissingChoices,
-        string statusText)
-    {
-        GuildName = (guildName ?? string.Empty).Trim();
-        GuildType = (guildType ?? string.Empty).Trim();
-        HasChoices = hasChoices;
-        HasMissingChoices = hasMissingChoices;
-        StatusText = (statusText ?? string.Empty).Trim();
-    }
-
-    public string GuildName { get; }
-    public string GuildType { get; }
-    public bool HasChoices { get; }
-    public bool HasMissingChoices { get; }
-    public string StatusText { get; }
-    public bool HasStatusText => StatusText.Length > 0;
-    public string RowBackgroundColor => HasMissingChoices ? "#FFF8E1" : "Transparent";
-    public string StatusTextColor => HasMissingChoices ? "#D97706" : "#15803D";
 }
 
 public sealed class GuildBenefitRowVm
@@ -3469,7 +3508,8 @@ public sealed class GuildSlotRules
         return rules;
     }
 
-    public void ApplyToCurrentSelection(CharacterDraft draft, Dictionary<string, GuildRecord> records)
+    public void ApplyToCurrentSelection(
+        CharacterDraft draft, Dictionary<string, GuildRecord> records, bool allowUnlimited = false)
     {
         if (AllGuildsBlocked)
         {
@@ -3481,7 +3521,7 @@ public sealed class GuildSlotRules
         foreach (var existing in draft.Guilds)
         {
             var type = GetTypeForGuild(existing, records);
-            var canKeep = CanSelect(type, existing, kept, records);
+            var canKeep = CanSelect(type, existing, kept, records, allowUnlimited);
             if (canKeep.Allowed || ForcedCityNames.Contains(existing, StringComparer.OrdinalIgnoreCase))
                 kept.Add(existing);
         }
@@ -3558,7 +3598,9 @@ public sealed class GuildSlotRules
         return limit <= 0 || CountOfType(type, selected, records) >= limit;
     }
 
-    public GuildSelectability CanSelect(string type, string guildName, IReadOnlyList<string> selected, Dictionary<string, GuildRecord> records)
+    public GuildSelectability CanSelect(
+        string type, string guildName, IReadOnlyList<string> selected, Dictionary<string, GuildRecord> records,
+        bool allowUnlimited = false)
     {
         var typeNorm = NormalizeType(type);
         if (AllGuildsBlocked)
@@ -3583,7 +3625,7 @@ public sealed class GuildSlotRules
         var currentCount = CountOfType(typeNorm, selected, records);
         var alreadySelected = selected.Contains(guildName, StringComparer.OrdinalIgnoreCase);
 
-        if (!alreadySelected && currentCount >= limit)
+        if (!allowUnlimited && !alreadySelected && currentCount >= limit)
             return new GuildSelectability(false, $"All {DisplayType(typeNorm)} guild slots are filled.");
 
         if (_forcedByType.TryGetValue(typeNorm, out var forced) && forced.Contains(guildName, StringComparer.OrdinalIgnoreCase))

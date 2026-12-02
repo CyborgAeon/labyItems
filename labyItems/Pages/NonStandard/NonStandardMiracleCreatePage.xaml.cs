@@ -15,6 +15,7 @@ public partial class NonStandardMiracleCreatePage : ContentPage, INotifyProperty
     private static readonly JsonSerializerOptions JsonOptions = new();
     private MiracleService.MiracRaw _draft = NewDraft();
     private CharacterAssignmentOptionVm? _character;
+    private readonly NonStandardWalletEntry? _existingEntry;
     private bool _isBusy;
 
     public new event PropertyChangedEventHandler? PropertyChanged;
@@ -27,13 +28,23 @@ public partial class NonStandardMiracleCreatePage : ContentPage, INotifyProperty
         InitializeComponent(); BindingContext = this;
     }
 
+    public NonStandardMiracleCreatePage(NonStandardWalletEntry entry) : this()
+    {
+        _existingEntry = entry;
+        Raise(nameof(EditorHeading));
+        _character = NonStandardAppPages.GetAssignedCharacter(entry);
+        Draft = MiracleService.ReadSavedApp(entry);
+        Raise(nameof(CharacterName));
+    }
+
     public MiracleService.MiracRaw Draft { get => _draft; private set { _draft = value; Raise(); Raise(nameof(PowerText)); Raise(nameof(PrerequisitesButtonText)); Raise(nameof(ImmunityButtonText)); Raise(nameof(CanSave)); RefreshCommands(); } }
+    public string EditorHeading => _existingEntry == null ? "Create miracle" : "Edit miracle";
     public string CharacterName => string.IsNullOrWhiteSpace(_character?.Name) ? "No character selected" : _character.Name;
     public string CharacterButtonText => _character == null ? "Choose character *" : $"Assigned to {_character.Name} · Change";
     public string PowerText { get => Draft.power.ToString(); set { if (int.TryParse(value, out var power)) Draft.power = Math.Max(0, power); } }
     public string PrerequisitesButtonText => Draft.preReqs is not { Count: > 0 } ? "Choose prerequisites" : $"Prerequisites · {Draft.preReqs.Count} selected";
     public string ImmunityButtonText => string.IsNullOrWhiteSpace(Draft.immunity) ? "Choose immunity" : $"Immunity · {Draft.immunity}";
-    public bool CanSave => !IsBusy && _character != null && !string.IsNullOrWhiteSpace(Draft.name);
+    public bool CanSave => !IsBusy && (_character != null || _existingEntry != null) && !string.IsNullOrWhiteSpace(Draft.name);
     public ICommand BackCommand { get; }
     public ICommand SearchCommand { get; }
     public ICommand ChooseCharacterCommand { get; }
@@ -42,7 +53,7 @@ public partial class NonStandardMiracleCreatePage : ContentPage, INotifyProperty
 
     protected override void OnAppearing()
     {
-        base.OnAppearing(); if (_character != null) return;
+        base.OnAppearing(); if (_character != null || _existingEntry != null) return;
         var selected = LiteDbService.GetCharacters().OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase).FirstOrDefault();
         if (selected != null) _character = new(selected.Id, selected.Name, selected.PlayerName, selected.Class);
         Raise(nameof(CharacterName)); Raise(nameof(CharacterButtonText)); Raise(nameof(CanSave)); RefreshCommands();
@@ -89,9 +100,35 @@ public partial class NonStandardMiracleCreatePage : ContentPage, INotifyProperty
 
     private async Task SaveAsync()
     {
-        if (!CanSave || _character == null) return; IsBusy = true;
-        try { Draft.nonStandard = true; await NonStandardContentService.SaveAsync(new NonStandardSaveRequest { OwnerAccountKey = _pointsAppOwner, EntityType = NonStandardEntityType.Miracle, Name = Draft.name.Trim(), DataJson = JsonSerializer.Serialize(Draft, JsonOptions), AssignedCharacterId = _character.Id, AssignedCharacterName = _character.Name, AssignedCharacterPlayerName = _character.PlayerName }); await Navigation.PopAsync(); }
-        catch (Exception ex) { await DisplayAlert("Save failed", ex.Message, "OK"); } finally { IsBusy = false; }
+        if (!CanSave)
+            return;
+
+        IsBusy = true;
+        try
+        {
+            var assignment = _character?.Id == _existingEntry?.AssignedCharacterId ? null : _character;
+            Draft.nonStandard = true;
+            await NonStandardContentService.SaveAsync(new NonStandardSaveRequest
+            {
+                OwnerAccountKey = _pointsAppOwner,
+                ExistingEntry = _existingEntry,
+                EntityType = NonStandardEntityType.Miracle,
+                Name = Draft.name.Trim(),
+                DataJson = JsonSerializer.Serialize(Draft, JsonOptions),
+                AssignedCharacterId = assignment?.Id,
+                AssignedCharacterName = assignment?.Name,
+                AssignedCharacterPlayerName = assignment?.PlayerName
+            });
+            await Navigation.PopAsync();
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlert("Save failed", ex.Message, "OK");
+        }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 
     private static MiracleService.MiracRaw NewDraft() => new() { nonStandard = true };

@@ -417,7 +417,8 @@ public partial class ToolsetNavigationMenu : ContentView
            || string.Equals(route, ToolsetRouteKeys.ItemsMp, StringComparison.OrdinalIgnoreCase)
            || string.Equals(route, ToolsetRouteKeys.ItemsCrafting, StringComparison.OrdinalIgnoreCase)
            || string.Equals(route, ToolsetRouteKeys.ScrollBuilder, StringComparison.OrdinalIgnoreCase)
-           || string.Equals(route, ToolsetRouteKeys.ItemsWallet, StringComparison.OrdinalIgnoreCase);
+           || string.Equals(route, ToolsetRouteKeys.ItemsWallet, StringComparison.OrdinalIgnoreCase)
+           || string.Equals(route, ToolsetRouteKeys.Trade, StringComparison.OrdinalIgnoreCase);
 
     private static bool IsSearchRoute(string? route)
         => string.Equals(route, ToolsetRouteKeys.Search, StringComparison.OrdinalIgnoreCase)

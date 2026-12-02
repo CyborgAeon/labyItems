@@ -111,17 +111,27 @@ public static class GuildsService
             if (entry == null)
                 continue;
 
-            if (entry.Node?.Kind == "Choice")
+            if (entry.Node is { Kind: "Choice" } choice)
             {
-                var choice = new GuildBenefitEntry { Node = entry.Node };
-                foreach (var option in entry.Node.Options)
+                AddStructuredChoice(choice);
+                continue;
+            }
+
+            if (entry.Node is { Kind: "Conditional" } conditional)
+            {
+                normalized.Add(new GuildBenefitEntry { Node = conditional });
+                foreach (var child in conditional.Grants.Where(grant => grant.Kind == "Choice"))
+                    AddStructuredChoice(child);
+                continue;
+            }
+
+            if (entry.Node is { Kind: "Upgrade", Patch.DescriptionRef: { Length: > 0 } description } upgrade)
+            {
+                normalized.Add(new GuildBenefitEntry
                 {
-                    var abilities = option.Grants.Select(grant => NormalizeAbility(grant.Ability, abilityRefs))
-                        .Where(ability => !string.IsNullOrWhiteSpace(ability.Name)).ToList();
-                    if (abilities.Count > 0)
-                        choice.Options.Add(new GuildBenefitOption { Abilities = abilities });
-                }
-                normalized.Add(choice);
+                    Node = upgrade,
+                    Ability = NormalizeAbility(new AbilityDefinition { AbilityRef = description }, abilityRefs)
+                });
                 continue;
             }
 
@@ -146,6 +156,14 @@ public static class GuildsService
                 var ability = NormalizeBenefitAbility(entry.Ability, abilityRefs, grantsById);
                 if (ability == null)
                     continue;
+
+                if (entry.Node?.Choice is { } nestedChoice)
+                {
+                    normalized.Add(new GuildBenefitEntry { Ability = ability, Node = entry.Node });
+                    RegisterGrant(ability, grantsById);
+                    AddStructuredChoice(nestedChoice);
+                    continue;
+                }
 
                 if (ability.ChoiceSetRefs is { Count: > 0 })
                 {
@@ -197,6 +215,26 @@ public static class GuildsService
         }
 
         return normalized;
+
+        void AddStructuredChoice(GuildGrantNode node)
+        {
+            var choice = new GuildBenefitEntry { Node = node };
+            foreach (var option in node.Options)
+            {
+                var abilities = option.Grants.Select(grant => NormalizeAbility(grant.Ability, abilityRefs))
+                    .Where(ability => !string.IsNullOrWhiteSpace(ability.Name)).ToList();
+                if (abilities.Count == 0 && !string.IsNullOrWhiteSpace(option.Name))
+                    abilities.Add(NormalizeAbility(new AbilityDefinition { Name = option.Name }, abilityRefs));
+                if (abilities.Count > 0)
+                    choice.Options.Add(new GuildBenefitOption { Label = option.Name, Abilities = abilities });
+            }
+
+            var referenced = BuildChoiceSetOptionEntry(node.ChoiceSetRefs, abilityRefs, choiceSetRefs);
+            if (referenced != null)
+                choice.Options.AddRange(referenced.Options);
+
+            normalized.Add(choice);
+        }
     }
 
     private static AbilityDefinition? NormalizeBenefitAbility(

@@ -69,6 +69,8 @@ public sealed class GuildRecord
     public GuildMiracleReference? DenominationalMiracle { get; set; }
     public string DenominationalMiracleNote { get; set; } = string.Empty;
 
+    public List<string> EvocationList { get; set; } = new();
+
     public GuildAvailability Availability { get; set; } = new();
 }
 

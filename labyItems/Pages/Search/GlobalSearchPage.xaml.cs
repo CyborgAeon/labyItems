@@ -93,6 +93,12 @@ public partial class GlobalSearchPage : ContentPage
 
     private async void OnBackClicked(object sender, EventArgs e)
     {
+        if (_vm.IsPickerMode)
+        {
+            await CompletePickerAsync(save: false);
+            return;
+        }
+
         if (_isNavigatingBack)
             return;
 

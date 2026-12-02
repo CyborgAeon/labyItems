@@ -21,6 +21,7 @@ public partial class NonStandardEvocationCreatePage : ContentPage, INotifyProper
     private static readonly JsonSerializerOptions JsonOptions = new();
     private DruidEvocationService.EvocRaw _draft = NewDraft();
     private CharacterAssignmentOptionVm? _character;
+    private readonly NonStandardWalletEntry? _existingEntry;
     private bool _isBusy;
     private ObservableCollection<string> _selectedFields = new();
 
@@ -37,6 +38,16 @@ public partial class NonStandardEvocationCreatePage : ContentPage, INotifyProper
         ReplaceSelectedFields(Draft.fields);
     }
 
+    public NonStandardEvocationCreatePage(NonStandardWalletEntry entry) : this()
+    {
+        _existingEntry = entry;
+        Raise(nameof(EditorHeading));
+        _character = NonStandardAppPages.GetAssignedCharacter(entry);
+        Draft = DruidEvocationService.ReadSavedApp(entry);
+        Raise(nameof(CharacterName));
+        Raise(nameof(CharacterButtonText));
+    }
+
     public DruidEvocationService.EvocRaw Draft
     {
         get => _draft;
@@ -49,6 +60,7 @@ public partial class NonStandardEvocationCreatePage : ContentPage, INotifyProper
         }
     }
 
+    public string EditorHeading => _existingEntry == null ? "Create evocation" : "Edit evocation";
     public string CharacterName => string.IsNullOrWhiteSpace(_character?.Name) ? "No character selected" : _character.Name;
     public string CharacterButtonText => _character == null ? "Choose character *" : $"Assigned to {_character.Name} · Change";
     public ObservableCollection<string> AvailableFields { get; } = new(Enum.GetValues<EvocationFields>().Select(FormatEnum));
@@ -64,7 +76,7 @@ public partial class NonStandardEvocationCreatePage : ContentPage, INotifyProper
     }
     public string PrerequisitesButtonText => Draft.preReqs.Count == 0 ? "Choose prerequisites" : $"Prerequisites · {Draft.preReqs.Count} selected";
     public string ImmunityButtonText => string.IsNullOrWhiteSpace(Draft.immunity) ? "Choose immunity" : $"Immunity · {Draft.immunity}";
-    public bool CanSave => !IsBusy && _character != null && !string.IsNullOrWhiteSpace(Draft.name);
+    public bool CanSave => !IsBusy && (_character != null || _existingEntry != null) && !string.IsNullOrWhiteSpace(Draft.name);
     public ICommand BackCommand { get; }
     public ICommand SearchCommand { get; }
     public ICommand ChooseCharacterCommand { get; }
@@ -79,7 +91,7 @@ public partial class NonStandardEvocationCreatePage : ContentPage, INotifyProper
     protected override void OnAppearing()
     {
         base.OnAppearing();
-        if (_character != null) return;
+        if (_character != null || _existingEntry != null) return;
         var selected = LiteDbService.GetCharacters()
             .OrderBy(character => character.Name, StringComparer.OrdinalIgnoreCase)
             .FirstOrDefault();
@@ -172,18 +184,19 @@ public partial class NonStandardEvocationCreatePage : ContentPage, INotifyProper
 
     private async Task SaveAsync()
     {
-        if (!CanSave || _character == null) return;
+        if (!CanSave) return;
         IsBusy = true;
         try
         {
+            var assignment = _character?.Id == _existingEntry?.AssignedCharacterId ? null : _character;
             Draft.nonStandard = true;
-            await NonStandardContentService.SaveAsync(new NonStandardSaveRequest { OwnerAccountKey = _pointsAppOwner,
+            await NonStandardContentService.SaveAsync(new NonStandardSaveRequest { OwnerAccountKey = _pointsAppOwner, ExistingEntry = _existingEntry,
                 EntityType = NonStandardEntityType.Evocation,
                 Name = Draft.name.Trim(),
                 DataJson = JsonSerializer.Serialize(Draft, JsonOptions),
-                AssignedCharacterId = _character.Id,
-                AssignedCharacterName = _character.Name,
-                AssignedCharacterPlayerName = _character.PlayerName
+                AssignedCharacterId = assignment?.Id,
+                AssignedCharacterName = assignment?.Name,
+                AssignedCharacterPlayerName = assignment?.PlayerName
             });
             await Navigation.PopAsync();
         }

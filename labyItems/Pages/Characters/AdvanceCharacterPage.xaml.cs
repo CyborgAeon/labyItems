@@ -27,7 +27,6 @@ public partial class AdvanceCharacterPage : Microsoft.Maui.Controls.TabbedPage
     private readonly AdvanceCharacterDetailsTabVm _detailsTabVm;
     private readonly AdvanceCharacterSpellsTabVm _spellsTabVm;
     private readonly AdvanceCharacterMiraclesTabVm _miraclesTabVm;
-    private readonly AdvanceCharacterEvocationsTabVm _evocationsTabVm;
     private CancellationTokenSource? _appearingRefreshCts;
     private Page? _lastNonBackTab;
     private Page? _pendingInitialTab;
@@ -45,7 +44,6 @@ public partial class AdvanceCharacterPage : Microsoft.Maui.Controls.TabbedPage
         {
             AdvanceCharacterTab.Spells => SpellsTab,
             AdvanceCharacterTab.Miracles => MiraclesTab,
-            AdvanceCharacterTab.Evocations => EvocsTab,
             AdvanceCharacterTab.Items => ItemsTab,
             _ => null
         };
@@ -73,7 +71,6 @@ public partial class AdvanceCharacterPage : Microsoft.Maui.Controls.TabbedPage
         _detailsTabVm = new AdvanceCharacterDetailsTabVm(_vm);
         _spellsTabVm = new AdvanceCharacterSpellsTabVm(_vm);
         _miraclesTabVm = new AdvanceCharacterMiraclesTabVm(_vm);
-        _evocationsTabVm = new AdvanceCharacterEvocationsTabVm(_vm);
 
         BindingContext = _vm;
         BindTabContexts();
@@ -82,7 +79,6 @@ public partial class AdvanceCharacterPage : Microsoft.Maui.Controls.TabbedPage
         ConfigureTabPageChrome(DetailsTab);
         ConfigureTabPageChrome(SpellsTab);
         ConfigureTabPageChrome(MiraclesTab);
-        ConfigureTabPageChrome(EvocsTab);
         ConfigureTabPageChrome(ItemsTab);
         ApplyTabVisibility();
         QueuePlatformTabLayoutRefresh();
@@ -101,10 +97,8 @@ public partial class AdvanceCharacterPage : Microsoft.Maui.Controls.TabbedPage
         var desiredTabs = new List<Page> { BackTab, DetailsTab };
         if (_vm.ShowSpellsTab)
             desiredTabs.Add(SpellsTab);
-        if (_vm.ShowMiraclesTab)
+        if (_vm.ShowEvilStairway)
             desiredTabs.Add(MiraclesTab);
-        if (_vm.ShowEvocationsTab)
-            desiredTabs.Add(EvocsTab);
 
         foreach (var page in Children.ToList())
         {
@@ -153,7 +147,6 @@ public partial class AdvanceCharacterPage : Microsoft.Maui.Controls.TabbedPage
         BindTabContext(DetailsTab);
         BindTabContext(SpellsTab);
         BindTabContext(MiraclesTab);
-        BindTabContext(EvocsTab);
         BindTabContext(ItemsTab);
     }
 
@@ -168,8 +161,6 @@ public partial class AdvanceCharacterPage : Microsoft.Maui.Controls.TabbedPage
             page.BindingContext = _spellsTabVm;
         else if (ReferenceEquals(page, MiraclesTab))
             page.BindingContext = _miraclesTabVm;
-        else if (ReferenceEquals(page, EvocsTab))
-            page.BindingContext = _evocationsTabVm;
     }
 
     protected override void OnDisappearing()
@@ -611,14 +602,36 @@ public partial class AdvanceCharacterPage : Microsoft.Maui.Controls.TabbedPage
         var searchVm = button.CommandParameter switch
         {
             SpellListVm spells => AdvanceListSearchVm.ForSpells(spells),
-            MiracleListVm miracles => AdvanceListSearchVm.ForMiracles(miracles),
-            EvocationListVm evocations => AdvanceListSearchVm.ForEvocations(evocations),
             _ => null
         };
         if (searchVm == null)
             return;
 
         await Navigation.PushAsync(new AdvanceListSearchPage(searchVm));
+    }
+
+    private async void OnAddEvilStairwayMiracleClicked(object sender, EventArgs e)
+    {
+        if (_vm.EvilStairway is not { } stairway)
+            return;
+
+        var session = LabyrintheSession.Shared;
+        var version = session.Version;
+        var options = stairway.FilteredOptions.Values.ToLookup(option => option.Name, StringComparer.OrdinalIgnoreCase);
+        var page = new Pages.Search.GlobalSearchPage(new Models.Search.GlobalSearchPickerOptions
+        {
+            Kind = Models.Search.GlobalSearchKind.Miracle,
+            Title = "Add Evil Stairway miracle",
+            AllowedNames = options.Select(group => group.Key).ToHashSet(StringComparer.OrdinalIgnoreCase),
+            SelectionOptions = new Models.Search.SelectionOptions { SelectionType = Models.Search.SelectionType.Single }
+        });
+        var selected = (await page.PickAsync(Navigation)).FirstOrDefault();
+        if (session.Version != version || selected == null || !options.Contains(selected.Name))
+            return;
+
+        stairway.SelectedMiracleOption = options[selected.Name].First();
+        if (stairway.AddSelectedCommand.CanExecute(null))
+            stairway.AddSelectedCommand.Execute(null);
     }
 
     private async void OnOpenIspItemCalculatorClicked(object sender, EventArgs e)

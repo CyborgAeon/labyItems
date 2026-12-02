@@ -318,14 +318,18 @@ public static class GuildGrantResolver
                     continue;
                 }
 
-                Add(set);
+                Add(set, reference);
             }
             return options;
 
-            void Add(IReadOnlyList<GuildGrantOption> entries)
+            void Add(IReadOnlyList<GuildGrantOption> entries, string? choiceSet = null)
             {
-                foreach (var option in entries)
+                foreach (var entry in entries)
                 {
+                    // Keep the original ID for saved selections and qualify later collisions.
+                    var option = choiceSet != null && seen.Contains(entry.Id) && entry.Id.Length > 0
+                        ? entry with { Id = $"{choiceSet}:{entry.Id}" }
+                        : entry;
                     if (option.Id.Length == 0 || !seen.Add(option.Id))
                     {
                         Report("InvalidOptionId", node.Id, $"Option ID '{option.Id}' must be present and unique.");

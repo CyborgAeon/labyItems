@@ -189,7 +189,8 @@ public sealed class WizardVm : INotifyPropertyChanged
         ICharacterAdvancementDomainService? domainService = null,
         ICharacterCreationDataService? creationDataService = null,
         bool runBuilderStartupPipeline = true,
-        bool runInitialSync = true)
+        bool runInitialSync = true,
+        bool reviewGuildMembership = false)
     {
         var resolvedDraft = draftStore?.Draft ?? draft ?? new CharacterDraft();
         _draftStore = draftStore ?? new CharacterDraftStore(resolvedDraft);
@@ -232,12 +233,14 @@ public sealed class WizardVm : INotifyPropertyChanged
             Draft,
             NotifyGatingChanged,
             CharacterBuilderVm.GetNonGuildAlignmentRules,
-            () => CharacterBuilderVm.RefreshDraftAbilitiesAsync(),
+            reviewGuildMembership ? null : () => CharacterBuilderVm.RefreshDraftAbilitiesAsync(),
             _creationDataService,
             useMultiTypeFilters: true,
             searchByNameOnly: true,
             hideUnavailableGuilds: true,
-            autoReload: false);
+            autoReload: false,
+            allowUnlimitedGuilds: reviewGuildMembership || !string.IsNullOrWhiteSpace(Draft.CharacterRecordId),
+            preserveMembership: reviewGuildMembership);
 
         _flow = new WizardFlowStateMachine(BuildSteps());
         foreach (var step in _flow.Steps)
@@ -1520,7 +1523,8 @@ public sealed class WizardVm : INotifyPropertyChanged
                     guildType: string.Empty,
                     hasChoices: false,
                     hasMissingChoices: false,
-                    statusText: string.Empty))
+                    statusText: string.Empty,
+                    isActive: Draft.IsGuildActive(name.Trim())))
                 .ToList();
         }
 

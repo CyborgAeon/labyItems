@@ -93,16 +93,11 @@
                                                                    IsVisible="{Binding HasSelection}"/>
                                                         </Grid>
 
-                                                        <Grid ColumnDefinitions="*,*"
-                                                              ColumnSpacing="6"
-                                                              RowSpacing="6"
-                                                              BindableLayout.ItemsSource="{Binding Options}">
+                                                        <VerticalStackLayout Spacing="6"
+                                                                             BindableLayout.ItemsSource="{Binding Options}">
                                                             <BindableLayout.ItemTemplate>
                                                                 <DataTemplate>
-                                                                    <Border Grid.Row="{Binding Row}"
-                                                                           Grid.Column="{Binding Column}"
-                                                                           Grid.ColumnSpan="{Binding ColumnSpan}"
-                                                                           Padding="12"
+                                                                    <Border Padding="12"
                                                                            StrokeShape="RoundRectangle 10"
                                                                            Stroke="{StaticResource ParchmentCardStrokeColor}"
                                                                            BackgroundColor="{StaticResource ParchmentCardColor}">
@@ -142,7 +137,7 @@
                                                                     </Border>
                                                                 </DataTemplate>
                                                             </BindableLayout.ItemTemplate>
-                                                        </Grid>
+                                                        </VerticalStackLayout>
                                                     </VerticalStackLayout>
                                                 </Border>
                                             </DataTemplate>

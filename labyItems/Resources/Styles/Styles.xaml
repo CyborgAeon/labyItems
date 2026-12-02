@@ -27,7 +27,7 @@
     <!-- Themed buttons. Buttons that set BackgroundColor="Transparent" also need
          Background="{StaticResource TransparentBrush}", because Background wins over BackgroundColor. -->
     <Style TargetType="Button">
-        <Setter Property="TextColor" Value="{StaticResource BrassInkColor}" />
+        <Setter Property="TextColor" Value="White" />
         <Setter Property="Background" Value="{StaticResource BrassBrush}" />
         <Setter Property="BorderColor" Value="{StaticResource BrassEdgeColor}" />
         <Setter Property="FontFamily" Value="WolfsBane"/>
@@ -405,7 +405,7 @@
 
     <Style TargetType="Button" x:Key="ExpandedActionButtonStyle">
         <Setter Property="Background" Value="{StaticResource BrassBrush}"/>
-        <Setter Property="TextColor" Value="{StaticResource BrassInkColor}"/>
+        <Setter Property="TextColor" Value="White"/>
         <Setter Property="FontFamily" Value="WolfsBane"/>
         <Setter Property="BorderColor" Value="{StaticResource BrassEdgeColor}"/>
         <Setter Property="BorderWidth" Value="1"/>

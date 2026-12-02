@@ -1,3 +1,4 @@
+using labyItems.Pages.NonStandard;
 using System.Collections.ObjectModel;
 using System.Threading;
 using Microsoft.Extensions.DependencyInjection;
@@ -37,17 +38,25 @@ public partial class CharacterReviewPage : ContentPage
     private readonly long _accountVersion = LabyrintheSession.Shared.Version;
     private readonly CharacterSpendService _spendService = new();
     private CharacterSpend? _selectedSpend;
+    private bool _guildProjectionsDirty;
+    private bool _openingGuildEditor;
     private string _captureAdvancementSpendName = string.Empty;
     private string _selectedSpendName = string.Empty;
     private string _selectedReviewSection = ReviewSectionKeys.Details;
 
     public ObservableCollection<ReviewSectionVm> AvailableReviewSections { get; } = new();
     public ObservableCollection<ReviewGroupVm> SpellReviewGroups { get; } = new();
+    public ObservableCollection<ReviewEntryVm> SpecialistReviewEntries { get; } = new();
+    public AdvanceCharacterVm SpellSlotSummary => _advanceVm;
+    public bool HasSpecialistReview => SpecialistReviewEntries.Count > 0 || _advanceVm.ShowSpecialistSlotsBar;
     public ObservableCollection<ReviewGroupVm> MiracleReviewGroups { get; } = new();
     public ObservableCollection<ReviewGroupVm> EvocationReviewGroups { get; } = new();
     public ObservableCollection<ReviewGroupVm> NeuronicReviewGroups { get; } = new();
     public ObservableCollection<ReviewEntryVm> ItemReviewEntries { get; } = new();
     public ObservableCollection<string> AvailableSpendNames { get; } = new();
+    public ObservableCollection<GuildReviewSummaryRowVm> SelectedGuildRows { get; } = new();
+    public System.Windows.Input.ICommand EditGuildChoicesCommand { get; }
+    public System.Windows.Input.ICommand ToggleGuildActivityCommand { get; }
     public ObservableCollection<CharacterSpendRowVm> SpendRows { get; } = new();
 
     public string SelectedSpendName
@@ -81,15 +90,16 @@ public partial class CharacterReviewPage : ContentPage
 
     public CharacterReviewPage(Character character)
     {
-        InitializeComponent();
-        ApplyActionButtonOrdering(ExpandedActionsPanel);
-
+        EditGuildChoicesCommand = new Command<GuildReviewSummaryRowVm>(async row => await EditGuildChoicesAsync(row));
+        ToggleGuildActivityCommand = new Command<GuildReviewSummaryRowVm>(async row =>
+            await ChangeGuildMembershipAsync(row, _spendService.ToggleGuildActivity));
         _character = character;
         _draft = LiteDbService.ToDraft(character) ?? new CharacterDraft();
         _vm = new WizardVm(
             _draft,
             runBuilderStartupPipeline: false,
-            runInitialSync: false);
+            runInitialSync: false,
+            reviewGuildMembership: true);
 
         var serviceProvider = Application.Current?.Handler?.MauiContext?.Services
             ?? throw new InvalidOperationException("Service provider is not available.");
@@ -104,6 +114,10 @@ public partial class CharacterReviewPage : ContentPage
             dataProvider: serviceProvider.GetRequiredService<IAdvanceCharacterDataProvider>(),
             abilityLookupService: serviceProvider.GetRequiredService<IAdvanceAbilityLookupService>(),
             abilityAvailabilityService: serviceProvider.GetRequiredService<IAbilityAvailabilityService>());
+
+        // Root-page bindings can run during XAML construction on Mac Catalyst.
+        InitializeComponent();
+        ApplyActionButtonOrdering(ExpandedActionsPanel);
 
         Title = string.IsNullOrWhiteSpace(_draft.Name) ? "Character" : _draft.Name;
         BindingContext = this;
@@ -241,10 +255,11 @@ public partial class CharacterReviewPage : ContentPage
         {
             ReviewSectionKeys.Details => DetailsSectionView,
             ReviewSectionKeys.Spends => SpendsSectionView,
+            ReviewSectionKeys.Guilds => GuildsSectionView,
             ReviewSectionKeys.Spells => SpellsSectionView,
             ReviewSectionKeys.Miracles => MiraclesSectionView,
             ReviewSectionKeys.Evocations => EvocationsSectionView,
-            ReviewSectionKeys.Neuronics => null,
+            ReviewSectionKeys.Neuronics => NeuronicsSectionView,
             ReviewSectionKeys.Items => ItemsSectionView,
             _ => null
         };
@@ -259,7 +274,7 @@ public partial class CharacterReviewPage : ContentPage
         var evocations = ResolveSectionView(ReviewSectionKeys.Evocations);
         var items = ResolveSectionView(ReviewSectionKeys.Items);
 
-        var allSections = new[] { details, spends, spells, miracles, evocations, items };
+        var allSections = new[] { details, spends, GuildsSectionView, spells, miracles, evocations, NeuronicsSectionView, items };
         foreach (var section in allSections)
         {
             if (section == null)
@@ -292,6 +307,10 @@ public partial class CharacterReviewPage : ContentPage
             var fromKey = _selectedReviewSection;
             LabyrintheSession.Shared.RequireVersion(_accountVersion);
             await EnsureReviewRowsAsync(newSection);
+            if (newSection == ReviewSectionKeys.Spells)
+                CollapseSpellCards();
+            else
+                CollapsePowerListCards(newSection);
             LabyrintheSession.Shared.RequireVersion(_accountVersion);
             _selectedReviewSection = newSection;
             ApplySelectedSectionStyling();
@@ -346,10 +365,12 @@ public partial class CharacterReviewPage : ContentPage
         {
             ReviewSectionKeys.Details => 0,
             ReviewSectionKeys.Spends => 1,
-            ReviewSectionKeys.Spells => 2,
-            ReviewSectionKeys.Miracles => 3,
-            ReviewSectionKeys.Evocations => 4,
-            ReviewSectionKeys.Items => 5,
+            ReviewSectionKeys.Guilds => 2,
+            ReviewSectionKeys.Spells => 3,
+            ReviewSectionKeys.Miracles => 4,
+            ReviewSectionKeys.Evocations => 5,
+            ReviewSectionKeys.Neuronics => 6,
+            ReviewSectionKeys.Items => 7,
             _ => 99
         };
     }
@@ -370,6 +391,16 @@ public partial class CharacterReviewPage : ContentPage
             lockTaken = true;
             cts.Token.ThrowIfCancellationRequested();
 
+            if (_guildProjectionsDirty)
+            {
+                LabyrintheSession.Shared.RequireVersion(_accountVersion);
+                await _vm.RefreshReviewAsync(cts.Token);
+                cts.Token.ThrowIfCancellationRequested();
+                LabyrintheSession.Shared.RequireVersion(_accountVersion);
+                LiteDbService.UpsertDraft(_draft);
+                _guildProjectionsDirty = false;
+            }
+
             await Task.WhenAll(
                 _vm.RefreshReviewAsync(cts.Token, projectOnly: true),
                 ApplyProfileHeaderStateAsync(cts.Token));
@@ -389,6 +420,7 @@ public partial class CharacterReviewPage : ContentPage
             LabyrintheSession.Shared.RequireVersion(_accountVersion);
 
             _loadedReviewSections.Clear();
+            await CheckGuildPowerListAccessAsync(cts.Token);
             BuildReviewSections();
             if (_captureAdvancementSpendName.Length > 0)
             {
@@ -483,7 +515,7 @@ public partial class CharacterReviewPage : ContentPage
         var reconciled = new List<CharacterSpendEntry>();
         foreach (var existing in spend.Entries.OrderBy(entry => entry.Position))
         {
-            if (existing.IsCharacterCreationChoice || existing.Type == CharacterSpendEntryType.TalentEnhancement)
+            if (existing.IsCharacterCreationChoice || existing.Type is CharacterSpendEntryType.TalentEnhancement or CharacterSpendEntryType.LearnedEvocation)
             {
                 reconciled.Add(existing);
                 continue;
@@ -648,16 +680,21 @@ public partial class CharacterReviewPage : ContentPage
         var sections = new List<ReviewSectionVm>
         {
             new(ReviewSectionKeys.Details, "Details"),
-            new(ReviewSectionKeys.Spends, "Spends")
+            new(ReviewSectionKeys.Spends, "Spends"),
+            new(ReviewSectionKeys.Guilds, "Guilds")
         };
 
         if (_advanceVm.ShowSpellsTab)
             sections.Add(new ReviewSectionVm(ReviewSectionKeys.Spells, "Spells"));
-        if (_advanceVm.ShowMiraclesTab)
+        if (_advanceVm.ShowMiraclesTab || _hasGuildMiracleList
+            || (_draft.EvilStairwayList?.Entries?.Count ?? 0) > 0
+            || (_draft.MiracleLists ?? []).Any(list => !list.IsImported && list.Entries?.Count > 0))
             sections.Add(new ReviewSectionVm(ReviewSectionKeys.Miracles, "Miracles"));
-        if (_advanceVm.ShowEvocationsTab)
+        if (_advanceVm.ShowEvocationsTab || _hasGuildEvocationList
+            || (_draft.EvocationLists ?? []).Any(list => list.Entries?.Count > 0) || _draft.GetLearnedEvocations().Any())
             sections.Add(new ReviewSectionVm(ReviewSectionKeys.Evocations, "Evocations"));
 
+        sections.Add(new ReviewSectionVm(ReviewSectionKeys.Neuronics, "Neuronics"));
         sections.Add(new ReviewSectionVm(ReviewSectionKeys.Items, "Items"));
 
         AvailableReviewSections.Clear();
@@ -677,10 +714,38 @@ public partial class CharacterReviewPage : ContentPage
 
         cancellationToken.ThrowIfCancellationRequested();
         LabyrintheSession.Shared.RequireVersion(_accountVersion);
-        await _advanceVm.InitializeAsync();
+        await _advanceVm.InitializeAsync(includeSpells: false, includeMiraclesAndEvocations: false);
         cancellationToken.ThrowIfCancellationRequested();
         LabyrintheSession.Shared.RequireVersion(_accountVersion);
         _advanceReviewInitialized = true;
+    }
+
+    private async Task RefreshSelectedGuildRowsAsync(CancellationToken cancellationToken)
+    {
+        IReadOnlyList<GuildReviewSummaryRowVm> rows;
+        try
+        {
+            rows = await _vm.GuildsVm.BuildSelectedGuildReviewRowsAsync();
+        }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested
+                                   && LabyrintheSession.Shared.Version == _accountVersion)
+        {
+            RuntimeLog.Write("CHARACTER_REVIEW_GUILD_ROWS", "Failed to load guild catalogue details for review.", ex);
+            rows = _draft.Guilds.Where(name => !string.IsNullOrWhiteSpace(name))
+                .Select(name => name.Trim())
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(name => name, StringComparer.OrdinalIgnoreCase)
+                .Select(name => new GuildReviewSummaryRowVm(name, "—", false, false, string.Empty, _draft.IsGuildActive(name)))
+                .ToList();
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        LabyrintheSession.Shared.Publish(_accountVersion, () =>
+        {
+            SelectedGuildRows.Clear();
+            foreach (var row in rows)
+                SelectedGuildRows.Add(row);
+        });
     }
 
     private async Task EnsureReviewRowsAsync(string section, CancellationToken cancellationToken = default)
@@ -703,19 +768,25 @@ public partial class CharacterReviewPage : ContentPage
                 }
                 await InitializeSpendEditorAsync(cancellationToken);
                 break;
+            case ReviewSectionKeys.Guilds:
+                if (_selectedSpend == null)
+                    await InitializeSpendEditorAsync(cancellationToken);
+
+                await RefreshSelectedGuildRowsAsync(cancellationToken);
+                break;
             case ReviewSectionKeys.Spells:
-                await EnsureAdvanceReviewInitializedAsync(cancellationToken);
-                BuildSpellReviewGroups();
+                await LoadSpellReviewGroupsAsync(cancellationToken);
                 break;
             case ReviewSectionKeys.Miracles:
-                await EnsureAdvanceReviewInitializedAsync(cancellationToken);
-                BuildMiracleReviewGroups();
+                await LoadMiracleReviewAsync(cancellationToken);
                 break;
             case ReviewSectionKeys.Evocations:
-                BuildEvocationReviewGroups();
+                if (_selectedSpend == null)
+                    await InitializeSpendEditorAsync(cancellationToken);
+                await LoadEvocationReviewAsync(cancellationToken);
                 break;
             case ReviewSectionKeys.Neuronics:
-                BuildNeuronicReviewGroups();
+                await LoadNeuronicReviewAsync(cancellationToken);
                 break;
             case ReviewSectionKeys.Items:
                 var id = _draft.CharacterRecordId;
@@ -738,122 +809,63 @@ public partial class CharacterReviewPage : ContentPage
         _loadedReviewSections.Add(section);
     }
 
-    private void BuildSpellReviewGroups()
+    private async Task LoadSpellReviewGroupsAsync(CancellationToken cancellationToken)
     {
-        SpellReviewGroups.Clear();
-        foreach (var spellList in _draft.SpellLists.Where(list => list.Entries.Count > 0))
-        {
-            var title = spellList.IsBaseList
-                ? (string.IsNullOrWhiteSpace(spellList.Name) ? "Base List" : spellList.Name)
-                : "Teaching Scrolls";
-            var subtitle = spellList.IsBaseList ? "Base List" : "Teaching Scrolls";
+        // SpellService keeps the catalogue in the current account's reference cache.
+        var catalogue = await SpellService.GetAllAsync();
+        cancellationToken.ThrowIfCancellationRequested();
+        LabyrintheSession.Shared.RequireVersion(_accountVersion);
 
-            SpellReviewGroups.Add(new ReviewGroupVm(
-                title,
-                subtitle,
-                spellList.Entries
-                    .OrderBy(entry => entry.Level)
-                    .ThenBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)
-                    .Select(entry => new ReviewEntryVm(
-                        ReviewEntryKind.Spell,
-                        entry.Name,
-                        $"Level {entry.Level} · {entry.Colour}{(entry.IsAdvanced ? " · Advanced" : string.Empty)}",
-                        detailKey: entry.Name))
-                    .ToList()));
-        }
+        var baseLists = _advanceVm.BuildReviewSpellLists(catalogue);
+        var specialists = (_draft.SpellLists ?? []).Where(list => !list.IsBaseList)
+            .SelectMany(list => list.Entries ?? [])
+            .Where(entry => !string.IsNullOrWhiteSpace(entry.Name))
+            .DistinctBy(entry => entry.Name.Trim(), StringComparer.OrdinalIgnoreCase);
+
+        SpellReviewGroups.Clear();
+        foreach (var list in baseLists)
+            SpellReviewGroups.Add(new ReviewGroupVm(list.Name, string.Empty, BuildSpellReviewEntries(list.Entries)));
+
+        SpecialistReviewEntries.Clear();
+        foreach (var entry in BuildSpellReviewEntries(specialists))
+            SpecialistReviewEntries.Add(entry);
 
         OnPropertyChanged(nameof(HasSpellReviewGroups));
+        OnPropertyChanged(nameof(HasSpecialistReview));
+        CollapseSpellCards();
     }
 
-    private void BuildMiracleReviewGroups()
+    private static IReadOnlyList<ReviewEntryVm> BuildSpellReviewEntries(IEnumerable<SpellListEntryDraft> entries)
+        => entries.OrderBy(entry => entry.Level)
+            .ThenBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)
+            .Select(entry => new ReviewEntryVm(
+                ReviewEntryKind.Spell,
+                entry.Name,
+                $"Level {entry.Level} · {entry.Colour}{(entry.IsAdvanced ? " · Advanced" : string.Empty)}",
+                detailKey: entry.Name))
+            .ToList();
+
+    private void CollapseSpellCards()
     {
-        MiracleReviewGroups.Clear();
-        foreach (var miracleList in _draft.MiracleLists.Where(list => list.Entries.Count > 0))
-        {
-            var title = miracleList.IsScriptures
-                ? "Scriptures of Faith"
-                : (string.IsNullOrWhiteSpace(miracleList.Name) ? "Base List" : miracleList.Name);
-            var subtitle = miracleList.IsScriptures
-                ? "Scriptures of Faith"
-                : "Base List";
-
-            MiracleReviewGroups.Add(new ReviewGroupVm(
-                title,
-                subtitle,
-                miracleList.Entries
-                    .OrderBy(entry => entry.Power)
-                    .ThenBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)
-                    .Select(entry => new ReviewEntryVm(
-                        ReviewEntryKind.Miracle,
-                        entry.Name,
-                        $"P{entry.Power} · {entry.Alignment} · {entry.Sphere}{(entry.IsAdvanced ? " · Advanced" : string.Empty)}",
-                        detailKey: entry.Name))
-                    .ToList()));
-        }
-
-        if (_draft.EvilStairwayList?.Entries?.Count > 0)
-        {
-            MiracleReviewGroups.Add(new ReviewGroupVm(
-                string.IsNullOrWhiteSpace(_draft.EvilStairwayList.Name) ? "Evil Stairway" : _draft.EvilStairwayList.Name,
-                string.Empty,
-                _draft.EvilStairwayList.Entries
-                    .OrderBy(entry => entry.Power)
-                    .ThenBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)
-                    .Select(entry => new ReviewEntryVm(
-                        ReviewEntryKind.Miracle,
-                        entry.Name,
-                        $"P{entry.Power} · {entry.Alignment} · {entry.Sphere}{(entry.IsAdvanced ? " · Advanced" : string.Empty)}",
-                        detailKey: entry.Name))
-                    .ToList()));
-        }
-
-        OnPropertyChanged(nameof(HasMiracleReviewGroups));
+        foreach (var card in SpellCards.Children.OfType<ExpandableSectionCard>())
+            card.IsExpanded = false;
+        SpecialistCard.IsExpanded = false;
     }
 
-    private void BuildEvocationReviewGroups()
+    private void CollapsePowerListCards(string section)
     {
-        EvocationReviewGroups.Clear();
-        foreach (var evocationList in _draft.EvocationLists.Where(list => list.Entries.Count > 0))
+        var stack = section switch
         {
-            var title = evocationList.IsPost8th ? "Learned" : "Base List";
-            var subtitle = evocationList.IsPost8th ? "Learned" : "Base List";
+            ReviewSectionKeys.Miracles => MiracleCards,
+            ReviewSectionKeys.Evocations => EvocationCards,
+            ReviewSectionKeys.Neuronics => NeuronicCards,
+            _ => null
+        };
+        if (stack == null)
+            return;
 
-            EvocationReviewGroups.Add(new ReviewGroupVm(
-                title,
-                subtitle,
-                evocationList.Entries
-                    .OrderBy(entry => entry.Power)
-                    .ThenBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)
-                    .Select(entry => new ReviewEntryVm(
-                        ReviewEntryKind.Evocation,
-                        entry.Name,
-                        $"P{entry.Power}{(entry.IsAdvanced ? " · Advanced" : string.Empty)}",
-                        detailKey: entry.Name))
-                    .ToList()));
-        }
-
-        OnPropertyChanged(nameof(HasEvocationReviewGroups));
-    }
-
-    private void BuildNeuronicReviewGroups()
-    {
-        NeuronicReviewGroups.Clear();
-        if (_draft.PowerPools.Count > 0)
-        {
-            NeuronicReviewGroups.Add(new ReviewGroupVm(
-                "Power Pools",
-                string.Empty,
-                _draft.PowerPools
-                    .OrderBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase)
-                    .Select(pair => new ReviewEntryVm(
-                        ReviewEntryKind.Neuronic,
-                        pair.Key,
-                        $"{pair.Value} points",
-                        detailKey: pair.Key))
-                    .ToList()));
-        }
-
-        OnPropertyChanged(nameof(HasNeuronicReviewGroups));
+        foreach (var card in stack.Children.OfType<ExpandableSectionCard>())
+            card.IsExpanded = false;
     }
 
     private void BuildItemReviewEntries()
@@ -878,11 +890,6 @@ public partial class CharacterReviewPage : ContentPage
         }
 
         OnPropertyChanged(nameof(HasItemReviewEntries));
-    }
-
-    private bool HasNeuronicAccess()
-    {
-        return false;
     }
 
     private void ApplySelectedSectionStyling()
@@ -920,7 +927,7 @@ public partial class CharacterReviewPage : ContentPage
         _ = SwitchSectionAsync(section.Key);
     }
 
-    private void OnSpendSelected(object sender, EventArgs e)
+    private async void OnSpendSelected(object sender, EventArgs e)
     {
         if (sender is not Picker { SelectedItem: string name }
             || string.IsNullOrWhiteSpace(name)
@@ -932,15 +939,119 @@ public partial class CharacterReviewPage : ContentPage
 
         try
         {
+            LabyrintheSession.Shared.RequireVersion(_accountVersion);
             _selectedSpend = _spendService.Select(_draft, name);
             _selectedSpendName = _selectedSpend.Name;
             OnPropertyChanged(nameof(SelectedSpendName));
             RefreshSpendRows();
-            LiteDbService.UpsertDraft(_draft);
+            _guildProjectionsDirty = true;
+            await RefreshReviewSafelyAsync();
         }
         catch (Exception ex)
         {
             RuntimeLog.Write("CHARACTER_SPEND_SELECT", "Failed selecting character spend.", ex);
+            await DisplayAlert("Cannot select spend", ex.Message, "OK");
+        }
+    }
+
+    private async void OnManageGuildsClicked(object sender, EventArgs e)
+    {
+        if (_openingGuildEditor || _refreshCts != null)
+            return;
+
+        _openingGuildEditor = true;
+        try
+        {
+            LabyrintheSession.Shared.RequireVersion(_accountVersion);
+            var picker = new Guilds(_vm.GuildsVm) { ShowBenefitChoices = false, ShowSelectedChips = true };
+            var page = new ContentPage { Title = "Manage guilds", Content = picker };
+            _guildProjectionsDirty = true;
+            await _vm.GuildsVm.ReloadAsync();
+            LabyrintheSession.Shared.RequireVersion(_accountVersion);
+            if (ReferenceEquals(Navigation.NavigationStack.LastOrDefault(), this))
+                await Navigation.PushAsync(page);
+        }
+        catch (Exception ex)
+        {
+            RuntimeLog.Write("CHARACTER_REVIEW_GUILDS", "Failed to open guild membership.", ex);
+            await DisplayAlert("Cannot manage guilds", ex.Message, "OK");
+        }
+        finally
+        {
+            _openingGuildEditor = false;
+        }
+    }
+
+    private async Task EditGuildChoicesAsync(GuildReviewSummaryRowVm? row)
+    {
+        if (_openingGuildEditor || _refreshCts != null || row == null)
+            return;
+
+        _openingGuildEditor = true;
+        try
+        {
+            LabyrintheSession.Shared.RequireVersion(_accountVersion);
+            _guildProjectionsDirty = true;
+            await GuildBenefitChoicePromptHelper.EditChoicesForGuildAsync(this, _vm.GuildsVm, row.GuildName);
+            if (_guildProjectionsDirty && _refreshCts == null)
+                await RefreshReviewSafelyAsync();
+        }
+        catch (Exception ex)
+        {
+            RuntimeLog.Write("CHARACTER_REVIEW_GUILD_CHOICES", "Failed to open guild choices.", ex);
+            await DisplayAlert("Cannot edit guild choices", ex.Message, "OK");
+        }
+        finally
+        {
+            _openingGuildEditor = false;
+        }
+    }
+
+    private async void OnRemoveGuildClicked(object sender, EventArgs e)
+    {
+        if (sender is ListItemRowView { ActionCommandParameter: GuildReviewSummaryRowVm row })
+            await ChangeGuildMembershipAsync(row, _spendService.RemoveGuildMembership);
+    }
+
+    private async Task ChangeGuildMembershipAsync(
+        GuildReviewSummaryRowVm? row, Action<CharacterDraft, string> change)
+    {
+        if (_openingGuildEditor || _refreshCts != null || row == null)
+            return;
+
+        if (LabyrintheSession.Shared.Version != _accountVersion)
+            return;
+
+        change(_draft, row.GuildName);
+        _guildProjectionsDirty = true;
+        await RefreshReviewSafelyAsync();
+    }
+
+    private async void OnGuildInfoClicked(object sender, EventArgs e)
+    {
+        if (_openingGuildEditor || _refreshCts != null
+            || sender is not ListItemRowView { ActionCommandParameter: GuildReviewSummaryRowVm row })
+            return;
+
+        _openingGuildEditor = true;
+        try
+        {
+            var guilds = await GuildsService.GetAllAsync();
+            LabyrintheSession.Shared.RequireVersion(_accountVersion);
+            if (!guilds.TryGetValue(row.GuildName, out var record))
+                await DisplayAlert("Guild details", "This guild is unavailable in the catalogue.", "OK");
+            else
+                await Navigation.PushAsync(new labyItems.Pages.GuildCard.GuildCard(record, row.GuildName));
+        }
+        catch (Exception ex)
+        {
+            RuntimeLog.Write("CHARACTER_REVIEW_GUILD_DETAILS", "Failed to open guild details.", ex);
+            if (LabyrintheSession.Shared.Version == _accountVersion)
+                await DisplayAlert("Cannot open guild details", ex.Message, "OK");
+        }
+        finally
+        {
+            _openingGuildEditor = false;
         }
     }
 
@@ -958,6 +1069,7 @@ public partial class CharacterReviewPage : ContentPage
 
         try
         {
+            LabyrintheSession.Shared.RequireVersion(_accountVersion);
             _selectedSpend = _spendService.Create(_draft, name);
             AvailableSpendNames.Clear();
             foreach (var spendName in _draft.Spends.Keys.OrderBy(value => value, StringComparer.OrdinalIgnoreCase))
@@ -965,6 +1077,7 @@ public partial class CharacterReviewPage : ContentPage
             _selectedSpendName = _selectedSpend.Name;
             OnPropertyChanged(nameof(SelectedSpendName));
             RefreshSpendRows();
+            LiteDbService.UpsertDraft(_draft);
         }
         catch (Exception ex)
         {
@@ -1038,11 +1151,13 @@ public partial class CharacterReviewPage : ContentPage
         var actions = new List<string> { "Set position…", "Move to top", "Move to bottom" };
         if (row.Type == CharacterSpendEntryType.TalentEnhancement)
             actions.Add("Remove talent purchase");
+        if (row.Type == CharacterSpendEntryType.LearnedEvocation)
+            actions.Add("Remove learned evocation");
         var action = await DisplayActionSheet(row.Name, "Cancel", null, actions.ToArray());
         if (account.Version != version || !ReferenceEquals(spend, _selectedSpend))
             return;
 
-        if (action == "Remove talent purchase")
+        if (action is "Remove talent purchase" or "Remove learned evocation")
         {
             _spendService.RemoveEntries(spend, [row.Id]);
             PersistSpendOrderAndRefresh();
@@ -1134,6 +1249,7 @@ public partial class CharacterReviewPage : ContentPage
             {
                 var spell = (await SpellService.GetAllAsync())
                     .FirstOrDefault(item => string.Equals(item.name, entry.DetailKey, StringComparison.OrdinalIgnoreCase));
+                LabyrintheSession.Shared.RequireVersion(_accountVersion);
                 if (spell != null)
                     await Navigation.PushAsync(new SpellCardPage(spell));
                 break;
@@ -1142,14 +1258,16 @@ public partial class CharacterReviewPage : ContentPage
             {
                 var miracle = (await MiracleService.GetAllAsync())
                     .FirstOrDefault(item => string.Equals(item.name, entry.DetailKey, StringComparison.OrdinalIgnoreCase));
+                LabyrintheSession.Shared.RequireVersion(_accountVersion);
                 if (miracle != null)
                     await Navigation.PushAsync(new MiracleCardPage(miracle));
                 break;
             }
             case ReviewEntryKind.Evocation:
             {
-                var evocation = (await DruidEvocationService.GetAllAsync())
+                var evocation = (await EvocationCatalogService.GetAllAsync())
                     .FirstOrDefault(item => string.Equals(item.name, entry.DetailKey, StringComparison.OrdinalIgnoreCase));
+                LabyrintheSession.Shared.RequireVersion(_accountVersion);
                 if (evocation != null)
                     await Navigation.PushAsync(new EvocationCardPage(evocation));
                 break;
@@ -1161,8 +1279,14 @@ public partial class CharacterReviewPage : ContentPage
                 await DisplayAlert(entry.PrimaryText, "This older entry only records an item name.", "OK");
                 break;
             case ReviewEntryKind.Neuronic:
-                await DisplayAlert(entry.PrimaryText, entry.SecondaryText.Length == 0 ? "No further details available." : entry.SecondaryText, "OK");
+            {
+                var neuronic = (await NeuronicService.GetAllAsync()).FirstOrDefault(item =>
+                    string.Equals(item.name, entry.DetailKey, StringComparison.OrdinalIgnoreCase));
+                LabyrintheSession.Shared.RequireVersion(_accountVersion);
+                if (neuronic != null)
+                    await Navigation.PushAsync(new labyItems.Pages.NeuronicCard.NeuronicCard(neuronic));
                 break;
+            }
         }
     }
 
@@ -1300,6 +1424,15 @@ public partial class CharacterReviewPage : ContentPage
             return;
 
         await NavigateAwayFromSummaryAsync(new BattleboardPage(_draft));
+    }
+
+    public bool CanOpenApps => PointsAppAccess.CurrentOwnerKey != null;
+
+    private async void OnAppsClicked(object sender, EventArgs e)
+    {
+        await CloseActionMenuIfOpenAsync();
+        if (LabyrintheSession.Shared.Version == _accountVersion)
+            await Navigation.PushAsync(new NonStandardWalletPage(_character));
     }
 
     private async void OnManufacturingClicked(object sender, EventArgs e)
@@ -1551,28 +1684,36 @@ public partial class CharacterReviewPage : ContentPage
 
     public sealed class ReviewGroupVm
     {
-        public ReviewGroupVm(string title, string subtitle, IReadOnlyList<ReviewEntryVm> entries)
+        public ReviewGroupVm(string title, string subtitle, IReadOnlyList<ReviewEntryVm> entries,
+            string? actionKey = null, string? actionLabel = null)
         {
             Title = title;
             Subtitle = subtitle;
             Entries = entries;
+            ActionKey = actionKey;
+            ActionLabel = actionLabel;
         }
 
         public string Title { get; }
         public string Subtitle { get; }
         public IReadOnlyList<ReviewEntryVm> Entries { get; }
+        public string? ActionKey { get; }
+        public string? ActionLabel { get; }
+        public bool HasAction => ActionKey != null;
         public bool HasSubtitle => !string.IsNullOrWhiteSpace(Subtitle);
     }
 
     public sealed class ReviewEntryVm
     {
-        public ReviewEntryVm(ReviewEntryKind kind, string primaryText, string secondaryText, string? detailKey = null, Item? item = null)
+        public ReviewEntryVm(ReviewEntryKind kind, string primaryText, string secondaryText, string? detailKey = null,
+            Item? item = null, string? powerListAction = null)
         {
             Kind = kind;
             PrimaryText = primaryText;
             SecondaryText = secondaryText;
             DetailKey = (detailKey ?? string.Empty).Trim();
             Item = item;
+            PowerListAction = powerListAction;
         }
 
         public ReviewEntryKind Kind { get; }
@@ -1580,6 +1721,8 @@ public partial class CharacterReviewPage : ContentPage
         public string SecondaryText { get; }
         public string DetailKey { get; }
         public Item? Item { get; }
+        public string? PowerListAction { get; }
+        public bool CanRemoveFromPowerList => PowerListAction != null;
         public bool HasSecondaryText => !string.IsNullOrWhiteSpace(SecondaryText);
     }
 
@@ -1597,6 +1740,7 @@ public partial class CharacterReviewPage : ContentPage
     {
         public const string Details = "details";
         public const string Spends = "spends";
+        public const string Guilds = "guilds";
         public const string Spells = "spells";
         public const string Miracles = "miracles";
         public const string Evocations = "evocations";

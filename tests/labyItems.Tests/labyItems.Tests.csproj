@@ -39,7 +39,7 @@
     <Compile Include="../../labyItems/Services/WorldRegionRepository.cs" Link="Source/WorldRegionRepository.cs" />
     <Compile Include="../../labyItems/Services/ReferenceDatabaseReadiness.cs" Link="Source/ReferenceDatabaseReadiness.cs" />
     <Compile Include="../../labyItems/Services/ReferenceDatabaseStamp.cs" Link="Source/ReferenceDatabaseStamp.cs" />
-    <Compile Include="../../labyItems/Models/Items/*.cs" Link="Source/Items/%(Filename)%(Extension)" />
+    <Compile Include="../../labyItems/Models/Items/*.cs" Exclude="../../labyItems/Models/Items/ItemSection.cs" Link="Source/Items/%(Filename)%(Extension)" />
     <Compile Include="../../labyItems/Models/NonStandard/*.cs" Link="Source/NonStandard/%(Filename)%(Extension)" />
     <Compile Include="../../labyItems/Models/Profile/*.cs" Link="Source/Profile/%(Filename)%(Extension)" />
     <Compile Include="../../labyItems/Models/Documents/*.cs" Link="Source/Documents/%(Filename)%(Extension)" />
@@ -59,6 +59,7 @@
     <Compile Include="../../labyItems/Services/ICalendarEventCache.cs" Link="Source/ICalendarEventCache.cs" />
     <Compile Include="../../labyItems/Services/FileCalendarEventCache.cs" Link="Source/FileCalendarEventCache.cs" />
     <Compile Include="../../labyItems/Services/CalendarEventStore.cs" Link="Source/CalendarEventStore.cs" />
+    <Compile Include="../../labyItems/Services/BookingCalendarExport.cs" Link="Source/BookingCalendarExport.cs" />
     <Compile Include="../../labyItems/Models/Calendar/*.cs" Link="Source/Calendar/%(Filename)%(Extension)" />
     <None Update="Fixtures/EventBookings.html" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="../../labyItems/Helpers/WizardSpellRules.cs" Link="Source/WizardSpellRules.cs" />

@@ -1168,9 +1168,64 @@
         ],
         "Intermediate": [
           {
+            "Kind": "Choice",
             "Id": "i.blessing-of-the-fates",
-            "AbilityRef": "ability.guild.sakura.blessing-of-the-fates",
-            "Count": 1
+            "Name": "Blessing of the Fates",
+            "Select": 1,
+            "Options": [
+              {
+                "Id": "amlalt",
+                "Name": "Amlalt",
+                "Grants": [
+                  {
+                    "Id": "i.blessing-of-the-fates.amlalt",
+                    "Name": "Blessing of Amlalt",
+                    "Type": "Static",
+                    "Effect": "Gain +2 SAC against Evil. This doubles on 24–30 September.",
+                    "SystemEffects": [
+                      {
+                        "EffectType": "ConditionalArmour"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "Id": "avral",
+                "Name": "Avral",
+                "Grants": [
+                  {
+                    "Id": "i.blessing-of-the-fates.avral",
+                    "Name": "Blessing of Avral",
+                    "Type": "Static",
+                    "Effect": "Gain +2 SAC against Good. This doubles on 24–30 September.",
+                    "SystemEffects": [
+                      {
+                        "EffectType": "ConditionalArmour"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "Id": "twins",
+                "Name": "The Twins",
+                "Grants": [
+                  {
+                    "Id": "i.blessing-of-the-fates.twins",
+                    "Name": "Blessing of the Twins",
+                    "Type": "Static",
+                    "Effect": "Gain +1 SAC against all alignments. This doubles on 24–30 September.",
+                    "SystemEffects": [
+                      {
+                        "EffectType": "ConditionalArmour"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "Timing": "OnDayStart"
           },
           {
             "Id": "i.call-to-the-dragons",
@@ -1487,9 +1542,90 @@
             "Duration": "5 minutes"
           },
           {
+            "Kind": "Choice",
             "Id": "b.aid-of-the-clan",
-            "AbilityRef": "ability.guild.wahadamune.aid-of-the-clan",
-            "Count": 1
+            "Name": "Aid of the Clan",
+            "Select": 1,
+            "Options": [
+              {
+                "Id": "galahbhad",
+                "Name": "Galahbhad",
+                "Grants": [
+                  {
+                    "Id": "b.aid-of-the-clan.galahbhad",
+                    "Name": "Galahbhad",
+                    "Type": "Static",
+                    "Effect": "Armour is altered by the clan armourers, granting immunity to accuracy."
+                  }
+                ]
+              },
+              {
+                "Id": "buladajn",
+                "Name": "Buladajn",
+                "Grants": [
+                  {
+                    "Id": "b.aid-of-the-clan.buladajn",
+                    "Name": "Venom’s Whisper",
+                    "Type": "Innate",
+                    "Effect": "Gain immunity to poison for 5 minutes.",
+                    "Count": 1
+                  }
+                ]
+              },
+              {
+                "Id": "benhai",
+                "Name": "Benhai",
+                "Grants": [
+                  {
+                    "Id": "b.aid-of-the-clan.benhai",
+                    "Name": "Jump",
+                    "Type": "Innate",
+                    "Effect": "Gain an innate Jump that also grants the benefits of Trap Wary.",
+                    "Count": 1
+                  }
+                ]
+              },
+              {
+                "Id": "salahmen",
+                "Name": "Salahmen",
+                "Grants": [
+                  {
+                    "Id": "b.aid-of-the-clan.salahmen",
+                    "Name": "Salahmen",
+                    "Type": "Innate",
+                    "Effect": "Double level of resistance against magic for 5 minutes.",
+                    "Count": 1
+                  }
+                ]
+              },
+              {
+                "Id": "harazaen",
+                "Name": "Harazaen",
+                "Grants": [
+                  {
+                    "Id": "b.aid-of-the-clan.harazaen",
+                    "Name": "Consume the Curse",
+                    "Type": "Innate",
+                    "Effect": "Gain immunity to one curse. Use within 2 seconds of suffering it.",
+                    "Count": 1
+                  }
+                ]
+              },
+              {
+                "Id": "rain",
+                "Name": "Rain",
+                "Grants": [
+                  {
+                    "Id": "b.aid-of-the-clan.rain",
+                    "Name": "Draw on the Winds",
+                    "Type": "Innate",
+                    "Effect": "After 30 seconds of preparation, acts as a standard Elemental spell up to 4th level.",
+                    "Count": 1
+                  }
+                ]
+              }
+            ],
+            "Timing": "OnDayStart"
           }
         ],
         "Intermediate": [
@@ -1889,9 +2025,49 @@
             "Count": 1
           },
           {
+            "Kind": "Choice",
             "Id": "b.empresses-force",
-            "AbilityRef": "ability.guild.church-of-the-empress-goddess.empresses-force",
-            "Count": 1
+            "Name": "Empresses Force",
+            "Select": 1,
+            "Options": [
+              {
+                "Id": "universal",
+                "Name": "Universal Pure Force",
+                "Grants": [
+                  {
+                    "Id": "b.empresses-force.universal",
+                    "Name": "Universal Pure Force",
+                    "Type": "Static",
+                    "Effect": "Pure Force becomes a Universal Sphere miracle and costs one level to cast."
+                  }
+                ]
+              },
+              {
+                "Id": "six-spirits",
+                "Name": "Pure Force for 6 spirits",
+                "Grants": [
+                  {
+                    "Id": "b.empresses-force.six-spirits",
+                    "Name": "Pure Force for 6 spirits",
+                    "Type": "Static",
+                    "Effect": "Pure Force stays a Major Force Sphere miracle and costs 6 spirits to cast."
+                  }
+                ]
+              },
+              {
+                "Id": "innate",
+                "Name": "Pure Force innate",
+                "Grants": [
+                  {
+                    "Id": "b.empresses-force.innate",
+                    "Name": "Pure Force",
+                    "Type": "Innate",
+                    "Effect": "Gain one innate Pure Force.",
+                    "Count": 1
+                  }
+                ]
+              }
+            ]
           },
           {
             "Id": "b.mistress-of-the-throne",
@@ -3683,9 +3859,74 @@
             "Count": 1
           },
           {
+            "Kind": "Choice",
             "Id": "b.chosen-familiar",
-            "AbilityRef": "ability.guild.natural-trust.chosen-familiar",
-            "Count": 1
+            "Name": "Chosen Familiar (choose a benefit suited to the animal)",
+            "Select": 1,
+            "Options": [
+              {
+                "Id": "jump",
+                "Name": "Jump 1/day",
+                "Grants": [
+                  {
+                    "Id": "b.chosen-familiar.jump",
+                    "Name": "Jump",
+                    "Type": "Innate",
+                    "Effect": "Jump 1/day.",
+                    "Count": 1
+                  }
+                ]
+              },
+              {
+                "Id": "assisted-climb",
+                "Name": "Assisted Climb 1/day",
+                "Grants": [
+                  {
+                    "Id": "b.chosen-familiar.assisted-climb",
+                    "AbilityRef": "ability.assisted-climb",
+                    "Count": 1
+                  }
+                ]
+              },
+              {
+                "Id": "sniff",
+                "Name": "Sniff skill",
+                "Grants": [
+                  {
+                    "Id": "b.chosen-familiar.sniff",
+                    "Name": "Sniff Skill",
+                    "Type": "Static",
+                    "Effect": "Gain the Sniff skill."
+                  }
+                ]
+              },
+              {
+                "Id": "dac",
+                "Name": "+1 DAC",
+                "Grants": [
+                  {
+                    "Id": "b.chosen-familiar.dac",
+                    "Name": "+1 DAC",
+                    "Type": "DAC",
+                    "Effect": "Gain +1 DAC.",
+                    "Count": 1
+                  }
+                ]
+              },
+              {
+                "Id": "pac",
+                "Name": "+1 innate PAC",
+                "Grants": [
+                  {
+                    "Id": "b.chosen-familiar.pac",
+                    "Name": "+1 innate PAC",
+                    "Type": "PAC",
+                    "Effect": "Gain +1 innate PAC.",
+                    "Count": 1
+                  }
+                ]
+              }
+            ]
           }
         ],
         "Intermediate": [
@@ -3816,7 +4057,67 @@
         "Intermediate": [
           {
             "Id": "i.battle-training",
-            "AbilityRef": "ability.guild.shadow-legion.battle-training"
+            "AbilityRef": "ability.guild.shadow-legion.battle-training",
+            "Choice": {
+              "Kind": "Choice",
+              "Id": "i.battle-training.choice",
+              "Name": "Battle Training",
+              "Select": 1,
+              "Options": [
+                {
+                  "Id": "life",
+                  "Name": "+6/2 guild life",
+                  "Grants": [
+                    {
+                      "Id": "i.6-2-life",
+                      "AbilityRef": "ability.mr.great-ogre.l1.2",
+                      "Overrides": {
+                        "Name": "+6/2 guild life",
+                        "Type": "Life"
+                      },
+                      "Source": "Guild",
+                      "Amount": [
+                        6,
+                        2
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "Id": "armour-pac",
+                  "Name": "Armour provides +2 PAC",
+                  "Grants": [
+                    {
+                      "Id": "i.battle-training.armour-pac",
+                      "Name": "Armour provides +2 PAC",
+                      "Type": "Static",
+                      "Effect": "Armour provides +2 PAC while worn.",
+                      "SystemEffects": [
+                        {
+                          "EffectType": "ConditionalArmour"
+                        },
+                        {
+                          "EffectType": "WornArmourPacBonus",
+                          "Level": 2
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "Id": "dac",
+                  "Name": "+1 DAC",
+                  "Grants": [
+                    {
+                      "Id": "i.battle-training.dac",
+                      "Name": "+1 DAC",
+                      "Type": "DAC",
+                      "Count": 1
+                    }
+                  ]
+                }
+              ]
+            }
           },
           {
             "Id": "shadow-legion.intermediate.battle-fury",
@@ -3853,15 +4154,6 @@
             "Source": "Guild"
           },
           {
-            "Id": "i.6-2-life",
-            "AbilityRef": "ability.mr.great-ogre.l1.2",
-            "Overrides": {
-              "Name": "+6/2 life",
-              "Type": "Life"
-            },
-            "Source": "Guild"
-          },
-          {
             "Id": "i.taking-the-hit",
             "AbilityRef": "ability.mc.armour-master.l3",
             "Overrides": {
@@ -3875,7 +4167,13 @@
         "Advanced": [
           {
             "Id": "a.advanced-battle-training",
-            "AbilityRef": "ability.guild.shadow-legion.advanced-battle-training"
+            "Kind": "Upgrade",
+            "Mode": "Patch",
+            "TargetGrantId": "i.battle-training.choice",
+            "Patch": {
+              "Select": 2,
+              "DescriptionRef": "ability.guild.shadow-legion.advanced-battle-training"
+            }
           },
           {
             "Id": "a.legion-s-blow",
@@ -5254,7 +5552,45 @@
         "Basic": [
           {
             "Id": "b.bear-s-skill",
-            "AbilityRef": "ability.guild.lo-thi.bear-s-skill"
+            "AbilityRef": "ability.guild.lo-thi.bear-s-skill",
+            "Choice": {
+              "Kind": "Choice",
+              "Id": "b.bear-s-skill.choice",
+              "Name": "Bear’s Skill",
+              "Select": 1,
+              "Options": [
+                {
+                  "Id": "tracking",
+                  "Name": "Tracking",
+                  "Grants": [
+                    {
+                      "Id": "lo-thi.tracking",
+                      "AbilityRef": "ability.tracking"
+                    }
+                  ]
+                },
+                {
+                  "Id": "perception",
+                  "Name": "Perception",
+                  "Grants": [
+                    {
+                      "Id": "lo-thi.perception",
+                      "AbilityRef": "ability.perception"
+                    }
+                  ]
+                },
+                {
+                  "Id": "survival",
+                  "Name": "Survival",
+                  "Grants": [
+                    {
+                      "Id": "lo-thi.survival",
+                      "AbilityRef": "ability.survival"
+                    }
+                  ]
+                }
+              ]
+            }
           },
           {
             "Id": "b.owl-s-wisdom",
@@ -5268,9 +5604,12 @@
               "Kind": "Choice",
               "Id": "b.totemic-boon.choice",
               "Select": 1,
+              "Timing": "OnAdventureStart",
               "ChoiceSetRefs": [
                 "choice.multi-race.primal-soul.predator.minor",
-                "choice.multi-race.primal-soul.prey.minor"
+                "choice.multi-race.primal-soul.prey.minor",
+                "choice.multi-race.primal-soul.predator.medium",
+                "choice.multi-race.primal-soul.prey.medium"
               ]
             }
           }
@@ -5305,17 +5644,65 @@
           {
             "Kind": "Upgrade",
             "Id": "a.totemic-boon",
-            "AbilityRef": "ability.guild.lo-thi.totemic-boon.2",
-            "Mode": "Legacy",
-            "Choice": {
-              "Kind": "Choice",
-              "Id": "a.totemic-boon.choice",
-              "ChoiceSetRefs": [
-                "choice.multi-race.primal-soul.predator.major",
-                "choice.multi-race.primal-soul.prey.major"
-              ],
-              "Mode": "Review"
+            "Mode": "Patch",
+            "TargetGrantId": "b.totemic-boon",
+            "Patch": {
+              "DescriptionRef": "ability.guild.lo-thi.totemic-boon.2",
+              "Overrides": {
+                "Effect": "At the start of the dungeon, choose one minor and one medium talent, or a single major talent."
+              }
             }
+          },
+          {
+            "Kind": "Upgrade",
+            "Id": "a.totemic-boon.remove-basic-choice",
+            "Mode": "Remove",
+            "TargetGrantId": "b.totemic-boon.choice"
+          },
+          {
+            "Id": "a.totemic-boon.choices",
+            "Kind": "Conditional",
+            "Grants": [
+              {
+                "Kind": "Choice",
+                "Id": "a.totemic-boon.choice",
+                "Name": "Totemic Boon",
+                "Select": 1,
+                "Timing": "OnAdventureStart",
+                "ChoiceSetRefs": [
+                  "choice.multi-race.primal-soul.predator.major",
+                  "choice.multi-race.primal-soul.prey.major"
+                ],
+                "Options": [
+                  {
+                    "Id": "minor-and-medium",
+                    "Name": "One minor and one medium talent",
+                    "Grants": [
+                      {
+                        "Kind": "Choice",
+                        "Id": "a.totemic-boon.minor",
+                        "Name": "Minor talent",
+                        "Select": 1,
+                        "ChoiceSetRefs": [
+                          "choice.multi-race.primal-soul.predator.minor",
+                          "choice.multi-race.primal-soul.prey.minor"
+                        ]
+                      },
+                      {
+                        "Kind": "Choice",
+                        "Id": "a.totemic-boon.medium",
+                        "Name": "Medium talent",
+                        "Select": 1,
+                        "ChoiceSetRefs": [
+                          "choice.multi-race.primal-soul.predator.medium",
+                          "choice.multi-race.primal-soul.prey.medium"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
           },
           {
             "Kind": "Upgrade",
@@ -5831,8 +6218,48 @@
             "AbilityRef": "ability.guild.the-sorcerers-circle.a-little-to-your-big"
           },
           {
+            "Kind": "Choice",
             "Id": "a.to-sleep-perchance-to-dream",
-            "AbilityRef": "ability.guild.the-sorcerers-circle.to-sleep-perchance-to-dream"
+            "Name": "To sleep, perchance to dream",
+            "Select": 1,
+            "Options": [
+              {
+                "Id": "master",
+                "Name": "Master",
+                "Grants": [
+                  {
+                    "Id": "a.to-sleep-perchance-to-dream.master",
+                    "Name": "Master",
+                    "Type": "Static",
+                    "Effect": "Gain the tables ability Master to an NPC Xanthian in a cloak made by their mum."
+                  }
+                ]
+              },
+              {
+                "Id": "apprentice",
+                "Name": "Apprentice",
+                "Grants": [
+                  {
+                    "Id": "a.to-sleep-perchance-to-dream.apprentice",
+                    "Name": "Apprentice",
+                    "Type": "Static",
+                    "Effect": "Gain the tables ability Apprentice to an NPC Xanthian in a cloak made by their mum."
+                  }
+                ]
+              },
+              {
+                "Id": "stamina",
+                "Name": "6 casting stamina",
+                "Grants": [
+                  {
+                    "Id": "a.to-sleep-perchance-to-dream.stamina",
+                    "Name": "+6 casting stamina",
+                    "Type": "Static",
+                    "Effect": "Gain 6 casting stamina."
+                  }
+                ]
+              }
+            ]
           },
           {
             "Id": "a.let-s-do-this-we-shall",
@@ -6284,8 +6711,41 @@
             "Count": 1
           },
           {
+            "Kind": "Choice",
             "Id": "a.unimpeded-by-water",
-            "AbilityRef": "ability.guild.alguz.unimpeded-by-water"
+            "Name": "Blessed by the Alg or Unimpeded by Water",
+            "Select": 1,
+            "Options": [
+              {
+                "Id": "keep-blessings",
+                "Name": "Keep both uses of Blessed by the Alg",
+                "Grants": []
+              },
+              {
+                "Id": "unimpeded-by-water",
+                "Name": "Unimpeded by Water",
+                "Grants": [
+                  {
+                    "Id": "a.unimpeded-by-water.grant",
+                    "Name": "Unimpeded by Water",
+                    "Type": "Static",
+                    "Effect": "Become unimpeded by water as per Aquatic Elf."
+                  },
+                  {
+                    "Kind": "Upgrade",
+                    "Id": "a.unimpeded-by-water.remove-basic",
+                    "Mode": "Remove",
+                    "TargetGrantId": "b.blessed-by-the-alg"
+                  },
+                  {
+                    "Kind": "Upgrade",
+                    "Id": "a.unimpeded-by-water.remove-intermediate",
+                    "Mode": "Remove",
+                    "TargetGrantId": "i.blessed-by-the-alg"
+                  }
+                ]
+              }
+            ]
           },
           {
             "Id": "a.12-4-life",

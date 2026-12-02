@@ -1,3 +1,4 @@
+using labyItems.Models.NonStandard;
 using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -81,6 +82,9 @@ public static class NeuronicService
     };
 
     private static List<NeuronicRaw>? _cache;
+
+    internal static NeuronicRaw ReadSavedApp(NonStandardWalletEntry entry)
+        => Normalize(NonStandardContentService.ReadSavedDefinition<NeuronicRaw>(entry));
 
     public static async Task<IReadOnlyList<NeuronicRaw>> GetAllAsync()
     {

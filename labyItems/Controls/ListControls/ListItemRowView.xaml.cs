@@ -6,6 +6,14 @@ namespace labyItems.Controls;
 
 public partial class ListItemRowView : ContentView
 {
+    public static readonly BindableProperty ActionWidthProperty = Create(nameof(ActionWidth), 18d);
+    public static readonly BindableProperty ActionHeightProperty = Create(nameof(ActionHeight), 18d);
+    public static readonly BindableProperty ColumnSpacingProperty = Create(nameof(ColumnSpacing), 8d);
+
+    public double ActionWidth { get => (double)GetValue(ActionWidthProperty); set => SetValue(ActionWidthProperty, value); }
+    public double ActionHeight { get => (double)GetValue(ActionHeightProperty); set => SetValue(ActionHeightProperty, value); }
+    public double ColumnSpacing { get => (double)GetValue(ColumnSpacingProperty); set => SetValue(ColumnSpacingProperty, value); }
+
     public static readonly BindableProperty PrimaryTextProperty = Create(nameof(PrimaryText), string.Empty);
     public static readonly BindableProperty SecondaryTextProperty = Create(nameof(SecondaryText), string.Empty);
     public static readonly BindableProperty ShowSecondaryTextProperty = Create(nameof(ShowSecondaryText), false);

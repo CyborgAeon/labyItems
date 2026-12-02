@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<VerticalStackLayout x:Class="labyItems.Controls.SpecialistSlotChart"
+                     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                     xmlns:vm="clr-namespace:labyItems.Pages.Characters.ViewModels"
+                     x:DataType="vm:AdvanceCharacterVm"
+                     Spacing="6">
+    <Label Text="{Binding SpecialistSlotsSummary}"
+           TextColor="{Binding SpecialistSlotsSummaryColor}"
+           FontSize="12"
+           Opacity="0.7"
+           IsVisible="{Binding ShowSpecialistSlotsBar}"/>
+    <FlexLayout Direction="Row"
+                HeightRequest="10"
+                BindableLayout.ItemsSource="{Binding SpecialistSlotSegments}"
+                IsVisible="{Binding ShowSpecialistSlotsBar}">
+        <BindableLayout.ItemTemplate>
+            <DataTemplate x:DataType="vm:SpecialistSlotSegmentVm">
+                <Border FlexLayout.Grow="{Binding Weight}"
+                        FlexLayout.Basis="0%"
+                        Stroke="{StaticResource StrongStrokeColor}"
+                        StrokeThickness="0.75">
+                    <Border.Shadow>
+                        <Shadow Brush="{StaticResource ShadowColor}"
+                                Offset="0,1"
+                                Radius="3"
+                                Opacity="0.45"/>
+                    </Border.Shadow>
+                    <Border.Triggers>
+                        <DataTrigger TargetType="Border"
+                                     Binding="{Binding IsUnselected}"
+                                     Value="True">
+                            <Setter Property="StrokeThickness"
+                                    Value="0"/>
+                            <Setter Property="Shadow"
+                                    Value="{x:Null}"/>
+                        </DataTrigger>
+                    </Border.Triggers>
+                    <BoxView Color="{Binding Colour}"/>
+                </Border>
+            </DataTemplate>
+        </BindableLayout.ItemTemplate>
+    </FlexLayout>
+    <FlexLayout Direction="Row"
+                Wrap="Wrap"
+                BindableLayout.ItemsSource="{Binding SpecialistSlotLegendItems}"
+                IsVisible="{Binding ShowSpecialistSlotsLegend}">
+        <BindableLayout.ItemTemplate>
+            <DataTemplate x:DataType="vm:SpecialistSlotLegendVm">
+                <HorizontalStackLayout Spacing="4"
+                                       Margin="0,0,10,2">
+                    <Border WidthRequest="10"
+                            HeightRequest="10"
+                            Stroke="{StaticResource StrongStrokeColor}"
+                            StrokeThickness="0.75"
+                            BackgroundColor="{Binding Colour}"
+                            VerticalOptions="Center">
+                        <Border.Triggers>
+                            <DataTrigger TargetType="Border"
+                                         Binding="{Binding IsUnselected}"
+                                         Value="True">
+                                <Setter Property="StrokeThickness"
+                                        Value="0"/>
+                            </DataTrigger>
+                        </Border.Triggers>
+                    </Border>
+                    <Label Text="{Binding DisplayText}"
+                           FontSize="12"
+                           Opacity="0.8"
+                           VerticalTextAlignment="Center"/>
+                </HorizontalStackLayout>
+            </DataTemplate>
+        </BindableLayout.ItemTemplate>
+    </FlexLayout>
+</VerticalStackLayout>

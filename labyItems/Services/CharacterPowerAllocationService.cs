@@ -174,6 +174,7 @@ public static class CharacterPowerAllocationService
                 .SelectMany(list => list.Entries).Select(entry =>
                     (Key(entry.Name), entry.Power, entry.IsAdvanced, Key(entry.Alignment), Key(entry.Sphere))).ToHashSet(),
             RuleCatalogueKind.Evocation => (character.EvocationLists ?? []).SelectMany(list => list.Entries)
+                .Concat(character.GetLearnedEvocations())
                 .Select(entry => (Key(entry.Name), entry.Power, entry.IsAdvanced, "", "")).ToHashSet(),
             _ => []
         };

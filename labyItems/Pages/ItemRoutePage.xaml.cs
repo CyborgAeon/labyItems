@@ -1,10 +1,12 @@
-using System.Linq;
 using labyItems.Helpers;
+using labyItems.Models.Items;
 using labyItems.Models.Search;
 using labyItems.Services;
 using labyItems.Pages.Calendar;
 using labyItems.Pages.Calculator;
+using labyItems.Pages.Characters;
 using labyItems.Pages.NonStandard;
+using labyItems.Pages.Trade;
 
 namespace labyItems.Pages;
 
@@ -16,6 +18,15 @@ public partial class ItemRoutePage : ContentPage
     {
         InitializeComponent();
         BindableLayout.SetItemsSource(SearchSectionCards, SearchSections.Create());
+        BindableLayout.SetItemsSource(ItemSectionCards, new ItemSection[]
+        {
+            new("Scroll Builder", "Create spell scrolls", IconAssets.ScrollBuilderBanner, () => new ScrollBuilderPage()),
+            new("ISP Calculator", "Calculate item ISP costs", IconAssets.IspCalculatorBanner, () => new IspCalculator(0)),
+            new("MP Item Builder", "Build monster point items", IconAssets.MpCalculatorBanner, () => new MpCalculator()),
+            new("Item Crafting", "Create crafting sheets", IconAssets.CraftingBanner, () => new MakeSheetPage()),
+            new("Item Wallet", "View your saved items", IconAssets.ItemWalletBanner, () => new ItemWalletPage()),
+            new("Trade Items", "Trade items with other players", IconAssets.TradeBanner, () => new TradePage()),
+        });
     }
 
     public bool IsBusy
@@ -62,6 +73,15 @@ public partial class ItemRoutePage : ContentPage
         if (e.Parameter is SearchSection section)
             await ExecuteNavigationAsync(() => Navigation.PushAsync(section.CreatePage()));
     }
+
+    private async void OnItemSectionTapped(object sender, TappedEventArgs e)
+    {
+        if (e.Parameter is ItemSection section)
+            await ExecuteNavigationAsync(() => Navigation.PushAsync(section.CreatePage()));
+    }
+
+    private async void OnCharacterWalletTapped(object sender, TappedEventArgs e)
+        => await ExecuteNavigationAsync(() => Navigation.PushAsync(new CharacterWalletPage()));
 
     private async void OnOpenNonStandardDashboardTapped(object sender, TappedEventArgs e)
     {

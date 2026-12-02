@@ -16,9 +16,22 @@ public partial class SettingsPage : ContentPage
         InitializeComponent();
         BindingContext = _vm;
         ThemeSwitch.IsToggled = ThemePalette.IsDark;
+        var template = Preferences.Default.Get(BookingCalendarExport.TemplatePreferenceKey, BookingCalendarExport.DefaultTemplate);
+        CalendarTemplateEntry.Text = BookingCalendarExport.IsValidTemplate(template) ? template : BookingCalendarExport.DefaultTemplate;
     }
 
     public ICommand DeleteAccountCommand { get; }
+
+    private void OnCalendarTemplateChanged(object? sender, TextChangedEventArgs e)
+    {
+        var valid = BookingCalendarExport.IsValidTemplate(e.NewTextValue);
+        CalendarTemplateError.IsVisible = !valid;
+        if (valid)
+            Preferences.Default.Set(BookingCalendarExport.TemplatePreferenceKey, e.NewTextValue);
+    }
+
+    private void OnResetCalendarTemplateClicked(object? sender, EventArgs e)
+        => CalendarTemplateEntry.Text = BookingCalendarExport.DefaultTemplate;
 
     protected override async void OnAppearing()
     {

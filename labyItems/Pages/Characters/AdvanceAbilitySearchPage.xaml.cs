@@ -210,7 +210,25 @@ public partial class AdvanceAbilitySearchPage : ContentPage
             }
         }
 
-        _vm.CommitSelection(_vm.GetSelectedAbilities());
+        var abilities = _vm.GetSelectedAbilities();
+        if (_advance != null && abilities.Any(ability =>
+            string.Equals(ability.DisplayName?.Trim(), "Second Colour", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(ability.DisplayName?.Trim(), "Second Color", StringComparison.OrdinalIgnoreCase)))
+        {
+            var options = _advance.GetSecondColourOptions();
+            if (options.Count == 0)
+            {
+                await DisplayAlert("Second Colour", "No eligible colours are available.", "OK");
+                return;
+            }
+
+            var colour = await DisplayActionSheet("Second Colour", "Cancel", null, options.ToArray());
+            if (!options.Contains(colour, StringComparer.OrdinalIgnoreCase))
+                return;
+            _advance.SetSecondColour(colour);
+        }
+
+        _vm.CommitSelection(abilities);
         await CloseAsync();
     }
 

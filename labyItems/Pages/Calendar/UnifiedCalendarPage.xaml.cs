@@ -12,8 +12,6 @@ namespace labyItems.Pages.Calendar;
 
 public partial class UnifiedCalendarPage : ContentPage, INotifyPropertyChanged
 {
-    private const double MonthSwipeThreshold = 48;
-    private const double HorizontalGestureBias = 1.2;
     private readonly long _accountVersion = LabyrintheSession.Shared.Version;
     private readonly CalendarEventStore _eventStore;
     private readonly CalendarStatusLabelUpdater _statusLabel;
@@ -21,8 +19,6 @@ public partial class UnifiedCalendarPage : ContentPage, INotifyPropertyChanged
     private bool _isLoadingMonth;
     private bool _isAnimatingMonthTransition;
     private bool _isPerformingPageFade;
-    private double _calendarPanTotalX;
-    private double _calendarPanTotalY;
     private DateTime _visibleMonth;
     private DateTime? _selectedDay;
     private bool _isCalendarExpanded = true;
@@ -171,54 +167,6 @@ public partial class UnifiedCalendarPage : ContentPage, INotifyPropertyChanged
         ToggleLegendChevron.IsExpanded = LegendBodyHost.IsExpanded;
     }
 
-    private async void OnNextMonthSwiped(object sender, SwipedEventArgs e)
-    {
-        await ChangeVisibleMonthAsync(_visibleMonth.AddMonths(1), 1);
-    }
-
-    private async void OnPreviousMonthSwiped(object sender, SwipedEventArgs e)
-    {
-        await ChangeVisibleMonthAsync(_visibleMonth.AddMonths(-1), -1);
-    }
-
-    private async void OnCalendarPanUpdated(object sender, PanUpdatedEventArgs e)
-    {
-        switch (e.StatusType)
-        {
-            case GestureStatus.Started:
-                _calendarPanTotalX = 0;
-                _calendarPanTotalY = 0;
-                break;
-
-            case GestureStatus.Running:
-                _calendarPanTotalX = e.TotalX;
-                _calendarPanTotalY = e.TotalY;
-                break;
-
-            case GestureStatus.Completed:
-            case GestureStatus.Canceled:
-            {
-                var totalX = _calendarPanTotalX;
-                var totalY = _calendarPanTotalY;
-                var absX = Math.Abs(totalX);
-                var absY = Math.Abs(totalY);
-
-                _calendarPanTotalX = 0;
-                _calendarPanTotalY = 0;
-
-                if (absX < MonthSwipeThreshold || absX <= absY * HorizontalGestureBias)
-                    return;
-
-                if (totalX < 0)
-                    await ChangeVisibleMonthAsync(_visibleMonth.AddMonths(1), 1);
-                else
-                    await ChangeVisibleMonthAsync(_visibleMonth.AddMonths(-1), -1);
-
-                break;
-            }
-        }
-    }
-
     private async void OnCreateEventClicked(object sender, EventArgs e)
     {
         var targetDate = _selectedDay
@@ -238,6 +186,55 @@ public partial class UnifiedCalendarPage : ContentPage, INotifyPropertyChanged
     private async void OnOpenMyBookingsClicked(object sender, EventArgs e)
     {
         await NavigateWithFadeAsync(() => Navigation.PushAsync(new MyBookingsPage()));
+    }
+
+    private async void OnExportBookingsClicked(object sender, EventArgs e)
+    {
+        ExportBookingsButton.IsEnabled = false;
+        try
+        {
+            var session = LabyrintheSession.Shared;
+            session.RequireVersion(_accountVersion);
+            var bookings = await _eventStore.ReadBookingsAndRefreshAsync();
+            session.RequireVersion(_accountVersion);
+            if (bookings.Count == 0 && _eventStore.BookingsStatus == null && !session.IsOfflineSession)
+                bookings = await _eventStore.LoadBookedEventsAsync();
+            session.RequireVersion(_accountVersion);
+            if (bookings.Count == 0)
+            {
+                await DisplayAlert("No bookings to export", _eventStore.BookingsStatus == null
+                    ? "No saved bookings are available. Connect to load your bookings."
+                    : "You are not currently booked onto any events.", "OK");
+                return;
+            }
+
+            var workspace = AccountDataAccess.Workspace
+                ?? throw new InvalidOperationException("Account storage is unavailable.");
+            string path;
+            using (workspace.BeginRead())
+            {
+                var accountKey = workspace.RequireMemberKey();
+                var directory = AccountDataAccess.CacheDirectoryProvider?.Invoke()
+                    ?? throw new InvalidOperationException("Account storage is unavailable.");
+                var template = Preferences.Default.Get(BookingCalendarExport.TemplatePreferenceKey, BookingCalendarExport.DefaultTemplate);
+                if (!BookingCalendarExport.IsValidTemplate(template)) template = BookingCalendarExport.DefaultTemplate;
+                var calendar = BookingCalendarExport.Create(bookings, template, accountKey, DateTimeOffset.UtcNow);
+                path = System.IO.Path.Combine(directory, "labyrinthe-bookings.ics");
+                File.WriteAllText(path, calendar, new System.Text.UTF8Encoding(false));
+            }
+            session.RequireVersion(_accountVersion);
+            if (!await Launcher.Default.OpenAsync(new OpenFileRequest("Export bookings to calendar", new ReadOnlyFile(path, "text/calendar"))))
+                await DisplayAlert("Unable to open calendar", "No app could open the calendar file on this device.", "OK");
+        }
+        catch (Exception ex)
+        {
+            if (_accountVersion == LabyrintheSession.Shared.Version)
+                await DisplayAlert("Export failed", ex.Message, "OK");
+        }
+        finally
+        {
+            ExportBookingsButton.IsEnabled = true;
+        }
     }
 
     private async Task OpenEventAsync(CalendarEventRecord selectedEvent)

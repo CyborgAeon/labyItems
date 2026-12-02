@@ -1,3 +1,4 @@
+using labyItems.Models.NonStandard;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -20,6 +21,9 @@ public static class ClassService
 
     private static readonly SemaphoreSlim CacheLock = new(1, 1);
     private static Dictionary<string, CharacterClassRecord>? _cache;
+
+    internal static CharacterClassRecord ReadSavedApp(NonStandardWalletEntry entry)
+        => NonStandardContentService.ReadSavedDefinition<CharacterClassRecord>(entry, _jsonOptions);
 
     public static async Task<Dictionary<string, CharacterClassRecord>> GetAllAsync()
     {

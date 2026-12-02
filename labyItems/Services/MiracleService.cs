@@ -1,3 +1,4 @@
+using labyItems.Models.NonStandard;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using SQLite;
@@ -150,6 +151,9 @@ public static class MiracleService
     }
     private static List<MiracRaw>? _cache;
     private static string? _dbPath => ResolveDbPath();
+
+    internal static MiracRaw ReadSavedApp(NonStandardWalletEntry entry)
+        => Normalize([NonStandardContentService.ReadSavedDefinition<MiracRaw>(entry)])[0];
 
     public static async Task<IReadOnlyList<MiracRaw>> GetAllAsync()
     {

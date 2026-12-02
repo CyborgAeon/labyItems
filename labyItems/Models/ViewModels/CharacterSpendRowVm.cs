@@ -20,6 +20,7 @@ public sealed class CharacterSpendRowVm : INotifyPropertyChanged
         CharacterSpendEntryType.MultiClass => "Multi-class",
         CharacterSpendEntryType.MultiRace => "Multi-race",
         CharacterSpendEntryType.TalentEnhancement => "Talent",
+        CharacterSpendEntryType.LearnedEvocation => "Evocation",
         _ => "Ability"
     };
     public string Name { get; init; } = string.Empty;

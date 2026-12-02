@@ -60,6 +60,12 @@ public partial class NonStandardDocumentLinksPage : ContentPage
         => await Navigation.PopAsync();
 
     private async void OnUploadClicked(object sender, EventArgs e)
+        => await AddAttachmentAsync(false);
+
+    private async void OnPickPhotoClicked(object sender, EventArgs e)
+        => await AddAttachmentAsync(true);
+
+    private async Task AddAttachmentAsync(bool pickPhoto)
     {
         if (_adding)
             return;
@@ -69,7 +75,9 @@ public partial class NonStandardDocumentLinksPage : ContentPage
         {
             LabyrintheSession.Shared.RequireVersion(_sessionVersion);
             PointsAppAccess.RequireOwner(_pointsAppOwner);
-            var attachment = await PickAttachmentAsync(this, _documentReferenceService, _sessionVersion);
+            var attachment = pickPhoto
+                ? await AppPhotoPicker.PickAsync(_sessionVersion)
+                : await PickAttachmentAsync(this, _documentReferenceService, _sessionVersion);
             if (attachment == null)
                 return;
 
@@ -77,7 +85,7 @@ public partial class NonStandardDocumentLinksPage : ContentPage
             var suggestedName = attachment.StorageKind == DocumentReferenceKinds.WebLink
                 ? new Uri(attachment.PersistentReference).Host
                 : Path.GetFileNameWithoutExtension(attachment.FileName ?? attachment.DisplayPath ?? "Linked file");
-            var displayName = await DisplayPromptAsync(
+            var displayName = pickPhoto ? suggestedName : await DisplayPromptAsync(
                 "Attachment name", "Name this link or file.", accept: "Save", initialValue: suggestedName);
 
             if (string.IsNullOrWhiteSpace(displayName))
@@ -85,7 +93,7 @@ public partial class NonStandardDocumentLinksPage : ContentPage
 
             LabyrintheSession.Shared.RequireVersion(_sessionVersion);
             await NonStandardContentService.SaveDocumentLinkAsync(
-                _entry.EntityType, _entry.DocumentKey, displayName, attachment, _pointsAppOwner);
+                _entry.EntityType, _entry.DocumentKey, displayName, attachment, _pointsAppOwner, _entry);
             await ReloadAsync();
         }
         catch (Exception ex)
@@ -133,6 +141,13 @@ public partial class NonStandardDocumentLinksPage : ContentPage
         try
         {
             LabyrintheSession.Shared.RequireVersion(_sessionVersion);
+            if (vm.Document.StorageKind == DocumentReferenceKinds.EmbeddedAppPhoto)
+            {
+                NonStandardContentService.RequireDocumentAccess(vm.Document);
+                await Navigation.PushAsync(new AppPhotoPage(vm.Document));
+                return;
+            }
+
             var available = await _documentReferenceService.IsAvailableAsync(vm.Document);
             LabyrintheSession.Shared.RequireVersion(_sessionVersion);
             if (!available)
@@ -156,7 +171,7 @@ public partial class NonStandardDocumentLinksPage : ContentPage
         if (vm == null)
             return;
 
-        var confirm = await DisplayAlert("Remove link", $"Remove \"{vm.DisplayName}\" from this app?", "Remove", "Cancel");
+        var confirm = await DisplayAlert("Remove attachment", $"Remove \"{vm.DisplayName}\" from this app?", "Remove", "Cancel");
         if (!confirm)
             return;
 

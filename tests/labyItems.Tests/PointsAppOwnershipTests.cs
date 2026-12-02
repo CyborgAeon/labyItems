@@ -151,6 +151,95 @@ public sealed class PointsAppOwnershipTests
         Assert.Equal(character.Id, Assert.Single(await NonStandardContentService.GetWalletEntriesAsync()).AssignedCharacterId);
     }
 
+    [Fact]
+    public async Task EditingTheSavedMiracleKeepsItsIdentityPhotoAndAssignmentUntilDeletion()
+    {
+        using var fixture = new WorkspaceFixture();
+        await fixture.SignIn(Owner);
+        var owner = PointsAppAccess.CurrentOwnerKey!;
+        var character = new Character { Name = "Assigned character" };
+        LiteDbService.UpsertCharacter(character);
+        await NonStandardContentService.SaveAsync(new NonStandardSaveRequest
+        {
+            OwnerAccountKey = owner,
+            EntityType = NonStandardEntityType.Miracle,
+            Name = "First name",
+            DataJson = """{"isAdvanced":"true","power":5,"description":"Saved description","customField":"Keep this"}""",
+            AssignedCharacterId = character.Id,
+            AssignedCharacterName = character.Name
+        });
+        var first = Assert.Single(await NonStandardContentService.GetWalletEntriesAsync());
+        var photo = new DocumentReferenceCapture(DocumentReferenceKinds.EmbeddedAppPhoto,
+            "aW1hZ2U=", null, null, "approval.jpg", "approval.jpg", "image/jpeg");
+        await NonStandardContentService.SaveDocumentLinkAsync(first.EntityType, first.DocumentKey, "Approval", photo, owner);
+        var storedPhoto = Assert.Single(await NonStandardContentService.GetDocumentLinksAsync(first.EntityType, first.DocumentKey));
+
+        var draft = MiracleService.ReadSavedApp(first);
+        Assert.True(draft.isAdvanced);
+        Assert.Equal(5, draft.power);
+        Assert.Equal("Saved description", draft.description);
+        draft.description = "Edited description";
+        await NonStandardContentService.SaveAsync(new NonStandardSaveRequest
+        {
+            OwnerAccountKey = owner,
+            ExistingEntry = first,
+            EntityType = first.EntityType,
+            Name = "Updated name",
+            DataJson = JsonSerializer.Serialize(draft)
+        });
+
+        var edited = Assert.Single(await NonStandardContentService.GetWalletEntriesAsync());
+        Assert.Equal(first.Id, edited.Id);
+        Assert.Equal("Updated name", edited.Name);
+        Assert.True(edited.HasPhoto);
+        Assert.Equal(character.Id, edited.AssignedCharacterId);
+        Assert.Contains("Keep this", edited.DataJson);
+        Assert.Equal("Edited description", MiracleService.ReadSavedApp(edited).description);
+        Assert.Empty(await NonStandardContentService.GetDocumentLinksAsync(first.EntityType, first.DocumentKey));
+        var moved = Assert.Single(await NonStandardContentService.GetDocumentLinksAsync(edited.EntityType, edited.DocumentKey));
+        Assert.Equal(storedPhoto.Id, moved.Id);
+        Assert.Equal(photo.PersistentReference, moved.PersistentReference);
+
+        await fixture.SignIn("someone-else@example.com");
+        await Assert.ThrowsAsync<InvalidOperationException>(() => NonStandardContentService.DeleteAppAsync(edited));
+        await fixture.SignIn(Owner);
+        await NonStandardContentService.DeleteAppAsync(edited);
+        Assert.Empty(await NonStandardContentService.GetWalletEntriesAsync());
+        Assert.Empty(await NonStandardContentService.GetDocumentLinksAsync(edited.EntityType, edited.DocumentKey));
+        Assert.False(NonStandardContentService.CanAccessDocument(moved));
+        Assert.NotNull(LiteDbService.GetCharacterById(character.Id));
+    }
+
+    [Theory]
+    [InlineData(NonStandardEntityType.Ability)]
+    [InlineData(NonStandardEntityType.Evocation)]
+    [InlineData(NonStandardEntityType.CharacterClass)]
+    [InlineData(NonStandardEntityType.CharacterRace)]
+    public async Task DeleteRemovesSavedDefinitionAndItsLifeScales(NonStandardEntityType type)
+    {
+        using var fixture = new WorkspaceFixture();
+        await fixture.SignIn(Owner);
+        await NonStandardContentService.SaveAsync(new NonStandardSaveRequest
+        {
+            OwnerAccountKey = PointsAppAccess.CurrentOwnerKey!,
+            EntityType = type,
+            Name = "Deletable app",
+            DataJson = """{"description":"Saved description"}""",
+            LifeScaleRaceName = "Human",
+            LifeScaleClassName = "Warrior",
+            LifeScalePoints = Enumerable.Repeat(new LifeScalePoint(10, 5), 8).ToArray()
+        });
+        var entry = Assert.Single(await NonStandardContentService.GetWalletEntriesAsync());
+        if (type is NonStandardEntityType.CharacterClass or NonStandardEntityType.CharacterRace)
+            Assert.Single(NonStandardContentService.GetLifeScales(type, entry.Name));
+        if (type == NonStandardEntityType.Ability)
+            Assert.Equal("Saved description", EvolutionService.ReadSavedAbility(entry).Description);
+
+        await NonStandardContentService.DeleteAppAsync(entry);
+        Assert.Empty(await NonStandardContentService.GetWalletEntriesAsync());
+        Assert.Empty(NonStandardContentService.GetLifeScales(type, entry.Name));
+    }
+
     [Theory]
     [InlineData("{\"nonStandard\":true}")]
     [InlineData("{\"NonStandard\":\"true\"}")]
