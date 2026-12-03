@@ -10,7 +10,8 @@
     Shell.NavBarIsVisible="False"
     Title="Characters">
 
-    <Grid RowDefinitions="Auto,*"
+    <Grid>
+        <Grid RowDefinitions="Auto,*"
           Padding="16,8,16,8"
           RowSpacing="0">
         <VerticalStackLayout Grid.Row="0"
@@ -153,9 +154,8 @@
                 </DataTemplate>
             </CollectionView.ItemTemplate>
         </CollectionView>
-
+        </Grid>
         <controls:ToolsetNavigationMenu x:Name="ToolsetMenu"
-                                        Grid.RowSpan="2"
                                         SelectedRoute="{x:Static controls:ToolsetRouteKeys.Characters}" />
     </Grid>
 </ContentPage>

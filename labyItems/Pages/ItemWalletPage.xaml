@@ -9,118 +9,123 @@
     NavigationPage.HasNavigationBar="False"
     Shell.NavBarIsVisible="False"
     Title="Item Wallet">
-    <Grid Padding="16"
-          RowDefinitions="Auto,*"
-          RowSpacing="8">
-        <VerticalStackLayout Grid.Row="0"
-                             Spacing="8">
-            <controls:SectionBannerView IsHero="True"
-                                        Margin="-16,-16,-16,0"
-                                        MenuCommand="{Binding Source={x:Reference ToolsetMenu}, Path=OpenMenuCommand}"
-                                        Source="{x:Static helpers:IconAssets.ItemWalletBanner}"
-                                        Title="Item Wallet"
-                                        Subtitle="Your wallet" />
+    <Grid>
+        <Grid Padding="16"
+              RowDefinitions="Auto,*"
+              RowSpacing="8">
+            <VerticalStackLayout Grid.Row="0"
+                                 Spacing="8">
+                <controls:SectionBannerView IsHero="True"
+                                            Margin="-16,-16,-16,0"
+                                            MenuCommand="{Binding Source={x:Reference ToolsetMenu}, Path=OpenMenuCommand}"
+                                            Source="{x:Static helpers:IconAssets.ItemWalletBanner}"
+                                            Title="Item Wallet"
+                                            Subtitle="Your wallet"/>
 
-            <Label x:Name="EmptyItemWalletLabel"
-                   Text="No saved items yet."
-                   Opacity="0.7"
-                   IsVisible="False"/>
-        </VerticalStackLayout>
+                <Label x:Name="EmptyItemWalletLabel"
+                       Text="No saved items yet."
+                       Opacity="0.7"
+                       IsVisible="False"/>
+            </VerticalStackLayout>
 
-        <CollectionView x:Name="ItemWalletView"
-                        Grid.Row="1"
-                        SelectionMode="None"
-                        ItemsSource="{Binding ItemWalletRows}">
-            <CollectionView.ItemTemplate>
-                <DataTemplate>
-                    <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,10"
-                           Padding="12"
-                           StrokeShape="RoundRectangle 12"
-                           Stroke="{StaticResource ParchmentCardStrokeColor}">
-                        <Border.GestureRecognizers>
-                            <TapGestureRecognizer Tapped="OnItemWalletCardTapped"/>
-                        </Border.GestureRecognizers>
-                        <VerticalStackLayout Spacing="8">
-                            <Grid ColumnDefinitions="Auto,*,Auto"
-                                  ColumnSpacing="8">
-                                <Image Grid.Column="0"
-                                       Source="{Binding ItemTypeSeal}"
-                                       IsVisible="{Binding HasItemTypeSeal}"
-                                       WidthRequest="32"
-                                       HeightRequest="32"
-                                       VerticalOptions="Center"/>
-                                <Label Grid.Column="1"
-                                       Text="{Binding HeaderText}"
-                                       FontFamily="WolfsBane"
-                                       FontSize="16"/>
-                                <controls:ChevronIconView Grid.Column="2"
-                                                          IsExpanded="{Binding IsExpanded}"
-                                                          AnimateRotation="True"
-                                                          InputTransparent="True"
-                                                          IconSize="28" GlyphSize="14" />
-                            </Grid>
-
-                            <controls:AnimatedExpandView IsExpanded="{Binding IsExpanded}">
+            <CollectionView x:Name="ItemWalletView"
+                            Grid.Row="1"
+                            SelectionMode="None"
+                            ItemsSource="{Binding ItemWalletRows}">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource CardBorderStyle}"
+                                Margin="0,0,0,10"
+                                Padding="12"
+                                StrokeShape="RoundRectangle 12"
+                                Stroke="{StaticResource ParchmentCardStrokeColor}">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnItemWalletCardTapped"/>
+                            </Border.GestureRecognizers>
                             <VerticalStackLayout Spacing="8">
-                                <VerticalStackLayout Spacing="0"
-                                                     BindableLayout.ItemsSource="{Binding DetailRows}">
-                                    <BindableLayout.ItemTemplate>
-                                        <DataTemplate>
-                                            <Border Padding="10,8"
-                                                    BackgroundColor="{Binding BackgroundColor}"
-                                                    StrokeThickness="0">
-                                                <Grid ColumnDefinitions="*,Auto"
-                                                      ColumnSpacing="8">
-                                                    <Label Grid.Column="0"
-                                                           Text="{Binding Text}"
-                                                           LineBreakMode="WordWrap"/>
-                                                    <Button Grid.Column="1"
-                                                            Text="{x:Static helpers:FontAwesomeGlyphs.InfoCircle}"
-                                                            FontFamily="FASolid"
-                                                            FontSize="12"
-                                                            Padding="0"
-                                                            BackgroundColor="Transparent" Background="{StaticResource TransparentBrush}" BorderWidth="0" Shadow="{x:Null}"
-                                                            TextColor="{StaticResource SubtleTextColor}"
-                                                            HeightRequest="18"
-                                                            WidthRequest="18"
-                                                            MinimumHeightRequest="0"
-                                                            MinimumWidthRequest="0"
-                                                            IsVisible="{Binding HasInfoButton}"
-                                                            Clicked="OnDetailRowInfoClicked"
-                                                            CommandParameter="{Binding .}"/>
-                                                </Grid>
-                                            </Border>
-                                        </DataTemplate>
-                                    </BindableLayout.ItemTemplate>
-                                </VerticalStackLayout>
-
-                                <Grid ColumnDefinitions="*,*,*,*"
+                                <Grid ColumnDefinitions="Auto,*,Auto"
                                       ColumnSpacing="8">
-                                    <Button Grid.Column="0"
-                                            Text="Delete"
-                                            Clicked="OnDeleteItemClicked"/>
-                                    <Button Grid.Column="1"
-                                            Text="Email ISP"
-                                            Clicked="OnEmailItemClicked"/>
-                                    <Button Grid.Column="2"
-                                            Text="Assign"
-                                            IsVisible="{Binding ShowAssignButton}"
-                                            Clicked="OnAssignItemClicked"/>
-                                    <Button Grid.Column="3"
-                                            Text="Change"
-                                            IsVisible="{Binding ShowChangeButton}"
-                                            Clicked="OnChangeAssignmentClicked"/>
+                                    <Image Grid.Column="0"
+                                           Source="{Binding ItemTypeSeal}"
+                                           IsVisible="{Binding HasItemTypeSeal}"
+                                           WidthRequest="32"
+                                           HeightRequest="32"
+                                           VerticalOptions="Center"/>
+                                    <Label Grid.Column="1"
+                                           Text="{Binding HeaderText}"
+                                           FontFamily="WolfsBane"
+                                           FontSize="16"/>
+                                    <controls:ChevronIconView Grid.Column="2"
+                                                              IsExpanded="{Binding IsExpanded}"
+                                                              AnimateRotation="True"
+                                                              InputTransparent="True"
+                                                              IconSize="28"
+                                            GlyphSize="14"/>
                                 </Grid>
-                            </VerticalStackLayout>
-                            </controls:AnimatedExpandView>
-                        </VerticalStackLayout>
-                    </Border>
-                </DataTemplate>
-            </CollectionView.ItemTemplate>
-        </CollectionView>
 
+                                <controls:AnimatedExpandView IsExpanded="{Binding IsExpanded}">
+                                    <VerticalStackLayout Spacing="8">
+                                        <VerticalStackLayout Spacing="0"
+                                                             BindableLayout.ItemsSource="{Binding DetailRows}">
+                                            <BindableLayout.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Padding="10,8"
+                                                            BackgroundColor="{Binding BackgroundColor}"
+                                                            StrokeThickness="0">
+                                                        <Grid ColumnDefinitions="*,Auto"
+                                                              ColumnSpacing="8">
+                                                            <Label Grid.Column="0"
+                                                                   Text="{Binding Text}"
+                                                                   LineBreakMode="WordWrap"/>
+                                                            <Button Grid.Column="1"
+                                                                    Text="{x:Static helpers:FontAwesomeGlyphs.InfoCircle}"
+                                                                    FontFamily="FASolid"
+                                                                    FontSize="12"
+                                                                    Padding="0"
+                                                                    BackgroundColor="Transparent"
+                                                                    Background="{StaticResource TransparentBrush}"
+                                                                    BorderWidth="0"
+                                                                    Shadow="{x:Null}"
+                                                                    TextColor="{StaticResource SubtleTextColor}"
+                                                                    HeightRequest="18"
+                                                                    WidthRequest="18"
+                                                                    MinimumHeightRequest="0"
+                                                                    MinimumWidthRequest="0"
+                                                                    IsVisible="{Binding HasInfoButton}"
+                                                                    Clicked="OnDetailRowInfoClicked"
+                                                                    CommandParameter="{Binding .}"/>
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </BindableLayout.ItemTemplate>
+                                        </VerticalStackLayout>
+
+                                        <Grid ColumnDefinitions="*,*,*,*"
+                                              ColumnSpacing="8">
+                                            <Button Grid.Column="0"
+                                                    Text="Delete"
+                                                    Clicked="OnDeleteItemClicked"/>
+                                            <Button Grid.Column="1"
+                                                    Text="Email ISP"
+                                                    Clicked="OnEmailItemClicked"/>
+                                            <Button Grid.Column="2"
+                                                    Text="Assign"
+                                                    IsVisible="{Binding ShowAssignButton}"
+                                                    Clicked="OnAssignItemClicked"/>
+                                            <Button Grid.Column="3"
+                                                    Text="Change"
+                                                    IsVisible="{Binding ShowChangeButton}"
+                                                    Clicked="OnChangeAssignmentClicked"/>
+                                        </Grid>
+                                    </VerticalStackLayout>
+                                </controls:AnimatedExpandView>
+                            </VerticalStackLayout>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </Grid>
         <controls:ToolsetNavigationMenu x:Name="ToolsetMenu"
-                                        Grid.RowSpan="2"
-                                        SelectedRoute="{x:Static controls:ToolsetRouteKeys.ItemsWallet}" />
+                                        SelectedRoute="{x:Static controls:ToolsetRouteKeys.ItemsWallet}"/>
     </Grid>
 </ContentPage>
