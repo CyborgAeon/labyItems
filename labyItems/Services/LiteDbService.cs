@@ -419,9 +419,11 @@ LIMIT 1;";
         UpsertCharacter(conn, c);
     }
 
-    public static Character UpsertDraft(CharacterDraft draft)
+    public static Character UpsertDraft(CharacterDraft draft, long? expectedSessionVersion = null)
     {
         using var accountWrite = AccountDataAccess.BeginWrite();
+        if (expectedSessionVersion is long version)
+            LabyrintheSession.Shared.RequireVersion(version);
         ArgumentNullException.ThrowIfNull(draft);
 
         using var conn = OpenConnection();

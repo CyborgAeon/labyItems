@@ -7,6 +7,15 @@ namespace labyItems.Tests;
 public sealed class LifeScalesServiceTests : ServiceTestBase
 {
     [Fact]
+    public async Task GetClassesForRaceAsync_DwarfExcludesSpiritualWarrior()
+    {
+        var classes = await LifeScalesService.GetClassesForRaceAsync("Dwarf");
+
+        Assert.Contains("Warrior", classes);
+        Assert.DoesNotContain("Spiritual Warrior", classes);
+    }
+
+    [Fact]
     public async Task GetAllAsync_LoadsLifeScales()
     {
         var all = await LifeScalesService.GetAllAsync();

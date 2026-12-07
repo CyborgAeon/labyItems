@@ -237,6 +237,7 @@ public static class MultiClassService
         return new MultiClassDefinition
         {
             DisplayName = className,
+            IsBaseClass = true,
             IconGlyph = iconGlyph,
             MaxLevel = maxLevel,
             AvailabilityOptions = options.ToList(),
@@ -526,6 +527,8 @@ public sealed class MultiClassCatalog
 public sealed class MultiClassDefinition :
     IMultiPathDefinition<MultiClassAvailabilityOption, MultiClassLevelAbility, MultiClassSystemEffect>
 {
+    [JsonIgnore]
+    public bool IsBaseClass { get; set; }
     public string DisplayName { get; set; } = string.Empty;
     public string IconGlyph { get; set; } = string.Empty;
     public int MaxLevel { get; set; }

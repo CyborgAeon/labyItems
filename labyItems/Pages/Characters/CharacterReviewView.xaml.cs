@@ -173,8 +173,7 @@ public partial class CharacterReviewView : ContentView
 
     private void RefreshLifeProjection(WizardVm vm)
     {
-        var levels = vm.ClassLevelAbilityRows.Where(row => !row.IsTableStage && row.Level is >= 1 and <= 8)
-            .OrderBy(row => row.Level)
+        var levels = vm.ClassLevelAbilityRows.Where(row => !row.IsTableStage && row.Level == 8)
             .Where(row => int.TryParse(row.Body, out _) && int.TryParse(row.Loc, out _))
             .Select(row => new LifeScalePoint(int.Parse(row.Body), int.Parse(row.Loc)))
             .ToList();

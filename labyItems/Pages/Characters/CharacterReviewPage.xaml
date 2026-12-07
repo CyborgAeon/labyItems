@@ -628,8 +628,7 @@
                                 <VerticalStackLayout Spacing="10">
                                     <Button Text="Edit specialists"
                                             HorizontalOptions="End"
-                                            Clicked="OnEditAdvancementTabClicked"
-                                            CommandParameter="spells" />
+                                            Clicked="OnEditSpecialistsClicked" />
                                     <VerticalStackLayout BindableLayout.ItemsSource="{Binding Source={x:Reference RootPage}, Path=SpecialistReviewEntries}"
                                                          Spacing="4">
                                         <BindableLayout.EmptyView>
@@ -650,6 +649,40 @@
                                 </VerticalStackLayout>
                             </controls:ExpandableSectionCard.BodyContent>
                         </controls:ExpandableSectionCard>
+                        <controls:ExpandableSectionCard HeaderText="Teaching Scrolls"
+                                                        IsExpanded="False">
+                            <controls:ExpandableSectionCard.BodyContent>
+                                <VerticalStackLayout Spacing="10">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                        <Label Text="{Binding TeachingScrollSummary}"
+                                               TextColor="{StaticResource MutedTextColor}"
+                                               VerticalOptions="Center" />
+                                        <Button Grid.Column="1"
+                                                Text="Edit teaching scrolls"
+                                                Clicked="OnEditTeachingScrollsClicked" />
+                                    </Grid>
+                                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding TeachingScrollReviewEntries}"
+                                                         Spacing="4">
+                                        <BindableLayout.EmptyView>
+                                            <Label Text="No teaching scrolls recorded." TextColor="{StaticResource MutedTextColor}" />
+                                        </BindableLayout.EmptyView>
+                                        <BindableLayout.ItemTemplate>
+                                            <DataTemplate x:DataType="local:CharacterReviewPage+ReviewEntryVm">
+                                                <controls:ListItemRowView PrimaryText="{Binding PrimaryText}"
+                                                                          SecondaryText="{Binding SecondaryText}"
+                                                                          ShowSecondaryText="True"
+                                                                          ShowInfo="True"
+                                                                          ActionCommandParameter="{Binding .}"
+                                                                          InfoClicked="OnReviewEntryInfoClicked" />
+                                            </DataTemplate>
+                                        </BindableLayout.ItemTemplate>
+                                    </VerticalStackLayout>
+                                </VerticalStackLayout>
+                            </controls:ExpandableSectionCard.BodyContent>
+                        </controls:ExpandableSectionCard>
+                        <Button Text="Export spells"
+                                HorizontalOptions="End"
+                                Clicked="OnExportSpellsClicked" />
                         <Label Text="No base spells available."
                                HorizontalTextAlignment="Center"
                                TextColor="{StaticResource MutedTextColor}"

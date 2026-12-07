@@ -64,6 +64,7 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
     private Dictionary<string, AbilityOption> _abilityOptionsByName = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, MultiClassDefinition> _multiClassDefinitionsByKey = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, MultiRaceDefinition> _multiRaceDefinitionsByKey = new(StringComparer.OrdinalIgnoreCase);
+    private readonly CharacterSpendService _spendService = new();
     private bool _hasLoadedReferenceData;
     private bool _suppressAbilityReactions;
 
@@ -381,13 +382,20 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
 
     public async Task InitializeAsync(bool includeSpells = true, bool includeMiraclesAndEvocations = true)
     {
+        var session = LabyrintheSession.Shared;
+        var version = session.Version;
         ApplyRaceSpecificVitaeRules();
         var referenceData = await _dataProvider.LoadReferenceDataAsync(includeSpells, includeMiraclesAndEvocations);
+        session.RequireVersion(version);
         ApplyReferenceData(referenceData);
         await _abilityService.WarmAbilityDetailsAsync(_draft.AdvancementAbilities);
+        session.RequireVersion(version);
         await LoadDraftStateAsync(includeSpells, includeMiraclesAndEvocations);
+        session.RequireVersion(version);
         FinalizeInitialization();
     }
+
+    private IReadOnlyList<SpellListDraft>? _reviewBaseSpellLists;
 
     public IReadOnlyList<SpellListDraft> BuildReviewSpellLists(IReadOnlyList<SpellService.SpellRaw> catalogue)
     {
@@ -417,7 +425,7 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
         if (lists.Count == 0 && selections.Count == 0)
             lists.AddRange((_draft.SpellLists ?? []).Where(list => list.IsBaseList && list.Entries?.Count > 0));
 
-        RefreshSpecialistSlots();
+        _reviewBaseSpellLists = lists;
         return lists;
 
         void AddList(string name, List<SpellListEntryDraft> entries)
@@ -460,15 +468,14 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
     {
         LoadAbilitiesFromDraft();
         LoadItemsFromDraft();
-        await RefreshMultiClassesAsync(includeSpells);
-        await RefreshMultiRaceAsync(includeSpells);
+        await RefreshMultiClassesAsync(includeSpells: false);
+        await RefreshMultiRaceAsync(includeSpells: false);
         UpdateTabVisibility();
         if (includeSpells)
         {
             if (ShowSpellsTab)
                 EnsureWizardSpellListImported();
             LoadSpellListsFromDraft();
-            await EnsureWizardBaseListHasEntriesAsync();
         }
         if (includeMiraclesAndEvocations)
         {
@@ -506,51 +513,6 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
         _hasLoadedReferenceData = true;
     }
 
-    private async Task<bool> EnsureSpellCatalogueLoadedAsync(bool forceReload = false)
-    {
-        if (!forceReload && _allSpells.Count > 0)
-            return true;
-
-        _allSpells = await _dataProvider.LoadSpellsAsync();
-
-        System.Diagnostics.Debug.WriteLine($"[ADVANCE][SPELLS] Loaded spell catalogue count: {_allSpells.Count}");
-        return _allSpells.Count > 0;
-    }
-
-    private async Task EnsureWizardBaseListHasEntriesAsync()
-    {
-        if (!ShowSpellsTab)
-            return;
-
-        const int maxAttempts = 12;
-        for (var attempt = 0; attempt < maxAttempts; attempt++)
-        {
-            var baseList = FindBaseSpellList();
-            if ((baseList?.Entries?.Count ?? 0) > 0)
-                return;
-
-            var forceReload = attempt > 0 || _allSpells.Count == 0;
-            if (!await EnsureSpellCatalogueLoadedAsync(forceReload))
-            {
-                if (attempt < maxAttempts - 1)
-                    await Task.Delay(500);
-
-                continue;
-            }
-
-            EnsureWizardSpellListImported();
-            LoadSpellListsFromDraft();
-
-            baseList = FindBaseSpellList();
-            if ((baseList?.Entries?.Count ?? 0) > 0)
-                return;
-
-            if (attempt < maxAttempts - 1)
-                await Task.Delay(500);
-        }
-
-        System.Diagnostics.Debug.WriteLine("[ADVANCE][SPELLS] Base spell list is still empty after retries.");
-    }
     private static readonly MagicColours[] GreyWizardColours =
     {
         MagicColours.Blue, MagicColours.Black, MagicColours.White,
@@ -922,7 +884,7 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
 
     private void RefreshWizardSpellAccessFromAdvancementAbilities()
     {
-        if (!ShowSpellsTab)
+        if (!ShowSpellsTab || _allSpells.Count == 0)
             return;
 
         EnsureWizardSpellListImported();
@@ -1052,6 +1014,126 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
             string.Equals((e?.name ?? string.Empty).Trim(), name, StringComparison.OrdinalIgnoreCase));
     }
 
+    internal void SynchronizeSelectedSpend()
+    {
+        if (!_hasLoadedReferenceData)
+            return;
+
+        var spend = _spendService.GetOrCreateSelected(_draft);
+        var projected = new CharacterSpend { Name = spend.Name };
+        BuildAdvancementEntries(projected);
+        spend.Path = _draft.Path;
+        spend.ElementalStudentSpellSelections = new(_draft.ElementalStudentSpellSelections ?? new(), StringComparer.OrdinalIgnoreCase);
+        spend.AdvancementInitialized = true;
+        var desiredQueues = projected.Entries
+            .GroupBy(SpendEntryIdentity, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(
+                group => group.Key,
+                group => new Queue<CharacterSpendEntry>(group),
+                StringComparer.OrdinalIgnoreCase);
+
+        var reconciled = new List<CharacterSpendEntry>();
+        foreach (var existing in spend.Entries.OrderBy(entry => entry.Position))
+        {
+            if (existing.IsCharacterCreationChoice || existing.Type is not (CharacterSpendEntryType.Ability or CharacterSpendEntryType.MultiClass or CharacterSpendEntryType.MultiRace))
+            {
+                reconciled.Add(existing);
+                continue;
+            }
+
+            var identity = SpendEntryIdentity(existing);
+            if (!desiredQueues.TryGetValue(identity, out var desired) || desired.Count == 0)
+                continue;
+
+            var current = desired.Dequeue();
+            existing.Name = current.Name;
+            existing.Cost = current.Cost;
+            existing.ChoiceSelections = current.ChoiceSelections;
+            reconciled.Add(existing);
+        }
+
+        foreach (var queue in desiredQueues.Values)
+        {
+            while (queue.Count > 0)
+                reconciled.Add(queue.Dequeue());
+        }
+
+        spend.Entries = reconciled;
+        for (var index = 0; index < spend.Entries.Count; index++)
+            spend.Entries[index].Position = index + 1;
+    }
+
+    private static string SpendEntryIdentity(CharacterSpendEntry entry)
+        => $"{entry.Type}:{entry.Key.Trim()}:{entry.PurchaseLevel.GetValueOrDefault()}";
+
+    private void BuildAdvancementEntries(CharacterSpend spend)
+    {
+        foreach (var ability in Abilities.Where(ability => !string.IsNullOrWhiteSpace(ability.Name)))
+        {
+            _spendService.AddEntry(spend, new CharacterSpendEntry
+            {
+                Type = CharacterSpendEntryType.Ability,
+                Key = ability.AbilityKey,
+                Name = ability.Name,
+                Cost = ability.Cost
+            });
+        }
+
+        var pathCost = PathAcquisitionService.GetSurcharge(_draft);
+        if (pathCost > 0)
+        {
+            _spendService.AddEntry(spend, new CharacterSpendEntry
+            {
+                Type = CharacterSpendEntryType.Ability,
+                Key = PathAcquisitionService.SpendKey,
+                Name = "Path",
+                Cost = pathCost
+            });
+        }
+
+        foreach (var selected in MultiClasses)
+        {
+            var definition = _multiClassDefinitionsByKey[selected.Key];
+            var option = _draft.Path is { IsActive: true } path && PathAcquisitionService.IsDestination(path, selected.Key)
+                ? PathAcquisitionService.FindFirstClassCostOption(definition, _draft.Class)
+                : FindAvailableMultiClassOption(definition.AvailabilityOptions);
+            for (var level = 1; level <= selected.Level; level++)
+            {
+                _spendService.AddEntry(spend, new CharacterSpendEntry
+                {
+                    Type = CharacterSpendEntryType.MultiClass,
+                    Key = selected.Key,
+                    Name = $"{selected.Name} · level {level}",
+                    Cost = option?.CostsByLevel?.GetValueOrDefault(level.ToString()) ?? 0,
+                    PurchaseLevel = level,
+                    ChoiceSelections = (_draft.MultiClassChoiceSelections ?? new Dictionary<string, string>())
+                        .Where(pair => pair.Key.StartsWith(selected.Key + "::", StringComparison.OrdinalIgnoreCase))
+                        .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.OrdinalIgnoreCase)
+                });
+            }
+        }
+
+        var multiRace = MultiRaceSelection;
+        if (multiRace == null)
+            return;
+
+        var raceOption = FindAvailableMultiRaceOption(_multiRaceDefinitionsByKey[multiRace.Key].AvailabilityOptions);
+        for (var level = 1; level <= multiRace.Level; level++)
+        {
+            _spendService.AddEntry(spend, new CharacterSpendEntry
+            {
+                Type = CharacterSpendEntryType.MultiRace,
+                Key = multiRace.Key,
+                Name = $"{multiRace.Name} · level {level}",
+                Cost = raceOption?.CostsByLevel?.GetValueOrDefault(level.ToString()) ?? 0,
+                PurchaseLevel = level,
+                ChoiceSelections = new Dictionary<string, string>(
+                    _draft.MultiRaceChoiceSelections ?? new Dictionary<string, string>(),
+                    StringComparer.OrdinalIgnoreCase)
+            });
+        }
+    }
+
     public void PersistDraft()
     {
         _draftStore.Save();
@@ -1085,7 +1167,10 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
         _draft.MultiClassLevels ??= new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         _draft.MultiClassChoiceSelections ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
+        var session = LabyrintheSession.Shared;
+        var version = session.Version;
         var catalog = await MultiClassService.GetCatalogAsync();
+        session.RequireVersion(version);
         _multiClassDefinitionsByKey.Clear();
         foreach (var pair in catalog.MultiClasses)
         {
@@ -1179,7 +1264,10 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
         if (!_hasLoadedReferenceData)
             return;
 
+        var session = LabyrintheSession.Shared;
+        var version = session.Version;
         var catalog = await MultiRaceService.GetCatalogAsync();
+        session.RequireVersion(version);
         _multiRaceDefinitionsByKey.Clear();
         foreach (var pair in catalog.MultiRaces)
         {
@@ -1282,7 +1370,7 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
         _draft.MultiRaceLevel = 0;
         _draft.MultiRaceChoiceSelections ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         _draft.MultiRaceChoiceSelections.Clear();
-        await RefreshMultiRaceAsync();
+        await RefreshMultiRaceAsync(includeSpells: _allSpells.Count > 0);
     }
 
     public IReadOnlyList<MultiClassAbilityLinkVm> GetMultiClassAbilityDetails(MultiClassEntryVm? entry)
@@ -2420,7 +2508,7 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
                || className.Contains("Sorcery", StringComparison.OrdinalIgnoreCase);
     }
 
-    private Func<SpellService.SpellRaw, bool>? BuildSpecialistSpellFilter()
+    internal Func<SpellService.SpellRaw, bool>? BuildSpecialistSpellFilter()
     {
         var baseSelections = GetWizardColourSelections();
         var hasCompetence = HasAdvancementAbilityByName(CompetenceAbilityName);
@@ -2608,7 +2696,7 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
         PersistDraft();
     }
 
-    private void RefreshSpecialistSlots()
+    internal void RefreshSpecialistSlots()
     {
         var available = GetFreeSpecialistSlotsByColour();
         var totalAvailable = available.Values.Sum();
@@ -3032,7 +3120,7 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
         var sb = new StringBuilder();
         sb.AppendLine($"{_draft.Name} - Spells");
 
-        foreach (var list in _draft.SpellLists ?? new List<SpellListDraft>())
+        foreach (var list in GetSpellExportLists())
             AppendSpellListText(sb, list.IsBaseList ? list.Name : "Specialists", list);
 
         return sb.ToString().TrimEnd();
@@ -3076,19 +3164,32 @@ public sealed class AdvanceCharacterVm : INotifyPropertyChanged
         return path;
     }
 
+    private IEnumerable<SpellListDraft> GetSpellExportLists()
+    {
+        var recordedLists = _draft.SpellLists ?? [];
+        var lists = _reviewBaseSpellLists == null
+            ? recordedLists
+            : _reviewBaseSpellLists.Concat(recordedLists.Where(list => !list.IsBaseList));
+
+        foreach (var list in lists)
+            yield return list;
+
+        var scrolls = (_draft.TeachingScrolls ?? []).Where(entry => !string.IsNullOrWhiteSpace(entry.Name))
+            .OrderBy(entry => entry.Level).ThenBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)
+            .Take(CharacterProgressionTables.GetTeachingScrollSlots(_draft.Points)).ToList();
+        if (scrolls.Count > 0)
+            yield return new SpellListDraft { Name = "Teaching Scrolls", IsBaseList = true, Entries = scrolls };
+    }
+
     private IEnumerable<(string ListName, SpellListEntryDraft Entry)> EnumerateSpellEntries()
     {
-        if (_draft.SpellLists == null)
-            yield break;
-
-        foreach (var list in _draft.SpellLists)
+        foreach (var list in GetSpellExportLists())
         {
             var listName = list.IsBaseList ? (string.IsNullOrWhiteSpace(list.Name) ? "Base List" : list.Name) : "Specialists";
-            foreach (var entry in list.Entries ?? new List<SpellListEntryDraft>())
+            foreach (var entry in list.Entries ?? [])
             {
-                if (string.IsNullOrWhiteSpace(entry.Name))
-                    continue;
-                yield return (listName, entry);
+                if (!string.IsNullOrWhiteSpace(entry.Name))
+                    yield return (listName, entry);
             }
         }
     }

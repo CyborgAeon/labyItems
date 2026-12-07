@@ -1,5 +1,73 @@
 # labyItems
 
+## Build, reinstall, and test on Mac Catalyst
+
+Use this workflow on an Apple Silicon Mac to test the current checkout, including
+uncommitted changes. The local Debug build uses Xcode, the SDK pinned in
+[global.json](global.json), and the Mac Catalyst workload. Check the setup once
+from the repository root.
+
+```bash
+dotnet --version
+xcodebuild -version
+dotnet workload list
+security find-identity -v -p codesigning
+```
+
+If the Mac Catalyst workload is missing, install it with
+`dotnet workload install maui-maccatalyst`. The Debug project settings use an
+Apple Development signing identity and entitlements for `bard.uk.labyitems`.
+On this Mac the matching installed provisioning profile is named
+`catalystProfile`. Use your installed profile name in `CodesignProvision`
+and override `CodesignKey` with your matching identity if needed.
+
+### Reinstall and launch
+
+Quit **laby tools** before replacing the bundle. Run these commands from the
+repository root. The install replaces the app in your personal Applications
+folder and uses the same bundle ID and signing team to keep access to existing
+app data.
+
+```bash
+dotnet build labyItems/labyItems.csproj -c Debug -f net10.0-maccatalyst \
+  -r maccatalyst-arm64 -p:CodesignProvision=catalystProfile
+```
+
+After the build succeeds, stage and check the signed bundle before replacing
+the installed copy.
+
+```bash
+(
+  set -e
+  built_app="labyItems/bin/Debug/net10.0-maccatalyst/maccatalyst-arm64/laby tools.app"
+  installed_app="$HOME/Applications/laby tools.app"
+  mkdir -p "$HOME/Applications"
+  install_dir=$(mktemp -d "$HOME/Applications/.laby-install.XXXXXX")
+
+  ditto "$built_app" "$install_dir/laby tools.app"
+  codesign --verify --deep --strict "$install_dir/laby tools.app"
+  if [ -e "$installed_app" ]; then
+    mv "$installed_app" "$install_dir/previous.app"
+  fi
+  if ! mv "$install_dir/laby tools.app" "$installed_app"; then
+    if [ -e "$install_dir/previous.app" ]; then
+      mv "$install_dir/previous.app" "$installed_app"
+    fi
+    exit 1
+  fi
+
+  rm -rf "$install_dir"
+  open "$installed_app"
+)
+```
+
+For an Apps smoke test, sign in as a member and open **Apps** from both the
+Character Wallet and Character Review menus. Preview and edit a saved app,
+then use **Photos → Choose photo** to import an image from Finder. Open the
+image from **Attachments**. Use a disposable test app when checking deletion.
+
+---
+
 ## Local development setup
 
 This repository targets **.NET 10 / .NET MAUI**. The repository's
@@ -7,13 +75,13 @@ This repository targets **.NET 10 / .NET MAUI**. The repository's
 version rather than changing `global.json` to match a newer SDK on your
 machine.
 
-At the time of writing the pinned SDK is **10.0.101**.
+At the time of writing the pinned SDK is **10.0.401**.
 
 ### Prerequisites
 
 For Android development on both macOS and Windows you need:
 
--   .NET SDK **10.0.101**
+-   .NET SDK **10.0.401**
 -   .NET MAUI workloads
 -   Java **17**
 -   Android SDK and required Android platform/build tools
@@ -42,7 +110,7 @@ brew --version
 
 ### 2. Install the pinned .NET SDK
 
-The repo currently requires .NET SDK `10.0.101`.
+The repo currently requires .NET SDK `10.0.401`.
 
 .NET SDKs can be installed side-by-side, so you do **not** need to
 uninstall a newer SDK already on your Mac.
@@ -54,7 +122,7 @@ curl -L https://dot.net/v1/dotnet-install.sh -o dotnet-install.sh
 chmod +x dotnet-install.sh
 
 ./dotnet-install.sh \
-  --version 10.0.101 \
+  --version 10.0.401 \
   --architecture arm64
 ```
 
@@ -90,11 +158,11 @@ dotnet --version
 Expected:
 
 ``` text
-10.0.101
+10.0.401
 ```
 
 If `dotnet --version` reports that a compatible SDK cannot be found,
-make sure `10.0.101` appears in `dotnet --list-sdks`.
+make sure `10.0.401` appears in `dotnet --list-sdks`.
 
 ### 3. Install Java 17
 
@@ -252,7 +320,7 @@ Download and run Microsoft's .NET install script:
 ``` powershell
 Invoke-WebRequest -Uri https://dot.net/v1/dotnet-install.ps1 -OutFile dotnet-install.ps1
 
-.\dotnet-install.ps1 -Version 10.0.101
+.\dotnet-install.ps1 -Version 10.0.401
 ```
 
 The script normally installs the SDK under:
@@ -285,7 +353,7 @@ dotnet --version
 Expected:
 
 ``` text
-10.0.101
+10.0.401
 ```
 
 ### 2. Install Java 17
@@ -437,7 +505,7 @@ The expected baseline is:
 
   Component                   Expected
   --------------------------- -----------------------------------------
-  .NET SDK selected in repo   `10.0.101`
+  .NET SDK selected in repo   `10.0.401`
   Java                        JDK 17
   MAUI                        Installed
   MAUI Android workload       Installed

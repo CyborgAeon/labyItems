@@ -67,6 +67,7 @@ public sealed class CharacterDraft
     public List<MiracleListDraft> MiracleLists { get; set; } = new();
     public MiracleListDraft? EvilStairwayList { get; set; }
     public List<SpellListDraft> SpellLists { get; set; } = new();
+    public List<SpellListEntryDraft> TeachingScrolls { get; set; } = new();
     public List<EvocationListDraft> EvocationLists { get; set; } = new();
     public Dictionary<string, int> PowerPools { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     public GuildOverrideRules? GuildOverrideRules { get; set; } = new();

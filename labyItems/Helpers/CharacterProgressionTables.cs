@@ -60,6 +60,8 @@ public static class CharacterProgressionTables
         return 1;
     }
 
+    public static int GetTeachingScrollSlots(int points) => GetHighestTableReached(points) * 3 / 2;
+
     public static bool HasReachedTable(int points, int table)
         => GetHighestTableReached(points) >= Math.Max(1, table);
 

@@ -4,7 +4,6 @@ public enum AdvanceCharacterTab
 {
     Spends,
     Details,
-    Spells,
     Miracles,
     Evocations,
     Items

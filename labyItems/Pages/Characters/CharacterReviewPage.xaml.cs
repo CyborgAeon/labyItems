@@ -39,14 +39,24 @@ public partial class CharacterReviewPage : ContentPage
     private readonly CharacterSpendService _spendService = new();
     private CharacterSpend? _selectedSpend;
     private bool _guildProjectionsDirty;
+    private bool _guildMembershipSavePending;
+    private bool _savingGuilds;
+    private HashSet<string>? _guildsBeforeManage;
+    private HashSet<string>? _activeGuildsBeforeManage;
     private bool _openingGuildEditor;
-    private string _captureAdvancementSpendName = string.Empty;
     private string _selectedSpendName = string.Empty;
+    private string _reviewedSpendName;
     private string _selectedReviewSection = ReviewSectionKeys.Details;
 
     public ObservableCollection<ReviewSectionVm> AvailableReviewSections { get; } = new();
     public ObservableCollection<ReviewGroupVm> SpellReviewGroups { get; } = new();
     public ObservableCollection<ReviewEntryVm> SpecialistReviewEntries { get; } = new();
+    public ObservableCollection<ReviewEntryVm> TeachingScrollReviewEntries { get; } = new();
+    private bool _openingSpellSearch;
+    private bool _returningFromSpellSearch;
+    private bool _spellSelectionsChanged;
+    private int TeachingScrollSlots => CharacterProgressionTables.GetTeachingScrollSlots(_draft.Points);
+    public string TeachingScrollSummary => $"Slots used: {_draft.TeachingScrolls?.Count ?? 0}/{TeachingScrollSlots}";
     public AdvanceCharacterVm SpellSlotSummary => _advanceVm;
     public bool HasSpecialistReview => SpecialistReviewEntries.Count > 0 || _advanceVm.ShowSpecialistSlotsBar;
     public ObservableCollection<ReviewGroupVm> MiracleReviewGroups { get; } = new();
@@ -92,9 +102,12 @@ public partial class CharacterReviewPage : ContentPage
     {
         EditGuildChoicesCommand = new Command<GuildReviewSummaryRowVm>(async row => await EditGuildChoicesAsync(row));
         ToggleGuildActivityCommand = new Command<GuildReviewSummaryRowVm>(async row =>
-            await ChangeGuildMembershipAsync(row, _spendService.ToggleGuildActivity));
+            await ChangeGuildMembershipAsync(row, _vm.GuildsVm.ToggleReviewGuildActivity));
         _character = character;
         _draft = LiteDbService.ToDraft(character) ?? new CharacterDraft();
+        if (_draft.Spends?.Count > 0)
+            _spendService.LoadSelectedAdvancement(_draft);
+        _reviewedSpendName = _draft.SelectedSpendName;
         _vm = new WizardVm(
             _draft,
             runBuilderStartupPipeline: false,
@@ -133,6 +146,15 @@ public partial class CharacterReviewPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        if (_returningFromSpellSearch)
+        {
+            _returningFromSpellSearch = false;
+            if (_spellSelectionsChanged && LabyrintheSession.Shared.Version == _accountVersion)
+                RefreshSpellSelectionRows();
+            _spellSelectionsChanged = false;
+            return;
+        }
+
         await RefreshReviewSafelyAsync();
     }
 
@@ -307,10 +329,7 @@ public partial class CharacterReviewPage : ContentPage
             var fromKey = _selectedReviewSection;
             LabyrintheSession.Shared.RequireVersion(_accountVersion);
             await EnsureReviewRowsAsync(newSection);
-            if (newSection == ReviewSectionKeys.Spells)
-                CollapseSpellCards();
-            else
-                CollapsePowerListCards(newSection);
+            CollapsePowerListCards(newSection);
             LabyrintheSession.Shared.RequireVersion(_accountVersion);
             _selectedReviewSection = newSection;
             ApplySelectedSectionStyling();
@@ -378,7 +397,7 @@ public partial class CharacterReviewPage : ContentPage
     private static Task TranslateXAsync(VisualElement target, double to)
         => target.TranslateTo(to, target.TranslationY, CardExpandAnimationHelper.UnifiedDurationMs, CardExpandAnimationHelper.UnifiedEasing);
 
-    private async Task RefreshReviewSafelyAsync()
+    private async Task RefreshReviewSafelyAsync(bool guildOnly = false)
     {
         var cts = new CancellationTokenSource();
         var previous = Interlocked.Exchange(ref _refreshCts, cts);
@@ -387,22 +406,52 @@ public partial class CharacterReviewPage : ContentPage
         var lockTaken = false;
         try
         {
+            var guildRowsPublished = _selectedReviewSection == ReviewSectionKeys.Guilds;
+            if (guildRowsPublished)
+                await RefreshSelectedGuildRowsAsync(cts.Token);
+
             await _refreshGate.WaitAsync(cts.Token);
             lockTaken = true;
             cts.Token.ThrowIfCancellationRequested();
+            LabyrintheSession.Shared.RequireVersion(_accountVersion);
 
-            if (_guildProjectionsDirty)
+            _guildMembershipSavePending |= guildOnly;
+            if (_guildsBeforeManage != null)
+            {
+                guildOnly = true;
+                var membershipChanged = !_guildsBeforeManage.SetEquals(_draft.Guilds);
+                _guildProjectionsDirty |= _activeGuildsBeforeManage?.SetEquals(_draft.GetActiveGuilds()) == false;
+                _guildMembershipSavePending |= membershipChanged;
+                _guildsBeforeManage = null;
+                _activeGuildsBeforeManage = null;
+            }
+
+            _guildProjectionsDirty |= !string.Equals(_reviewedSpendName, _draft.SelectedSpendName, StringComparison.OrdinalIgnoreCase);
+            var rebuiltGuildBenefits = _guildProjectionsDirty;
+            if (_guildMembershipSavePending && !rebuiltGuildBenefits)
+                await PersistReviewGuildsAsync(cts.Token);
+
+            if (guildOnly && !rebuiltGuildBenefits)
+            {
+                _loadedReviewSections.Remove(ReviewSectionKeys.Miracles);
+                _loadedReviewSections.Remove(ReviewSectionKeys.Evocations);
+                await CheckGuildPowerListAccessAsync(cts.Token);
+                BuildReviewSections();
+                return;
+            }
+
+            if (rebuiltGuildBenefits)
             {
                 LabyrintheSession.Shared.RequireVersion(_accountVersion);
-                await _vm.RefreshReviewAsync(cts.Token);
+                await _vm.RefreshReviewAsync(cts.Token, refreshEditor: false);
                 cts.Token.ThrowIfCancellationRequested();
                 LabyrintheSession.Shared.RequireVersion(_accountVersion);
-                LiteDbService.UpsertDraft(_draft);
+                await PersistReviewGuildsAsync(cts.Token);
                 _guildProjectionsDirty = false;
             }
 
             await Task.WhenAll(
-                _vm.RefreshReviewAsync(cts.Token, projectOnly: true),
+                rebuiltGuildBenefits ? Task.CompletedTask : _vm.RefreshReviewAsync(cts.Token, projectOnly: true),
                 ApplyProfileHeaderStateAsync(cts.Token));
             cts.Token.ThrowIfCancellationRequested();
             LabyrintheSession.Shared.RequireVersion(_accountVersion);
@@ -420,17 +469,15 @@ public partial class CharacterReviewPage : ContentPage
             LabyrintheSession.Shared.RequireVersion(_accountVersion);
 
             _loadedReviewSections.Clear();
+            if (guildRowsPublished && !rebuiltGuildBenefits)
+                _loadedReviewSections.Add(ReviewSectionKeys.Guilds);
             await CheckGuildPowerListAccessAsync(cts.Token);
             BuildReviewSections();
-            if (_captureAdvancementSpendName.Length > 0)
-            {
-                await EnsureAdvanceReviewInitializedAsync(cts.Token);
+            if (_selectedSpend != null)
                 await InitializeSpendEditorAsync(cts.Token);
-                _loadedReviewSections.Add(ReviewSectionKeys.Spends);
-            }
-
             await EnsureReviewRowsAsync(_selectedReviewSection, cts.Token);
             cts.Token.ThrowIfCancellationRequested();
+            _reviewedSpendName = _draft.SelectedSpendName;
             RaiseReviewSectionProperties();
             ApplySelectedSectionVisibility(forceImmediate: true);
         }
@@ -454,6 +501,22 @@ public partial class CharacterReviewPage : ContentPage
         }
     }
 
+    private async Task PersistReviewGuildsAsync(CancellationToken token)
+    {
+        _savingGuilds = true;
+        try
+        {
+            await Task.Run(() => LiteDbService.UpsertDraft(_draft, _accountVersion), token);
+            LabyrintheSession.Shared.RequireVersion(_accountVersion);
+            _guildMembershipSavePending = false;
+            token.ThrowIfCancellationRequested();
+        }
+        finally
+        {
+            _savingGuilds = false;
+        }
+    }
+
     private void CancelRefresh()
     {
         var cts = Interlocked.Exchange(ref _refreshCts, null);
@@ -466,19 +529,10 @@ public partial class CharacterReviewPage : ContentPage
         if ((_draft.CreationSpecialisationAbilities ?? _draft.Abilities).Any(ability => ability?.Source?.StartsWith("Specialisation:", StringComparison.OrdinalIgnoreCase) == true))
             _spendService.EnsureDefaultSpend(_draft);
         var spend = _spendService.GetOrCreateSelected(_draft);
-        var captureCurrentAdvancement = _captureAdvancementSpendName.Length > 0
-            && string.Equals(spend.Name, _captureAdvancementSpendName, StringComparison.OrdinalIgnoreCase);
-        if (captureCurrentAdvancement)
+        if (!spend.AdvancementInitialized)
         {
-            await ReconcileCurrentAdvancementIntoSpendAsync(spend, cancellationToken);
-            cancellationToken.ThrowIfCancellationRequested();
-            LabyrintheSession.Shared.RequireVersion(_accountVersion);
-            LiteDbService.UpsertDraft(_draft);
-            _captureAdvancementSpendName = string.Empty;
-        }
-        else if (_advanceReviewInitialized && !(spend.Entries ?? new List<CharacterSpendEntry>()).Any(entry => !entry.IsCharacterCreationChoice))
-        {
-            await SeedCurrentAdvancementIntoSpendAsync(spend, cancellationToken).ConfigureAwait(false);
+            await EnsureAdvanceReviewInitializedAsync(cancellationToken);
+            _advanceVm.SynchronizeSelectedSpend();
         }
 
         await MainThread.InvokeOnMainThreadAsync(() =>
@@ -497,166 +551,6 @@ public partial class CharacterReviewPage : ContentPage
             OnPropertyChanged(nameof(SelectedSpendName));
             RefreshSpendRows();
         });
-    }
-
-    private async Task ReconcileCurrentAdvancementIntoSpendAsync(
-        CharacterSpend spend,
-        CancellationToken cancellationToken)
-    {
-        var projected = new CharacterSpend { Name = spend.Name };
-        await SeedCurrentAdvancementIntoSpendAsync(projected, cancellationToken).ConfigureAwait(false);
-        var desiredQueues = projected.Entries
-            .GroupBy(SpendEntryIdentity, StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(
-                group => group.Key,
-                group => new Queue<CharacterSpendEntry>(group),
-                StringComparer.OrdinalIgnoreCase);
-
-        var reconciled = new List<CharacterSpendEntry>();
-        foreach (var existing in spend.Entries.OrderBy(entry => entry.Position))
-        {
-            if (existing.IsCharacterCreationChoice || existing.Type is CharacterSpendEntryType.TalentEnhancement or CharacterSpendEntryType.LearnedEvocation)
-            {
-                reconciled.Add(existing);
-                continue;
-            }
-
-            var identity = SpendEntryIdentity(existing);
-            if (!desiredQueues.TryGetValue(identity, out var desired) || desired.Count == 0)
-                continue;
-
-            var current = desired.Dequeue();
-            existing.Name = current.Name;
-            existing.Cost = current.Cost;
-            existing.ChoiceSelections = current.ChoiceSelections;
-            reconciled.Add(existing);
-        }
-
-        foreach (var queue in desiredQueues.Values)
-        {
-            while (queue.Count > 0)
-                reconciled.Add(queue.Dequeue());
-        }
-
-        spend.Entries = reconciled;
-        for (var index = 0; index < spend.Entries.Count; index++)
-            spend.Entries[index].Position = index + 1;
-    }
-
-    private static string SpendEntryIdentity(CharacterSpendEntry entry)
-        => $"{entry.Type}:{entry.Key.Trim()}:{entry.PurchaseLevel.GetValueOrDefault()}";
-
-    private async Task SeedCurrentAdvancementIntoSpendAsync(
-        CharacterSpend spend,
-        CancellationToken cancellationToken)
-    {
-        foreach (var ability in _advanceVm.Abilities)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            _spendService.AddEntry(spend, new CharacterSpendEntry
-            {
-                Type = CharacterSpendEntryType.Ability,
-                Key = ability.AbilityKey,
-                Name = ability.Name,
-                Cost = ability.Cost
-            });
-        }
-
-        var pathCost = PathAcquisitionService.GetSurcharge(_draft);
-        if (pathCost > 0)
-        {
-            _spendService.AddEntry(spend, new CharacterSpendEntry
-            {
-                Type = CharacterSpendEntryType.Ability,
-                Key = PathAcquisitionService.SpendKey,
-                Name = "Path",
-                Cost = pathCost
-            });
-        }
-
-        var multiClassCatalog = _advanceVm.MultiClasses.Count > 0
-            ? await MultiClassService.GetCatalogAsync().ConfigureAwait(false)
-            : null;
-        foreach (var selected in _advanceVm.MultiClasses)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            var definition = ResolveMultiClassDefinition(multiClassCatalog!.MultiClasses, selected.Key, selected.Name);
-            var costs = ResolvePerLevelCosts(
-                definition?.AvailabilityOptions.Select(option => option.CostsByLevel),
-                selected.Level,
-                selected.Cost);
-            for (var level = 1; level <= selected.Level; level++)
-            {
-                _spendService.AddEntry(spend, new CharacterSpendEntry
-                {
-                    Type = CharacterSpendEntryType.MultiClass,
-                    Key = selected.Key,
-                    Name = $"{selected.Name} · level {level}",
-                    Cost = costs.GetValueOrDefault(level),
-                    PurchaseLevel = level,
-                    ChoiceSelections = (_draft.MultiClassChoiceSelections ?? new Dictionary<string, string>())
-                        .Where(pair => pair.Key.StartsWith(selected.Key + "::", StringComparison.OrdinalIgnoreCase))
-                        .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.OrdinalIgnoreCase)
-                });
-            }
-        }
-
-        var multiRace = _advanceVm.MultiRaceSelection;
-        if (multiRace == null)
-            return;
-
-        var multiRaceCatalog = await MultiRaceService.GetCatalogAsync().ConfigureAwait(false);
-        var raceDefinition = ResolveMultiRaceDefinition(multiRaceCatalog.MultiRaces, multiRace.Key, multiRace.Name);
-        var raceCosts = ResolvePerLevelCosts(
-            raceDefinition?.AvailabilityOptions.Select(option => option.CostsByLevel),
-            multiRace.Level,
-            multiRace.Cost);
-        for (var level = 1; level <= multiRace.Level; level++)
-        {
-            _spendService.AddEntry(spend, new CharacterSpendEntry
-            {
-                Type = CharacterSpendEntryType.MultiRace,
-                Key = multiRace.Key,
-                Name = $"{multiRace.Name} · level {level}",
-                Cost = raceCosts.GetValueOrDefault(level),
-                PurchaseLevel = level,
-                ChoiceSelections = new Dictionary<string, string>(
-                    _draft.MultiRaceChoiceSelections ?? new Dictionary<string, string>(),
-                    StringComparer.OrdinalIgnoreCase)
-            });
-        }
-    }
-
-    private static MultiClassDefinition? ResolveMultiClassDefinition(
-        IReadOnlyDictionary<string, MultiClassDefinition> definitions,
-        string key,
-        string displayName)
-        => definitions.FirstOrDefault(pair =>
-                string.Equals(pair.Key, key, StringComparison.OrdinalIgnoreCase)
-                || string.Equals(pair.Value?.DisplayName, displayName, StringComparison.OrdinalIgnoreCase))
-            .Value;
-
-    private static MultiRaceDefinition? ResolveMultiRaceDefinition(
-        IReadOnlyDictionary<string, MultiRaceDefinition> definitions,
-        string key,
-        string displayName)
-        => definitions.FirstOrDefault(pair =>
-                string.Equals(pair.Key, key, StringComparison.OrdinalIgnoreCase)
-                || string.Equals(pair.Value?.DisplayName, displayName, StringComparison.OrdinalIgnoreCase))
-            .Value;
-
-    private static Dictionary<int, int> ResolvePerLevelCosts(
-        IEnumerable<Dictionary<string, int>>? candidates,
-        int selectedLevel,
-        int expectedTotal)
-    {
-        var maps = (candidates ?? Array.Empty<Dictionary<string, int>>()).Where(map => map != null).ToList();
-        var selected = maps.FirstOrDefault(map => Enumerable.Range(1, selectedLevel)
-                           .Sum(level => map.GetValueOrDefault(level.ToString())) == expectedTotal)
-                       ?? maps.FirstOrDefault()
-                       ?? new Dictionary<string, int>();
-        return Enumerable.Range(1, Math.Max(0, selectedLevel))
-            .ToDictionary(level => level, level => selected.GetValueOrDefault(level.ToString()));
     }
 
     private void RefreshSpendRows()
@@ -684,7 +578,7 @@ public partial class CharacterReviewPage : ContentPage
             new(ReviewSectionKeys.Guilds, "Guilds")
         };
 
-        if (_advanceVm.ShowSpellsTab)
+        if (_advanceVm.ShowSpellsTab || _draft.TeachingScrolls?.Count > 0)
             sections.Add(new ReviewSectionVm(ReviewSectionKeys.Spells, "Spells"));
         if (_advanceVm.ShowMiraclesTab || _hasGuildMiracleList
             || (_draft.EvilStairwayList?.Entries?.Count ?? 0) > 0
@@ -740,6 +634,11 @@ public partial class CharacterReviewPage : ContentPage
         }
 
         cancellationToken.ThrowIfCancellationRequested();
+        PublishSelectedGuildRows(rows);
+    }
+
+    private void PublishSelectedGuildRows(IReadOnlyList<GuildReviewSummaryRowVm> rows)
+    {
         LabyrintheSession.Shared.Publish(_accountVersion, () =>
         {
             SelectedGuildRows.Clear();
@@ -816,23 +715,40 @@ public partial class CharacterReviewPage : ContentPage
         cancellationToken.ThrowIfCancellationRequested();
         LabyrintheSession.Shared.RequireVersion(_accountVersion);
 
+        var expandedTitles = SpellCards.Children.OfType<ExpandableSectionCard>()
+            .Where(card => card.IsExpanded)
+            .Select(card => card.HeaderText).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var baseLists = _advanceVm.BuildReviewSpellLists(catalogue);
-        var specialists = (_draft.SpellLists ?? []).Where(list => !list.IsBaseList)
-            .SelectMany(list => list.Entries ?? [])
-            .Where(entry => !string.IsNullOrWhiteSpace(entry.Name))
-            .DistinctBy(entry => entry.Name.Trim(), StringComparer.OrdinalIgnoreCase);
-
         SpellReviewGroups.Clear();
         foreach (var list in baseLists)
             SpellReviewGroups.Add(new ReviewGroupVm(list.Name, string.Empty, BuildSpellReviewEntries(list.Entries)));
 
+        foreach (var card in SpellCards.Children.OfType<ExpandableSectionCard>())
+            card.IsExpanded = expandedTitles.Contains(card.HeaderText);
+
+        RefreshSpellSelectionRows();
+        OnPropertyChanged(nameof(HasSpellReviewGroups));
+    }
+
+    private IEnumerable<SpellListEntryDraft> GetSpecialistEntries()
+        => (_draft.SpellLists ?? []).Where(list => !list.IsBaseList)
+            .SelectMany(list => list.Entries ?? [])
+            .Where(entry => !string.IsNullOrWhiteSpace(entry.Name))
+            .DistinctBy(entry => entry.Name.Trim(), StringComparer.OrdinalIgnoreCase);
+
+    private void RefreshSpellSelectionRows()
+    {
         SpecialistReviewEntries.Clear();
-        foreach (var entry in BuildSpellReviewEntries(specialists))
+        foreach (var entry in BuildSpellReviewEntries(GetSpecialistEntries()))
             SpecialistReviewEntries.Add(entry);
 
-        OnPropertyChanged(nameof(HasSpellReviewGroups));
+        TeachingScrollReviewEntries.Clear();
+        foreach (var entry in BuildSpellReviewEntries(_draft.TeachingScrolls ?? []).Take(TeachingScrollSlots))
+            TeachingScrollReviewEntries.Add(entry);
+
+        _advanceVm.RefreshSpecialistSlots();
         OnPropertyChanged(nameof(HasSpecialistReview));
-        CollapseSpellCards();
+        OnPropertyChanged(nameof(TeachingScrollSummary));
     }
 
     private static IReadOnlyList<ReviewEntryVm> BuildSpellReviewEntries(IEnumerable<SpellListEntryDraft> entries)
@@ -844,13 +760,6 @@ public partial class CharacterReviewPage : ContentPage
                 $"Level {entry.Level} · {entry.Colour}{(entry.IsAdvanced ? " · Advanced" : string.Empty)}",
                 detailKey: entry.Name))
             .ToList();
-
-    private void CollapseSpellCards()
-    {
-        foreach (var card in SpellCards.Children.OfType<ExpandableSectionCard>())
-            card.IsExpanded = false;
-        SpecialistCard.IsExpanded = false;
-    }
 
     private void CollapsePowerListCards(string section)
     {
@@ -929,7 +838,7 @@ public partial class CharacterReviewPage : ContentPage
 
     private async void OnSpendSelected(object sender, EventArgs e)
     {
-        if (sender is not Picker { SelectedItem: string name }
+        if (sender is not Picker { SelectedItem: string name } picker
             || string.IsNullOrWhiteSpace(name)
             || _selectedSpend == null
             || string.Equals(_selectedSpend.Name, name, StringComparison.OrdinalIgnoreCase))
@@ -937,10 +846,18 @@ public partial class CharacterReviewPage : ContentPage
             return;
         }
 
+        if (_savingGuilds)
+        {
+            picker.SelectedItem = _selectedSpendName;
+            return;
+        }
+
         try
         {
             LabyrintheSession.Shared.RequireVersion(_accountVersion);
             _selectedSpend = _spendService.Select(_draft, name);
+            _spendService.ApplyAdvancement(_draft, _selectedSpend);
+            LiteDbService.UpsertDraft(_draft);
             _selectedSpendName = _selectedSpend.Name;
             OnPropertyChanged(nameof(SelectedSpendName));
             RefreshSpendRows();
@@ -965,11 +882,14 @@ public partial class CharacterReviewPage : ContentPage
             LabyrintheSession.Shared.RequireVersion(_accountVersion);
             var picker = new Guilds(_vm.GuildsVm) { ShowBenefitChoices = false, ShowSelectedChips = true };
             var page = new ContentPage { Title = "Manage guilds", Content = picker };
-            _guildProjectionsDirty = true;
             await _vm.GuildsVm.ReloadAsync();
             LabyrintheSession.Shared.RequireVersion(_accountVersion);
             if (ReferenceEquals(Navigation.NavigationStack.LastOrDefault(), this))
+            {
+                _guildsBeforeManage = _draft.Guilds.ToHashSet(StringComparer.OrdinalIgnoreCase);
+                _activeGuildsBeforeManage = _draft.GetActiveGuilds().ToHashSet(StringComparer.OrdinalIgnoreCase);
                 await Navigation.PushAsync(page);
+            }
         }
         catch (Exception ex)
         {
@@ -1022,9 +942,19 @@ public partial class CharacterReviewPage : ContentPage
         if (LabyrintheSession.Shared.Version != _accountVersion)
             return;
 
-        change(_draft, row.GuildName);
-        _guildProjectionsDirty = true;
-        await RefreshReviewSafelyAsync();
+        try
+        {
+            var activeBefore = _draft.GetActiveGuilds().ToHashSet(StringComparer.OrdinalIgnoreCase);
+            change(_draft, row.GuildName);
+            _guildProjectionsDirty |= !activeBefore.SetEquals(_draft.GetActiveGuilds());
+            await RefreshReviewSafelyAsync(guildOnly: true);
+        }
+        catch (Exception ex)
+        {
+            RuntimeLog.Write("CHARACTER_REVIEW_GUILDS", "Failed to change a guild membership or its activation.", ex);
+            if (LabyrintheSession.Shared.Version == _accountVersion)
+                await DisplayAlert("Cannot update guild", ex.Message, "OK");
+        }
     }
 
     private async void OnGuildInfoClicked(object sender, EventArgs e)
@@ -1070,7 +1000,10 @@ public partial class CharacterReviewPage : ContentPage
         try
         {
             LabyrintheSession.Shared.RequireVersion(_accountVersion);
+            await InitializeSpendEditorAsync(CancellationToken.None);
             _selectedSpend = _spendService.Create(_draft, name);
+            _spendService.ApplyAdvancement(_draft, _selectedSpend);
+            _guildProjectionsDirty = true;
             AvailableSpendNames.Clear();
             foreach (var spendName in _draft.Spends.Keys.OrderBy(value => value, StringComparer.OrdinalIgnoreCase))
                 AvailableSpendNames.Add(spendName);
@@ -1078,6 +1011,7 @@ public partial class CharacterReviewPage : ContentPage
             OnPropertyChanged(nameof(SelectedSpendName));
             RefreshSpendRows();
             LiteDbService.UpsertDraft(_draft);
+            await RefreshReviewSafelyAsync();
         }
         catch (Exception ex)
         {
@@ -1094,12 +1028,10 @@ public partial class CharacterReviewPage : ContentPage
         {
             LiteDbService.UpsertDraft(_draft);
             ClearSpendSelection();
-            _captureAdvancementSpendName = _selectedSpend.Name;
             await Navigation.PushAsync(new AdvanceCharacterPage(_draft, AdvanceCharacterTab.Spends));
         }
         catch (Exception ex)
         {
-            _captureAdvancementSpendName = string.Empty;
             RuntimeLog.Write("CHARACTER_SPEND_ADVANCE", "Failed opening advancement for the selected spend.", ex);
             await DisplayAlert("Cannot open advancement", ex.Message, "OK");
         }
@@ -1388,21 +1320,89 @@ public partial class CharacterReviewPage : ContentPage
         await Navigation.PushAsync(new Wizard(_draft, async () => await Navigation.PopAsync()));
     }
 
-    private async void OnEditAdvancementTabClicked(object sender, EventArgs e)
+    private async void OnEditSpecialistsClicked(object sender, EventArgs e)
+        => await OpenSpellSearchAsync(teachingScrolls: false);
+
+    private async void OnEditTeachingScrollsClicked(object sender, EventArgs e)
+        => await OpenSpellSearchAsync(teachingScrolls: true);
+
+    private async Task OpenSpellSearchAsync(bool teachingScrolls)
     {
-        if (sender is not Button button)
+        if (_openingSpellSearch || _refreshCts != null)
             return;
 
-        var tab = (button.CommandParameter as string) switch
+        _openingSpellSearch = true;
+        try
         {
-            ReviewSectionKeys.Spends => AdvanceCharacterTab.Spends,
-            ReviewSectionKeys.Spells => AdvanceCharacterTab.Spells,
-            ReviewSectionKeys.Miracles => AdvanceCharacterTab.Miracles,
-            ReviewSectionKeys.Evocations => AdvanceCharacterTab.Evocations,
-            _ => AdvanceCharacterTab.Details
-        };
+            var catalogue = await SpellService.GetAllAsync();
+            LabyrintheSession.Shared.RequireVersion(_accountVersion);
+            if (Navigation.NavigationStack.LastOrDefault() != this)
+                return;
 
-        await Navigation.PushAsync(new AdvanceCharacterPage(_draft, tab));
+            var entries = teachingScrolls
+                ? _draft.TeachingScrolls ?? []
+                : (_draft.SpellLists ?? []).Where(list => !list.IsBaseList).SelectMany(list => list.Entries ?? []);
+            var search = AdvanceListSearchVm.ForSpells(
+                catalogue, entries, selected => SaveSpellSelectionsAsync(selected, teachingScrolls),
+                specialistFilter: teachingScrolls ? null : _advanceVm.BuildSpecialistSpellFilter(),
+                teachingScrollSlots: teachingScrolls ? TeachingScrollSlots : null);
+            _returningFromSpellSearch = true;
+            await Navigation.PushAsync(new AdvanceListSearchPage(search));
+        }
+        catch (Exception ex)
+        {
+            _returningFromSpellSearch = false;
+            RuntimeLog.Write("CHARACTER_SPELL_SEARCH", "Failed to open character spell search.", ex);
+            if (LabyrintheSession.Shared.Version == _accountVersion)
+                await DisplayAlert("Cannot open spell search", ex.Message, "OK");
+        }
+        finally
+        {
+            _openingSpellSearch = false;
+        }
+    }
+
+    private async Task<bool> SaveSpellSelectionsAsync(List<SpellListEntryDraft> entries, bool teachingScrolls)
+    {
+        LabyrintheSession.Shared.RequireVersion(_accountVersion);
+        if (teachingScrolls && entries.Count > TeachingScrollSlots)
+            return false;
+
+        var previousScrolls = _draft.TeachingScrolls;
+        var previousSpellLists = _draft.SpellLists;
+        if (teachingScrolls)
+            _draft.TeachingScrolls = entries;
+        else
+            _draft.SpellLists = [.. (previousSpellLists ?? []).Where(list => list.IsBaseList),
+                new SpellListDraft { Name = "Specialists", Entries = entries }];
+
+        try
+        {
+            await Task.Run(() => LiteDbService.UpsertDraft(_draft, _accountVersion));
+            LabyrintheSession.Shared.RequireVersion(_accountVersion);
+            _spellSelectionsChanged = true;
+            return true;
+        }
+        catch
+        {
+            _draft.TeachingScrolls = previousScrolls;
+            _draft.SpellLists = previousSpellLists;
+            throw;
+        }
+    }
+
+    private async void OnExportSpellsClicked(object sender, EventArgs e)
+    {
+        var action = await DisplayActionSheet("Export spells", "Cancel", null, "Email Excel", "Copy", "Save .txt");
+        LabyrintheSession.Shared.RequireVersion(_accountVersion);
+        var command = action switch
+        {
+            "Email Excel" => _advanceVm.ExportSpellsToExcelCommand,
+            "Copy" => _advanceVm.CopySpellsCommand,
+            "Save .txt" => _advanceVm.SaveSpellsTextCommand,
+            _ => null
+        };
+        command?.Execute(null);
     }
 
     private async void OnAdvanceClicked(object sender, EventArgs e)

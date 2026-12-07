@@ -302,7 +302,7 @@ public sealed class WizardVm : INotifyPropertyChanged
                 onEnterAsync: async () => await RefreshReviewAsync(projectOnly: true))
         };
 
-    public async Task RefreshReviewAsync(CancellationToken cancellationToken = default, bool projectOnly = false)
+    public async Task RefreshReviewAsync(CancellationToken cancellationToken = default, bool projectOnly = false, bool refreshEditor = true)
     {
         var lockTaken = false;
         try
@@ -318,7 +318,7 @@ public sealed class WizardVm : INotifyPropertyChanged
             if (projectOnly)
                 await RefreshReviewRowsAsync(cancellationToken).ConfigureAwait(false);
             else
-                await SyncDraftStateAsync(cancellationToken).ConfigureAwait(false);
+                await SyncDraftStateAsync(cancellationToken, refreshEditor: refreshEditor).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

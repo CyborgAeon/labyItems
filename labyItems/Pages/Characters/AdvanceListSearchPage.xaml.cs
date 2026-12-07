@@ -9,6 +9,7 @@ public partial class AdvanceListSearchPage : ContentPage
 {
     private readonly AdvanceListSearchVm _vm;
     private bool _disposed;
+    private bool _saving;
 
     public AdvanceListSearchPage(AdvanceListSearchVm vm)
     {
@@ -33,7 +34,7 @@ public partial class AdvanceListSearchPage : ContentPage
 
     private async void OnItemTapped(object? sender, TappedEventArgs e)
     {
-        if (e.Parameter is not ListSearchItemVm item)
+        if (_saving || e.Parameter is not ListSearchItemVm item)
             return;
 
         switch (item.Raw)
@@ -50,15 +51,36 @@ public partial class AdvanceListSearchPage : ContentPage
         }
     }
 
+    protected override bool OnBackButtonPressed()
+        => _saving || base.OnBackButtonPressed();
+
     private async void OnCancelClicked(object sender, EventArgs e)
-        => await CloseAsync();
+    {
+        if (!_saving)
+            await CloseAsync();
+    }
 
     private async void OnNextClicked(object sender, EventArgs e)
     {
-        if (!await _vm.CommitAsync())
+        if (_saving || _disposed)
             return;
 
-        await CloseAsync();
+        _saving = true;
+        try
+        {
+            if (await _vm.CommitAsync())
+                await CloseAsync();
+        }
+        catch (Exception ex)
+        {
+            Helpers.RuntimeLog.Write("ADVANCE_LIST_SAVE", "Failed to save selection.", ex);
+            if (Navigation.NavigationStack.LastOrDefault() == this)
+                await DisplayAlert("Cannot save selections", ex.Message, "OK");
+        }
+        finally
+        {
+            _saving = false;
+        }
     }
 
     private async Task CloseAsync()

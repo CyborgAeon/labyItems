@@ -21,16 +21,15 @@
                     JustifyContent="Start"
                     BindableLayout.ItemsSource="{Binding SelectedGuilds}">
             <BindableLayout.ItemTemplate>
-                <DataTemplate>
-                    <Button Text="{Binding DisplayName}"
+                <DataTemplate x:DataType="local:GuildCardVm">
+                    <Button Text="{Binding Name}"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            FontFamily="LibreCaslonTextRegular"
                             Command="{Binding Source={RelativeSource AncestorType={x:Type local:Guilds}}, Path=BindingContext.ToggleSelectedCommand}"
                             CommandParameter="{Binding .}"
                             Padding="12,6"
                             FontSize="13"
                             Margin="0,0,8,8"
-                            BackgroundColor="{StaticResource SelectedSurfaceBackgroundColor}"
-                            TextColor="{StaticResource Primary}"
-                            BorderColor="{StaticResource Primary}"
                             BorderWidth="1"
                             CornerRadius="18"
                             MinimumHeightRequest="0"

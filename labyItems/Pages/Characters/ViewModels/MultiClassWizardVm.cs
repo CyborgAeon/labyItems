@@ -203,7 +203,8 @@ public sealed class MultiClassWizardVm : INotifyPropertyChanged
         var classesTask = ClassService.GetAllAsync();
         var racesTask = PeopleService.GetAllAsync();
         var catalogTask = MultiClassService.GetCatalogAsync();
-        await Task.WhenAll(classesTask, racesTask, catalogTask);
+        var raceClassesTask = LifeScalesService.GetClassesForRaceAsync(_draft.Race ?? string.Empty);
+        await Task.WhenAll(classesTask, racesTask, catalogTask, raceClassesTask);
         session.RequireVersion(version);
 
         _classes = classesTask.Result;
@@ -213,9 +214,13 @@ public sealed class MultiClassWizardVm : INotifyPropertyChanged
         _allEntries.Clear();
         _entriesByCardKey.Clear();
 
+        var raceClasses = raceClassesTask.Result.Select(LifeScalesService.NormalizeKey).ToHashSet();
         var catalog = catalogTask.Result;
         foreach (var pair in catalog.MultiClasses.OrderBy(entry => entry.Key, StringComparer.OrdinalIgnoreCase))
         {
+            if (pair.Value.IsBaseClass && !raceClasses.Contains(LifeScalesService.NormalizeKey(pair.Key)))
+                continue;
+
             var entry = BuildSearchEntry(pair.Key, pair.Value);
             if (entry == null)
                 continue;

@@ -8,6 +8,14 @@ namespace labyItems.Tests;
 public sealed class WizardSpellRulesTests
 {
     [Theory]
+    [InlineData(0, 1)]
+    [InlineData(250, 4)]
+    [InlineData(999, 10)]
+    [InlineData(1000, 12)]
+    public void TeachingScrollSlots_AreBasedOnWholeSlotsAtCurrentTable(int points, int expected)
+        => Assert.Equal(expected, CharacterProgressionTables.GetTeachingScrollSlots(points));
+
+    [Theory]
     [InlineData(MagicColours.Black, true)]
     [InlineData(MagicColours.Brown, true)]
     [InlineData(MagicColours.White, false)]

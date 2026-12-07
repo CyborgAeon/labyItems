@@ -987,7 +987,7 @@ public sealed class GuildsVm : INotifyPropertyChanged
                     var vm = prepared.Cards[i];
                     AllGuilds.Add(vm);
 
-                    if (vm.IsSelected && _guildRecords.TryGetValue(vm.Name, out var rec))
+                    if (!_preserveMembership && vm.IsSelected && _guildRecords.TryGetValue(vm.Name, out var rec))
                         preloadDetails.Add(EnsureCardDetailsLoadedAsync(vm, rec));
                 }
 
@@ -1009,9 +1009,12 @@ public sealed class GuildsVm : INotifyPropertyChanged
                 LabyrintheSession.Shared.Publish(_accountVersion, () =>
                 {
                     RecomputeSlotRules();
-                    _draft.SetAvailableAlignmentsFromRules(_getNonGuildRules());
                     RaiseSelectedGuildsChanged();
-                    _notifyWizardGatingChanged();
+                    if (!_preserveMembership)
+                    {
+                        _draft.SetAvailableAlignmentsFromRules(_getNonGuildRules());
+                        _notifyWizardGatingChanged();
+                    }
                 });
             }).ConfigureAwait(false);
 
@@ -1964,7 +1967,8 @@ public sealed class GuildsVm : INotifyPropertyChanged
     private void RecomputeDraftAlignments()
     {
         RecomputeSlotRules();
-        _draft.SetAvailableAlignmentsFromRules(_getNonGuildRules());
+        if (!_preserveMembership)
+            _draft.SetAvailableAlignmentsFromRules(_getNonGuildRules());
 
         // Refresh selectability now that the world changed
         foreach (var card in AllGuilds)
@@ -2712,6 +2716,15 @@ public sealed class GuildsVm : INotifyPropertyChanged
             && SelectedIndex.Value <= Options.Count;
     }
 
+    private string GetGuildType(string guildName)
+        => _guildRecords.TryGetValue(guildName, out var record) ? (record.Type ?? string.Empty).Trim() : string.Empty;
+
+    public void ToggleReviewGuildActivity(CharacterDraft draft, string guildName)
+    {
+        RecomputeSlotRules();
+        new CharacterSpendService().ToggleGuildActivity(draft, guildName, GetGuildType, _slotRules.GetLimit(GetGuildType(guildName)));
+    }
+
     public async Task<bool> ToggleSelectedAsync(GuildCardVm? item)
     {
         LabyrintheSession.Shared.RequireVersion(_accountVersion);
@@ -2741,12 +2754,20 @@ public sealed class GuildsVm : INotifyPropertyChanged
                 return false;
             }
 
-            _draft.Guilds.Add(item.Name);
-            item.IsSelected = true;
-            if (_guildRecords.TryGetValue(item.Name, out var rec) && rec != null)
-                await EnsureCardDetailsLoadedAsync(item, rec);
+            if (_preserveMembership)
+            {
+                new CharacterSpendService().AddGuildMembership(
+                    _draft, item.Name, GetGuildType, _slotRules.GetLimit(GetGuildType(item.Name)));
+            }
             else
-                await EnsureCardDetailsLoadedAsync(item);
+            {
+                _draft.Guilds.Add(item.Name);
+                if (_guildRecords.TryGetValue(item.Name, out var rec) && rec != null)
+                    await EnsureCardDetailsLoadedAsync(item, rec);
+                else
+                    await EnsureCardDetailsLoadedAsync(item);
+            }
+            item.IsSelected = true;
         }
         else
         {
@@ -2759,7 +2780,8 @@ public sealed class GuildsVm : INotifyPropertyChanged
 
         Raise(nameof(SelectedCount));
         RecomputeDraftAlignments();
-        _notifyWizardGatingChanged();
+        if (!_preserveMembership)
+            _notifyWizardGatingChanged();
 
         if (_refreshDraftAbilitiesAsync != null)
             await _refreshDraftAbilitiesAsync();
@@ -3967,7 +3989,7 @@ public sealed class GuildSlotRules
         return count;
     }
 
-    private int GetLimit(string type)
+    internal int GetLimit(string type)
     {
         var typeNorm = NormalizeType(type);
         if (IsPolitical(typeNorm)) return PoliticalSlots;

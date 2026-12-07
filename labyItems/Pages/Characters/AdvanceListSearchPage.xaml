@@ -170,6 +170,7 @@
                         Clicked="OnCancelClicked"/>
                 <Button Grid.Column="2"
                         Text="{Binding ConfirmButtonText}"
+                        IsEnabled="{Binding CanCommit}"
                         Clicked="OnNextClicked"/>
             </Grid>
         </Grid>

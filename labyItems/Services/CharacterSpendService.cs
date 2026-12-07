@@ -124,15 +124,53 @@ public sealed class CharacterSpendService
         => (selections ?? new()).ToDictionary(guild => guild.Key, guild => guild.Value.ToDictionary(
             choice => choice.Key, choice => choice.Value.ToList(), StringComparer.OrdinalIgnoreCase), StringComparer.OrdinalIgnoreCase);
 
+    public void AddGuildMembership(
+        CharacterDraft draft, string guildName, Func<string, string> getType, int slotLimit)
+    {
+        if (draft.Guilds.Contains(guildName, StringComparer.OrdinalIgnoreCase))
+            return;
+
+        GetOrCreateSelected(draft);
+        foreach (var spend in draft.Spends.Values)
+        {
+            if (ActiveGuildsOfSameType(draft, spend, guildName, getType).Count() >= slotLimit)
+                (spend.InactiveGuilds ??= []).Add(guildName);
+        }
+        draft.Guilds.Add(guildName);
+    }
+
     public void ToggleGuildActivity(CharacterDraft draft, string guildName)
+        => ToggleGuildActivity(draft, guildName, _ => string.Empty, int.MaxValue);
+
+    public void ToggleGuildActivity(
+        CharacterDraft draft, string guildName, Func<string, string> getType, int slotLimit)
     {
         if (!draft.Guilds.Contains(guildName, StringComparer.OrdinalIgnoreCase))
             return;
 
         var spend = GetOrCreateSelected(draft);
-        spend.InactiveGuilds ??= [];
-        if (spend.InactiveGuilds.RemoveAll(name => string.Equals(name, guildName, StringComparison.OrdinalIgnoreCase)) == 0)
-            spend.InactiveGuilds.Add(guildName);
+        var inactive = spend.InactiveGuilds ??= [];
+        if (!inactive.Contains(guildName, StringComparer.OrdinalIgnoreCase))
+        {
+            inactive.Add(guildName);
+            return;
+        }
+
+        if (slotLimit <= 0)
+            throw new InvalidOperationException("This character has no active slots for this guild type.");
+
+        var active = ActiveGuildsOfSameType(draft, spend, guildName, getType).ToList();
+        inactive.RemoveAll(name => string.Equals(name, guildName, StringComparison.OrdinalIgnoreCase));
+        inactive.AddRange(active.Take(Math.Max(0, active.Count - slotLimit + 1)));
+    }
+
+    private static IEnumerable<string> ActiveGuildsOfSameType(
+        CharacterDraft draft, CharacterSpend spend, string guildName, Func<string, string> getType)
+    {
+        var type = getType(guildName);
+        return draft.Guilds.Where(name => !string.Equals(name, guildName, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(getType(name), type, StringComparison.OrdinalIgnoreCase)
+            && spend.InactiveGuilds?.Contains(name, StringComparer.OrdinalIgnoreCase) != true);
     }
 
     public void RemoveGuildMembership(CharacterDraft draft, string guildName)
@@ -169,6 +207,52 @@ public sealed class CharacterSpendService
             Evocation = new EvocationListEntryDraft { Name = name, Power = evocation.Power, IsAdvanced = evocation.IsAdvanced }
         });
         return true;
+    }
+
+    public void LoadSelectedAdvancement(CharacterDraft draft)
+    {
+        var spend = GetOrCreateSelected(draft);
+        // Older characters kept active purchases on the draft, with optional spend rows.
+        var hasLegacyAdvancement = draft.AdvancementAbilities?.Count > 0
+            || draft.MultiClassLevels?.Count > 0 || draft.MultiRaceLevel > 0 || draft.Path != null;
+        if (spend.AdvancementInitialized || !hasLegacyAdvancement)
+            ApplyAdvancement(draft, spend);
+    }
+
+    public void ApplyAdvancement(CharacterDraft draft, CharacterSpend spend)
+    {
+        var entries = OrderEntries(spend.Entries ?? []);
+        var classes = entries.Where(entry => entry.Type == CharacterSpendEntryType.MultiClass && entry.PurchaseLevel > 0);
+        var races = entries.Where(entry => entry.Type == CharacterSpendEntryType.MultiRace && entry.PurchaseLevel > 0);
+        var race = races.MaxBy(entry => entry.PurchaseLevel);
+
+        draft.AdvancementAbilities = entries
+            .Where(entry => entry.Type == CharacterSpendEntryType.Ability && !entry.IsCharacterCreationChoice
+                && !string.Equals(entry.Key, PathAcquisitionService.SpendKey, StringComparison.OrdinalIgnoreCase))
+            .Select(entry => entry.Key).ToList();
+        draft.MultiClassLevels = classes.GroupBy(entry => entry.Key, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(group => group.Key, group => group.Max(entry => entry.PurchaseLevel.GetValueOrDefault()),
+                StringComparer.OrdinalIgnoreCase);
+        draft.MultiClassChoiceSelections = CollectChoices(classes);
+        draft.MultiRaceKey = race?.Key ?? string.Empty;
+        draft.MultiRaceLevel = race?.PurchaseLevel ?? 0;
+        draft.MultiRaceChoiceSelections = CollectChoices(races.Where(entry =>
+            string.Equals(entry.Key, race?.Key, StringComparison.OrdinalIgnoreCase)));
+        draft.Path = spend.Path;
+        draft.ElementalStudentSpellSelections = new(spend.ElementalStudentSpellSelections ?? new(), StringComparer.OrdinalIgnoreCase);
+        spend.AdvancementInitialized = true;
+    }
+
+    private static Dictionary<string, string> CollectChoices(IEnumerable<CharacterSpendEntry> entries)
+    {
+        var choices = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var entry in entries.OrderBy(entry => entry.PurchaseLevel))
+        {
+            foreach (var (key, value) in entry.ChoiceSelections ?? new())
+                choices[key] = value;
+        }
+
+        return choices;
     }
 
     public void AddEntry(CharacterSpend spend, CharacterSpendEntry entry)

@@ -53,7 +53,7 @@
                                     HeightRequest="44"
                                     WidthRequest="44"
                                     Text="{x:Static helpers:FontAwesomeGlyphs.Upload}"
-                                    TextColor="{StaticResource BrassEdgeColor}"
+                                    TextColor="{StaticResource White}"
                                     SemanticProperties.Description="Export bookings to calendar" />
                         </HorizontalStackLayout>
                     </controls:SectionBannerView.TrailingContent>

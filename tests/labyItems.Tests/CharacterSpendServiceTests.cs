@@ -9,6 +9,66 @@ public sealed class CharacterSpendServiceTests
     private readonly CharacterSpendService _service = new();
 
     [Fact]
+    public void ApplyAdvancement_ProjectsOnlyPurchasesFromTheSelectedSpend()
+    {
+        var draft = new CharacterDraft();
+        var current = _service.GetOrCreateSelected(draft);
+        var warrior = new CharacterSpendEntry
+        {
+            Type = CharacterSpendEntryType.MultiClass, Key = "Warrior", Name = "Warrior", PurchaseLevel = 1,
+            ChoiceSelections = new() { ["Warrior::choice"] = "Option" }
+        };
+        _service.AddEntry(current, warrior);
+        _service.AddEntry(current, new CharacterSpendEntry
+        {
+            Type = CharacterSpendEntryType.MultiRace, Key = "Smith", Name = "Smith", PurchaseLevel = 1
+        });
+        var alternate = _service.Create(draft, "Alternate");
+
+        _service.ApplyAdvancement(draft, _service.Select(draft, current.Name));
+        Assert.Equal(1, draft.MultiClassLevels["Warrior"]);
+        Assert.Equal("Option", draft.MultiClassChoiceSelections["Warrior::choice"]);
+        Assert.Equal("Smith", draft.MultiRaceKey);
+
+        _service.ApplyAdvancement(draft, _service.Select(draft, alternate.Name));
+        Assert.Empty(draft.MultiClassLevels);
+        Assert.Empty(draft.MultiClassChoiceSelections);
+        Assert.Equal(0, draft.MultiRaceLevel);
+        Assert.Equal(2, current.Entries.Count);
+
+        _service.RemoveEntries(current, [warrior.Id]);
+        _service.ApplyAdvancement(draft, _service.Select(draft, current.Name));
+        Assert.Empty(draft.MultiClassLevels);
+        Assert.Empty(draft.MultiClassChoiceSelections);
+        Assert.Equal("Smith", draft.MultiRaceKey);
+    }
+
+    [Fact]
+    public void GuildActivation_KeepsConflictingMembershipsAndUsesSlotsPerSpend()
+    {
+        var draft = new CharacterDraft { Guilds = ["Arcanum"] };
+        _service.GetOrCreateSelected(draft);
+        _service.Create(draft, "Alternate");
+        _service.ToggleGuildActivity(draft, "Arcanum");
+
+        string GuildType(string name) => name == "Social Guild" ? "social" : "professional";
+        _service.AddGuildMembership(draft, "Church of the Soul Forger", GuildType, 1);
+        _service.AddGuildMembership(draft, "Social Guild", GuildType, 1);
+        Assert.True(draft.IsGuildActive("Church of the Soul Forger"));
+
+        _service.Select(draft, CharacterSpendService.DefaultSpendName);
+        Assert.False(draft.IsGuildActive("Church of the Soul Forger"));
+        Assert.True(draft.IsGuildActive("Arcanum"));
+        Assert.True(draft.IsGuildActive("Social Guild"));
+
+        _service.ToggleGuildActivity(draft, "Church of the Soul Forger", GuildType, 1);
+        Assert.True(draft.IsGuildActive("Church of the Soul Forger"));
+        Assert.False(draft.IsGuildActive("Arcanum"));
+        Assert.True(draft.IsGuildActive("Social Guild"));
+        Assert.Equal(3, draft.Guilds.Count);
+    }
+
+    [Fact]
     public void LearnEvocation_SavesOnePricedEntryInTheSelectedSpend()
     {
         var draft = new CharacterDraft();

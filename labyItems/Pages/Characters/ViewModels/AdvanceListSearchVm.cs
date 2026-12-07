@@ -101,6 +101,7 @@ public sealed class AdvanceListSearchVm : INotifyPropertyChanged, IDisposable
     private const int MaxVisibleResults = 100;
 
     private readonly List<ListSearchItemVm> _allItems;
+    private readonly int? _selectionLimit;
     private readonly HashSet<string> _initialKeys;
     private readonly HashSet<string> _selectedKeys;
     private readonly HashSet<string> _activeCategories = new(StringComparer.OrdinalIgnoreCase);
@@ -149,7 +150,8 @@ public sealed class AdvanceListSearchVm : INotifyPropertyChanged, IDisposable
     public string EmptyText { get; }
     public bool IsAvailableFilterEnabled { get; }
     public string AvailableFilterDescription { get; }
-    public string ConfirmButtonText => "Next";
+    public string ConfirmButtonText { get; }
+    public bool CanCommit => _selectionLimit is not int limit || SelectedCount <= limit;
 
     private AdvanceListSearchVm(
         string titleText,
@@ -165,7 +167,9 @@ public sealed class AdvanceListSearchVm : INotifyPropertyChanged, IDisposable
         Func<ListSearchItemVm, HashSet<string>, bool> matchesCategory,
         Func<IReadOnlyList<ListSearchItemVm>, Func<ListSearchItemVm, bool>>? availabilityFactory,
         Func<IReadOnlyList<ListSearchItemVm>, IReadOnlyList<ListSearchBreakdownRowVm>> breakdownBuilder,
-        Func<IReadOnlyList<ListSearchItemVm>, Task<bool>> commit)
+        Func<IReadOnlyList<ListSearchItemVm>, Task<bool>> commit,
+        int? selectionLimit = null,
+        string confirmButtonText = "Next")
     {
         TitleText = titleText;
         SubtitleText = subtitleText;
@@ -179,6 +183,8 @@ public sealed class AdvanceListSearchVm : INotifyPropertyChanged, IDisposable
         _availabilityFactory = availabilityFactory;
         _breakdownBuilder = breakdownBuilder;
         _commit = commit;
+        _selectionLimit = selectionLimit;
+        ConfirmButtonText = confirmButtonText;
         IsAvailableFilterEnabled = availabilityFactory != null;
         _activeAvailableOnly = IsAvailableFilterEnabled;
         _pendingAvailableOnly = _activeAvailableOnly;
@@ -206,7 +212,7 @@ public sealed class AdvanceListSearchVm : INotifyPropertyChanged, IDisposable
         ToggleTierFilterCommand = new Command<AdvanceAbilitySearchFilterOptionVm<string>>(ToggleFilter);
         ToggleSelectItemCommand = new Command<ListSearchItemVm>(item =>
         {
-            if (item != null)
+            if (item != null && (item.IsSelected || _selectionLimit is not int limit || SelectedCount < limit))
                 item.IsSelected = !item.IsSelected;
         });
         ToggleSelectedOnlyCommand = new Command(ToggleSelectedOnly);
@@ -247,11 +253,16 @@ public sealed class AdvanceListSearchVm : INotifyPropertyChanged, IDisposable
     public bool HasChanges => !_selectedKeys.SetEquals(_initialKeys);
     public string CancelButtonText => HasChanges ? "Cancel" : "Back";
 
-    public string SelectedSummaryText => HasSelectedItems
-        ? ShowSelectedOnly
-            ? $"Selected: {SelectedCount} (showing selected)"
-            : $"Selected: {SelectedCount}"
-        : "Selected: 0";
+    public string SelectedSummaryText
+    {
+        get
+        {
+            var count = _selectionLimit is int limit
+                ? $"Slots used: {SelectedCount}/{limit}"
+                : $"Selected: {SelectedCount}";
+            return ShowSelectedOnly ? $"{count} (showing selected)" : count;
+        }
+    }
 
     public bool ShowSelectedOnly
     {
@@ -267,6 +278,9 @@ public sealed class AdvanceListSearchVm : INotifyPropertyChanged, IDisposable
 
     public async Task<bool> CommitAsync()
     {
+        if (!CanCommit)
+            return false;
+
         var selected = _allItems.Where(i => _selectedKeys.Contains(i.Key)).ToList();
         return await _commit(selected);
     }
@@ -281,9 +295,15 @@ public sealed class AdvanceListSearchVm : INotifyPropertyChanged, IDisposable
             item.PropertyChanged -= OnItemPropertyChanged;
     }
 
-    public static AdvanceListSearchVm ForSpells(SpellListVm list)
+    public static AdvanceListSearchVm ForSpells(
+        IReadOnlyList<SpellService.SpellRaw> catalogue,
+        IEnumerable<SpellListEntryDraft> entries,
+        Func<List<SpellListEntryDraft>, Task<bool>> save,
+        Func<SpellService.SpellRaw, bool>? specialistFilter = null,
+        int? teachingScrollSlots = null)
     {
-        var initial = list.Draft.Entries
+        var isSpecialist = teachingScrollSlots == null;
+        var initial = entries
             .Where(e => !string.IsNullOrWhiteSpace(e?.Name))
             .GroupBy(e => SpellKey(e.Name, e.Level), StringComparer.OrdinalIgnoreCase)
             .ToDictionary(
@@ -293,7 +313,7 @@ public sealed class AdvanceListSearchVm : INotifyPropertyChanged, IDisposable
 
         var items = new List<ListSearchItemVm>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var spell in list.AllSpells
+        foreach (var spell in catalogue
                      .Where(s => !string.IsNullOrWhiteSpace(s?.name))
                      .OrderBy(s => s.level)
                      .ThenBy(s => s.name, StringComparer.OrdinalIgnoreCase))
@@ -330,27 +350,33 @@ public sealed class AdvanceListSearchVm : INotifyPropertyChanged, IDisposable
         }
 
         return new AdvanceListSearchVm(
-            titleText: list.HeaderTitle,
-            subtitleText: "Search spells and save selections",
+            titleText: isSpecialist ? "Specialists" : "Teaching Scrolls",
+            subtitleText: isSpecialist ? "Search spells and save selections" : "Select spells recorded on teaching scrolls",
             searchPlaceholder: "Search spells...",
             categoryTitle: "Colour",
             breakdownTitle: "Selected colours",
             emptyText: "No spells found for the current search/filter selection.",
             availableDescription: "Hide spells this character cannot take (for example opposite colours)",
             items: items,
-            categoryOptions: list.ColourFilterOptions.ToList(),
-            initialCategories: list.SelectedColourFilters.ToList(),
+            categoryOptions: Enum.GetNames<MagicColours>().Append("Sorcorial"),
+            initialCategories: [],
             matchesCategory: (item, categories) => categories.Any(c =>
                 AdvanceCharacterVm.SpellMatchesWizardSelection(item.DetailText, c)),
-            availabilityFactory: _ => item => item.Raw is not SpellService.SpellRaw spell || list.IsSpellAvailable(spell),
+            availabilityFactory: specialistFilter == null ? null
+                : _ => item => item.Raw is not SpellService.SpellRaw spell || specialistFilter(spell),
             breakdownBuilder: selected => BuildSpellBreakdown(selected),
+            selectionLimit: teachingScrollSlots,
+            confirmButtonText: "Save",
             commit: async selected =>
             {
-                var options = new List<SpellOption>();
+                if (initial.Count == selected.Count && selected.All(item => initial.ContainsKey(item.Key)))
+                    return true;
+
+                var entriesToSave = new List<SpellListEntryDraft>();
                 foreach (var item in selected)
                 {
                     var option = (SpellOption)item.Option;
-                    if (list.IsSpecialistList
+                    if (isSpecialist
                         && !WizardSpellRules.TryExtractSingleMagicColour(option.Colour, out _))
                     {
                         var chosen = await SpellListVm.PromptForSpecialistColourAsync(option.Name);
@@ -360,11 +386,16 @@ public sealed class AdvanceListSearchVm : INotifyPropertyChanged, IDisposable
                         option = option with { Colour = chosen.Value.ToString() };
                     }
 
-                    options.Add(option);
+                    entriesToSave.Add(new SpellListEntryDraft
+                    {
+                        Name = option.Name,
+                        Level = option.Level,
+                        Colour = option.Colour,
+                        IsAdvanced = option.IsAdvanced
+                    });
                 }
 
-                list.ReplaceSelection(options);
-                return true;
+                return await save(entriesToSave);
             });
     }
 
@@ -673,6 +704,7 @@ public sealed class AdvanceListSearchVm : INotifyPropertyChanged, IDisposable
             _selectedKeys.Remove(item.Key);
 
         Raise(nameof(SelectedCount));
+        Raise(nameof(CanCommit));
         Raise(nameof(HasSelectedItems));
         Raise(nameof(SelectedSummaryText));
         Raise(nameof(HasChanges));

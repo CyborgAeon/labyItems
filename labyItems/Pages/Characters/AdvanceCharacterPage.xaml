@@ -30,12 +30,21 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
-            <ScrollView>
+            <ScrollView x:Name="AdvancementEditor" IsEnabled="False">
                 <VerticalStackLayout Padding="16"
                                      Spacing="16">
                     <controls:SectionBannerView Source="{x:Static helpers:IconAssets.AdvanceCharacterBanner}"
                                                 Title="Advance"
                                                 Subtitle="Spend your points" />
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="Spend" FontAttributes="Bold"/>
+                        <Picker x:Name="SpendPicker"
+                                Title="Select spend"
+                                SelectedIndexChanged="OnSpendSelected"/>
+                    </VerticalStackLayout>
+                    <BoxView HeightRequest="1"
+                             Color="{StaticResource SurfaceBorderColor}"/>
+
                     <VerticalStackLayout Spacing="8">
                         <Label Text="Points accrued"
                                FontAttributes="Bold"/>
@@ -238,9 +247,10 @@
                         <VerticalStackLayout BindableLayout.ItemsSource="{Binding MultiClasses}"
                                              Spacing="8">
                             <BindableLayout.ItemTemplate>
-                                <DataTemplate>
-                                    <controls:ListItemRowView RowBackgroundColor="{th:Hex Value='#F9FAFB'}">
-                                      <controls:ListItemRowView.CustomContent>
+                                <DataTemplate x:DataType="viewModels:MultiClassEntryVm">
+                                    <Border StrokeThickness="0"
+                                            StrokeShape="RoundRectangle 8"
+                                            BackgroundColor="{StaticResource SurfaceMutedBackgroundColor}">
                                         <Grid Padding="10,8"
                                               ColumnDefinitions="*,88,72,30,30,30"
                                               ColumnSpacing="6">
@@ -307,8 +317,7 @@
                                                     Clicked="OnRemoveMultiClassClicked"
                                                     CommandParameter="{Binding .}"/>
                                         </Grid>
-                                      </controls:ListItemRowView.CustomContent>
-                                    </controls:ListItemRowView>
+                                    </Border>
                                 </DataTemplate>
                             </BindableLayout.ItemTemplate>
                         </VerticalStackLayout>
@@ -434,141 +443,6 @@
                                 AutoSize="TextChanges"
                                 Placeholder="Add notes about advancement, downtime, or approvals."/>
                     </VerticalStackLayout>
-                </VerticalStackLayout>
-            </ScrollView>
-        </Grid>
-    </ContentPage>
-
-    <ContentPage x:Name="SpellsTab"
-                 Title="Spells">
-        <Grid StyleId="__overlay_host__">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="*"/>
-            </Grid.RowDefinitions>
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-            </Grid.ColumnDefinitions>
-            <ScrollView>
-                <VerticalStackLayout Padding="16"
-                                     Spacing="12">
-                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding SpellLists}"
-                                         Spacing="12">
-                        <BindableLayout.ItemTemplate>
-                            <DataTemplate>
-                                <Border Style="{StaticResource CardBorderStyle}" Padding="12"
-                                       StrokeShape="RoundRectangle 12"
-                                       Stroke="{StaticResource ParchmentCardStrokeColor}">
-                                    <VerticalStackLayout Spacing="10">
-                                        <Grid ColumnDefinitions="*,Auto"
-                                              ColumnSpacing="8">
-                                            <Label Text="{Binding HeaderTitle}"
-                                                   FontAttributes="Bold"
-                                                   VerticalTextAlignment="Center"
-                                                   IsVisible="True"/>
-                                            <controls:ChevronIconView Grid.Column="1"
-                                                                      IsExpanded="{Binding IsExpanded}"
-                                                                      AnimateRotation="True"
-                                                                      IconSize="32"
-                                                                      GlyphSize="14"
-                                                                      GlyphColor="{StaticResource MutedTextColor}">
-                                                <controls:ChevronIconView.GestureRecognizers>
-                                                    <TapGestureRecognizer Command="{Binding ToggleExpandedCommand}" />
-                                                </controls:ChevronIconView.GestureRecognizers>
-                                            </controls:ChevronIconView>
-                                        </Grid>
-                                        <controls:AnimatedExpandView IsExpanded="{Binding IsExpanded}"
-                                                                     AnimationName="AdvanceSpellListExpand">
-                                            <VerticalStackLayout Spacing="8">
-                                                <Grid ColumnDefinitions="*,Auto"
-                                                      ColumnSpacing="8"
-                                                      IsVisible="{Binding CanEdit}">
-                                                    <Button Grid.Column="1"
-                                                            Text="Browse"
-                                                            VerticalOptions="Center"
-                                                            Clicked="OnOpenListSearchClicked"
-                                                            CommandParameter="{Binding .}"/>
-                                                    <controls:DictionarySearchBar x:TypeArguments="viewModels:SpellOption"
-                                                                                  ItemsSource="{Binding FilteredOptions}"
-                                                                                  SelectedValue="{Binding SelectedSpellOption, Mode=TwoWay}"
-                                                                                  SelectedText="{Binding SearchText, Mode=TwoWay}"
-                                                                                  PlaceholderText="Type spell name"
-                                                                                  SelectionDisplayMemberPath="Name"
-                                                                                  ResultSelectedCommand="{Binding AddSelectedCommand}"
-                                                                                  KeepFocusOnResultSelection="True"
-                                                                                  ClearAfterResultSelection="True"
-                                                                                  KeyboardAvoidanceEnabled="True"
-                                                                                  IsEnabled="{Binding CanEdit}"/>
-                                                </Grid>
-
-                                                <ScrollView Orientation="Horizontal"
-                                                            IsVisible="{Binding CanEdit}">
-                                                    <controls:MultiChipGroup Items="{Binding ColourFilterOptions}"
-                                                                             SelectedItems="{Binding SelectedColourFilters}"
-                                                                             WrapMode="NoWrap"/>
-                                                </ScrollView>
-                                                <controls:MultiChipGroup Items="{Binding TierFilterOptions}"
-                                                                         SelectedItems="{Binding SelectedTierFilters}"
-                                                                         WrapMode="NoWrap"
-                                                                         IsVisible="{Binding CanEdit}"/>
-
-                                                    <Grid ColumnDefinitions="*,Auto,Auto,Auto"
-                                                          ColumnSpacing="8"
-                                                          Padding="10,0">
-                                                        <Label Text="Name"
-                                                               FontAttributes="Bold"
-                                                               FontSize="12"
-                                                               Opacity="0.75"/>
-                                                        <Label Grid.Column="1"
-                                                           Text="{Binding CenterColumnHeader}"
-                                                           FontAttributes="Bold"
-                                                           FontSize="12"
-                                                           Opacity="0.75"
-                                                           HorizontalTextAlignment="End"/>
-                                                        <Label Grid.Column="2"
-                                                           Grid.ColumnSpan="2"
-                                                           Text="Actions"
-                                                           FontAttributes="Bold"
-                                                           FontSize="12"
-                                                           Opacity="0.75"
-                                                           HorizontalTextAlignment="Center"/>
-                                                </Grid>
-
-                                                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Entries}"
-                                                                     Spacing="8">
-                                                    <BindableLayout.ItemTemplate>
-                                                        <DataTemplate>
-                                                            <controls:ListItemRowView PrimaryText="{Binding NameText}"
-                                                                                      SecondaryText="{Binding CenterColumnText}"
-                                                                                      ShowSecondaryText="True"
-                                                                                      RowBackgroundColor="{Binding RowBackgroundColor}"
-                                                                                      ShowInfo="{Binding HasSpell}"
-                                                                                      ShowDelete="{Binding Source={RelativeSource AncestorType={x:Type Border}}, Path=BindingContext.CanEdit}"
-                                                                                      DeleteCommand="{Binding Source={RelativeSource AncestorType={x:Type Border}}, Path=BindingContext.RemoveEntryCommand}"
-                                                                                      ActionCommandParameter="{Binding .}"
-                                                                                      InfoClicked="OnViewSpellDetailsClicked" />
-                                                        </DataTemplate>
-                                                    </BindableLayout.ItemTemplate>
-                                                </VerticalStackLayout>
-
-                                                <ContentView IsVisible="{Binding IsSpecialistList}">
-                                                    <controls:SpecialistSlotChart BindingContext="{Binding Source={x:Reference Root}, Path=BindingContext}" />
-                                                </ContentView>
-                                            </VerticalStackLayout>
-                                        </controls:AnimatedExpandView>
-                                    </VerticalStackLayout>
-                                </Border>
-                            </DataTemplate>
-                        </BindableLayout.ItemTemplate>
-                    </VerticalStackLayout>
-
-                    <HorizontalStackLayout Spacing="8">
-                        <Button Text="Email Excel"
-                                Command="{Binding ExportSpellsToExcelCommand}"/>
-                        <Button Text="Copy"
-                                Command="{Binding CopySpellsCommand}"/>
-                        <Button Text="Save .txt"
-                                Command="{Binding SaveSpellsTextCommand}"/>
-                    </HorizontalStackLayout>
                 </VerticalStackLayout>
             </ScrollView>
         </Grid>

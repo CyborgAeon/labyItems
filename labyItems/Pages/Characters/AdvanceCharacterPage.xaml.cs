@@ -14,7 +14,6 @@ using Microsoft.Maui.Controls.PlatformConfiguration;
 using Microsoft.Maui.Controls.PlatformConfiguration.AndroidSpecific;
 using AndroidConfig = Microsoft.Maui.Controls.PlatformConfiguration.Android;
 using AndroidToolbarPlacement = Microsoft.Maui.Controls.PlatformConfiguration.AndroidSpecific.ToolbarPlacement;
-using SpellCardPage = labyItems.Pages.SpellCard.SpellCard;
 using MiracleCardPage = labyItems.Pages.MiracleCard.MiracleCard;
 using EvocationCardPage = labyItems.Pages.EvocationCard.EvocationCard;
 using AbilityCardPage = labyItems.Pages.AbilityCard.AbilityCard;
@@ -25,9 +24,12 @@ public partial class AdvanceCharacterPage : Microsoft.Maui.Controls.TabbedPage
 {
     private readonly AdvanceCharacterVm _vm;
     private readonly AdvanceCharacterDetailsTabVm _detailsTabVm;
-    private readonly AdvanceCharacterSpellsTabVm _spellsTabVm;
     private readonly AdvanceCharacterMiraclesTabVm _miraclesTabVm;
+    private readonly CharacterSpendService _spendService = new();
+    private readonly long _accountVersion = LabyrintheSession.Shared.Version;
     private CancellationTokenSource? _appearingRefreshCts;
+    private Task? _initialization;
+    private bool _editorReady;
     private Page? _lastNonBackTab;
     private Page? _pendingInitialTab;
     private bool _isHandlingBackTabSelection;
@@ -42,7 +44,6 @@ public partial class AdvanceCharacterPage : Microsoft.Maui.Controls.TabbedPage
         InitializeComponent();
         _pendingInitialTab = initialTab switch
         {
-            AdvanceCharacterTab.Spells => SpellsTab,
             AdvanceCharacterTab.Miracles => MiraclesTab,
             AdvanceCharacterTab.Items => ItemsTab,
             _ => null
@@ -69,7 +70,6 @@ public partial class AdvanceCharacterPage : Microsoft.Maui.Controls.TabbedPage
             abilityAvailabilityService: serviceProvider.GetRequiredService<IAbilityAvailabilityService>());
 
         _detailsTabVm = new AdvanceCharacterDetailsTabVm(_vm);
-        _spellsTabVm = new AdvanceCharacterSpellsTabVm(_vm);
         _miraclesTabVm = new AdvanceCharacterMiraclesTabVm(_vm);
 
         BindingContext = _vm;
@@ -77,26 +77,16 @@ public partial class AdvanceCharacterPage : Microsoft.Maui.Controls.TabbedPage
         CurrentPageChanged += OnCurrentPageChanged;
         ConfigureTabPageChrome(BackTab);
         ConfigureTabPageChrome(DetailsTab);
-        ConfigureTabPageChrome(SpellsTab);
         ConfigureTabPageChrome(MiraclesTab);
         ConfigureTabPageChrome(ItemsTab);
         ApplyTabVisibility();
         QueuePlatformTabLayoutRefresh();
-
-        UiDispatchHelper.RunFireAndForget(async () =>
-        {
-            await Task.Yield();
-            await _vm.InitializeAsync().ConfigureAwait(false);
-            await MainThread.InvokeOnMainThreadAsync(ApplyTabVisibility);
-        }, "ADVANCE_CHARACTER_INIT");
     }
 
     private void ApplyTabVisibility()
     {
         var currentBeforeUpdate = CurrentPage;
         var desiredTabs = new List<Page> { BackTab, DetailsTab };
-        if (_vm.ShowSpellsTab)
-            desiredTabs.Add(SpellsTab);
         if (_vm.ShowEvilStairway)
             desiredTabs.Add(MiraclesTab);
 
@@ -145,7 +135,6 @@ public partial class AdvanceCharacterPage : Microsoft.Maui.Controls.TabbedPage
     private void BindTabContexts()
     {
         BindTabContext(DetailsTab);
-        BindTabContext(SpellsTab);
         BindTabContext(MiraclesTab);
         BindTabContext(ItemsTab);
     }
@@ -157,8 +146,6 @@ public partial class AdvanceCharacterPage : Microsoft.Maui.Controls.TabbedPage
 
         if (ReferenceEquals(page, DetailsTab))
             page.BindingContext = _detailsTabVm;
-        else if (ReferenceEquals(page, SpellsTab))
-            page.BindingContext = _spellsTabVm;
         else if (ReferenceEquals(page, MiraclesTab))
             page.BindingContext = _miraclesTabVm;
     }
@@ -169,7 +156,8 @@ public partial class AdvanceCharacterPage : Microsoft.Maui.Controls.TabbedPage
         _appearingRefreshCts?.Cancel();
         try
         {
-            _vm.PersistDraft();
+            if (_editorReady)
+                SaveAdvancement();
         }
         catch (Exception ex)
         {
@@ -196,28 +184,101 @@ public partial class AdvanceCharacterPage : Microsoft.Maui.Controls.TabbedPage
 
     private async Task RefreshAfterAppearingAsync(CancellationToken token)
     {
+        SetEditorReady(false);
         try
         {
-            await Task.Yield();
-            if (token.IsCancellationRequested)
-                return;
+            LabyrintheSession.Shared.RequireVersion(_accountVersion);
+            if (_initialization == null)
+            {
+                _spendService.LoadSelectedAdvancement(_vm.Draft);
+                _initialization = _vm.InitializeAsync();
+            }
+            else
+            {
+                await _initialization;
+                token.ThrowIfCancellationRequested();
+                await _vm.RefreshMultiClassesAsync();
+                await _vm.RefreshMultiRaceAsync();
+                _vm.RefreshItems();
+            }
 
-            await _vm.RefreshMultiClassesAsync();
-            if (token.IsCancellationRequested)
-                return;
-
-            await Task.Yield();
-            await _vm.RefreshMultiRaceAsync();
-            if (token.IsCancellationRequested)
-                return;
-
-            await Task.Yield();
-            _vm.RefreshItems();
+            await _initialization;
+            token.ThrowIfCancellationRequested();
+            SaveAdvancement();
+            SpendPicker.ItemsSource = _vm.Draft.Spends.Keys.OrderBy(name => name, StringComparer.OrdinalIgnoreCase).ToList();
+            SpendPicker.SelectedItem = _vm.Draft.SelectedSpendName;
             ApplyTabVisibility();
+            SetEditorReady(true);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
         }
         catch (Exception ex)
         {
+            if (_initialization?.IsFaulted == true)
+                _initialization = null;
             RuntimeLog.Write("ADVANCE_APPEAR_REFRESH", "Failed to refresh advancement tabs on appearing.", ex);
+            if (LabyrintheSession.Shared.Version == _accountVersion)
+                await DisplayAlert("Cannot load advancement", ex.Message, "OK");
+        }
+    }
+
+    private void SetEditorReady(bool ready)
+    {
+        _editorReady = ready;
+        AdvancementEditor.IsEnabled = ready;
+    }
+
+    private void SaveAdvancement()
+    {
+        LabyrintheSession.Shared.RequireVersion(_accountVersion);
+        _vm.SynchronizeSelectedSpend();
+        _vm.PersistDraft();
+    }
+
+    private async void OnSpendSelected(object sender, EventArgs e)
+    {
+        if (!_editorReady || SpendPicker.SelectedItem is not string name
+            || string.Equals(name, _vm.Draft.SelectedSpendName, StringComparison.OrdinalIgnoreCase))
+            return;
+
+        SetEditorReady(false);
+        var previous = _vm.Draft.SelectedSpendName;
+        var loaded = false;
+        try
+        {
+            SaveAdvancement();
+            var spend = _spendService.Select(_vm.Draft, name);
+            _spendService.ApplyAdvancement(_vm.Draft, spend);
+            await _vm.InitializeAsync();
+            SaveAdvancement();
+            ApplyTabVisibility();
+            loaded = true;
+        }
+        catch (Exception ex)
+        {
+            RuntimeLog.Write("ADVANCE_SPEND_SELECT", "Failed to switch advancement spends.", ex);
+            if (LabyrintheSession.Shared.Version == _accountVersion)
+            {
+                var spend = _spendService.Select(_vm.Draft, previous);
+                _spendService.ApplyAdvancement(_vm.Draft, spend);
+                _initialization = _vm.InitializeAsync();
+                try
+                {
+                    await _initialization;
+                    loaded = true;
+                }
+                catch (Exception reloadError)
+                {
+                    RuntimeLog.Write("ADVANCE_SPEND_RELOAD", "Failed to reload the previous spend.", reloadError);
+                }
+                await DisplayAlert("Cannot select spend", ex.Message, "OK");
+            }
+        }
+        finally
+        {
+            SpendPicker.SelectedItem = _vm.Draft.SelectedSpendName;
+            SetEditorReady(loaded && LabyrintheSession.Shared.Version == _accountVersion);
         }
     }
 
@@ -282,24 +343,6 @@ public partial class AdvanceCharacterPage : Microsoft.Maui.Controls.TabbedPage
         {
             _isHandlingBackTabSelection = false;
         }
-    }
-
-    private async void OnViewSpellDetailsClicked(object sender, EventArgs e)
-    {
-        var parameter = sender switch
-        {
-            Microsoft.Maui.Controls.Button button => button.CommandParameter,
-            ListItemRowView row => row.ActionCommandParameter,
-            _ => null
-        };
-        if (parameter is not SpellEntryVm entry)
-            return;
-
-        var spell = _vm.FindSpellByName(entry.Draft.Name);
-        if (spell == null)
-            return;
-
-        await Navigation.PushAsync(new SpellCardPage(spell));
     }
 
     private async void OnViewMiracleDetailsClicked(object sender, EventArgs e)
@@ -594,22 +637,6 @@ public partial class AdvanceCharacterPage : Microsoft.Maui.Controls.TabbedPage
             AbilitiesActionRow,
             () => Navigation.PushAsync(new AdvanceAbilitySearchPage(_vm)));
 
-    private async void OnOpenListSearchClicked(object sender, EventArgs e)
-    {
-        if (sender is not Microsoft.Maui.Controls.Button button)
-            return;
-
-        var searchVm = button.CommandParameter switch
-        {
-            SpellListVm spells => AdvanceListSearchVm.ForSpells(spells),
-            _ => null
-        };
-        if (searchVm == null)
-            return;
-
-        await Navigation.PushAsync(new AdvanceListSearchPage(searchVm));
-    }
-
     private async void OnAddEvilStairwayMiracleClicked(object sender, EventArgs e)
     {
         if (_vm.EvilStairway is not { } stairway)
@@ -694,7 +721,7 @@ public partial class AdvanceCharacterPage : Microsoft.Maui.Controls.TabbedPage
             return;
         }
 
-        await _vm.RemoveMultiRaceAsync(entry);
+        await RemoveAcquisitionAsync(() => _vm.RemoveMultiRaceAsync(entry));
     }
 
     private async void OnViewMultiRaceInfoClicked(object sender, EventArgs e)
@@ -781,7 +808,29 @@ public partial class AdvanceCharacterPage : Microsoft.Maui.Controls.TabbedPage
             return;
         }
 
-        await _vm.RemoveMultiClassAsync(entry);
+        await RemoveAcquisitionAsync(() => _vm.RemoveMultiClassAsync(entry));
+    }
+
+    private async Task RemoveAcquisitionAsync(Func<Task> remove)
+    {
+        SetEditorReady(false);
+        try
+        {
+            LabyrintheSession.Shared.RequireVersion(_accountVersion);
+            await remove();
+            SaveAdvancement();
+            ApplyTabVisibility();
+        }
+        catch (Exception ex)
+        {
+            RuntimeLog.Write("ADVANCE_REMOVE_ACQUISITION", "Failed to remove an advancement acquisition.", ex);
+            if (LabyrintheSession.Shared.Version == _accountVersion)
+                await DisplayAlert("Cannot remove acquisition", ex.Message, "OK");
+        }
+        finally
+        {
+            SetEditorReady(LabyrintheSession.Shared.Version == _accountVersion);
+        }
     }
 
     private async void OnViewMultiClassInfoClicked(object sender, EventArgs e)
