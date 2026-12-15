@@ -1,0 +1,4 @@
+interface:
+  display_name: "Trello Ticket Branches"
+  short_description: "Link Trello card numbers to safe Git branches"
+  default_prompt: "Use $trello-ticket-branches to prepare a branch for this Trello card."

@@ -1,5 +1,40 @@
 # labyItems
 
+## Quick start on `init`
+
+From the repository root on macOS or Linux, run the following with Bash.
+The setup script checks [global.json](global.json), reuses the pinned SDK
+or installs it under `$HOME/.dotnet` with the bundled installer, and restores
+the test project's NuGet dependencies. If prompted, run the printed
+`export PATH` command in your shell before running the tests.
+
+```bash
+bash tools/setup-dev.sh
+dotnet test tests/labyItems.Tests/labyItems.Tests.csproj --no-restore
+```
+
+On Windows, install the pinned SDK using the [Windows setup](#windows-setup)
+below and run `dotnet test tests/labyItems.Tests/labyItems.Tests.csproj`
+in PowerShell. This includes restore.
+
+The tests compile linked source files and read the checkout's reference
+data and fonts. Keep the full checkout available. The first restore needs
+NuGet access. No MAUI workloads, JDK or device are needed for the tests.
+
+| Validation | Host and requirements |
+| --- | --- |
+| Restore, build and run the test project | Linux, macOS or Windows with the pinned .NET SDK |
+| Android Debug build | macOS or Windows with MAUI, JDK 17 and the Android SDK |
+| Mac Catalyst and optional iOS builds | Mac with compatible Xcode and workloads. Enable iOS with `-p:UseIosWorkload=true` |
+| Windows app build and launch | Windows with the MAUI Windows workload |
+
+After the Android setup below, run `bash tools/setup-dev.sh --android` on
+macOS to restore the tests and build the Debug APK. On either supported
+Android build host, the equivalent app command is
+`dotnet build labyItems/labyItems.csproj -c Debug -f net10.0-android`.
+Running the APK requires a device or emulator. The app project declares
+no Linux targets, so use the test project directly on Linux.
+
 ## Build, reinstall, and test on Mac Catalyst
 
 Use this workflow on an Apple Silicon Mac to test the current checkout, including
@@ -524,7 +559,7 @@ https://dash.cloudflare.com/0ff838b499061f3416722568f1e57adc/workers/services/vi
 
 Make sure an Android emulator or device is already running.
 
-**\### macOS / Linux**
+### macOS
 
 Use this when you are running the repo from a bash/zsh shell:
 
@@ -615,16 +650,6 @@ restore assets with:
 ``` powershell
 
 dotnet restore labyItems/labyItems.csproj -p:TargetFramework=net10.0-android
-```
-
-**\## unit tests (logic-only)**
-
-MAUI UI layers are hard to run in fast local unit tests, so this repo
-includes logic-focused tests (no device/emulator required):
-
-``` bash
-
-$HOME/.dotnet/dotnet test tests/labyItems.Tests/labyItems.Tests.csproj
 ```
 
 **\## iOS (build latest + push to simulator, keep app data)**
